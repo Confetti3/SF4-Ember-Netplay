@@ -137,6 +137,20 @@ inline bool ToSystem(const std::vector<Frame>& stack, bool dxvkTried) {
     const auto i = DecidingFrame(stack);
     return i < stack.size() ? stack[i] == Frame::Windows : dxvkTried;
 }
+// Where one Direct3DCreate9 call goes, by how far DXVK's start is. The caller
+// that claims the start runs it unlocked and sets Starting; a call that arrives
+// while it runs (another thread, or a hook calling the export again from inside
+// it) gets the system's Direct3D 9 at once instead of waiting or starting Vulkan
+// twice. After a start that worked (Ok) the game's later calls (a device
+// re-create, a reset path) still go to DXVK, as before; after one that failed
+// they get the system's.
+enum class Route { Off, System, Dxvk };
+enum class Start { None, Starting, Ok, Failed };
+inline Route RouteCall(const std::vector<Frame>& stack, bool chosen, Start start) {
+    if (!chosen) return Route::Off;
+    if (ToSystem(stack, start != Start::None) || start == Start::Starting || start == Start::Failed) return Route::System;
+    return Route::Dxvk;
+}
 inline std::wstring FolderKey(std::wstring folder) {
     while (!folder.empty() && (folder.back() == L'\\' || folder.back() == L'/')) folder.pop_back();
     std::transform(folder.begin(), folder.end(), folder.begin(), [](wchar_t c) { return c == L'/' ? L'\\' : static_cast<wchar_t>(std::towlower(c)); });

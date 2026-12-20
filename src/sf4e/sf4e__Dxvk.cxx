@@ -29,7 +29,7 @@ std::mutex s_lock;
 Status s_status;
 bool s_chosen = false;
 bool s_retried = false;
-bool s_dxvkTried = false;
+Start s_start = Start::None;
 CallerLog s_callers;
 
 fs::path KnownFolder(REFKNOWNFOLDERID id) {
@@ -189,50 +189,72 @@ void SetUnset(const std::string& name, const std::string& value) {
     StartupLog::Log(spdlog::level::info, fmt::format("Display: {}={}", name, value));
 }
 
+// The lock only moves state: it reads the player's choice, decides the route
+// and claims the one DXVK attempt, then publishes the result. LoadLibrary,
+// DXVK's own Direct3DCreate9 (Vulkan, the driver, DXVK's threads), DXGI and the
+// file work all run unlocked, so CurrentStatus() and other callers never wait
+// on a Vulkan start and a call that re-enters the export cannot deadlock.
 IDirect3D9* WINAPI Create(UINT sdkVersion) {
     const void* from = _ReturnAddress();
-    std::lock_guard<std::mutex> hold(s_lock);
-    if (s_chosen) {
-        // Only the game's Direct3D goes to DXVK; Windows' own callers (the
-        // opening movie's DirectShow graph) get the system's. DxvkConfig.hxx.
-        const auto caller = CallerOf(from);
-        const auto decides = DecidingFrame(caller.kinds);
-        const bool system = ToSystem(caller.kinds, s_dxvkTried);
-        const auto key = (decides < caller.frames.size() ? ModuleFile(ModuleAt(caller.frames[decides])).wstring() : std::wstring()) + (system ? L"|system" : L"|dxvk");
-        if (s_callers.First(key)) {
-            std::string stack;
-            for (const void* frame : caller.frames) stack += (stack.empty() ? "" : " < ") + Where(frame);
-            StartupLog::Log(spdlog::level::info, fmt::format("Display: Direct3DCreate9 for {} gets {} (stack {})",
-                decides < caller.frames.size() ? Where(caller.frames[decides]) : std::string("an unknown caller"),
-                system ? "the system's Direct3D 9" : "DXVK", stack));
+    const auto caller = CallerOf(from);
+    Route route;
+    Status work;
+    std::string routeLog;
+    {
+        std::lock_guard<std::mutex> hold(s_lock);
+        route = RouteCall(caller.kinds, s_chosen, s_start);
+        if (route == Route::Off) s_status.outcome = Outcome::Off;
+        if (route != Route::Off) {
+            // Only the game's Direct3D goes to DXVK; Windows' own callers (the
+            // opening movie's DirectShow graph) get the system's. DxvkConfig.hxx.
+            const auto decides = DecidingFrame(caller.kinds);
+            const auto key = (decides < caller.frames.size() ? ModuleFile(ModuleAt(caller.frames[decides])).wstring() : std::wstring()) + (route == Route::System ? L"|system" : L"|dxvk");
+            if (s_callers.First(key)) {
+                std::string stack;
+                for (const void* frame : caller.frames) stack += (stack.empty() ? "" : " < ") + Where(frame);
+                routeLog = fmt::format("Display: Direct3DCreate9 for {} gets {} (stack {})",
+                    decides < caller.frames.size() ? Where(caller.frames[decides]) : std::string("an unknown caller"),
+                    route == Route::System ? "the system's Direct3D 9" : "DXVK", stack);
+            }
         }
-        if (system) return s_systemCreate(sdkVersion);
-        s_dxvkTried = true;
+        if (route == Route::Dxvk) { s_start = Start::Starting; work = s_status; }
     }
+    if (!routeLog.empty()) StartupLog::Log(spdlog::level::info, routeLog);
+    if (route != Route::Dxvk) return s_systemCreate(sdkVersion);
+
     Attempt attempt;
-    attempt.chosen = s_chosen;
-    if (!attempt.chosen) { s_status.outcome = Outcome::Off; return s_systemCreate(sdkVersion); }
+    attempt.chosen = true;
+    const auto publish = [&] {
+        std::lock_guard<std::mutex> hold(s_lock);
+        s_start = work.outcome == Outcome::InUse ? Start::Ok : Start::Failed;
+        s_status.outcome = work.outcome;
+        s_status.gpus = work.gpus;
+        s_status.gameFolderConf = work.gameFolderConf;
+        s_status.userConf = work.userConf;
+        s_status.userConfFound = work.userConfFound;
+    };
     fs::path foreign;
     attempt.foreignD3d9 = ForeignD3d9(GetModuleHandleW(L"d3d9.dll"), foreign);
-    s_status.gpus = Gpus();
+    work.gpus = Gpus();
     const auto game = ModuleFile(nullptr).parent_path() / L"dxvk.conf";
     std::error_code ec;
-    if (fs::is_regular_file(game, ec)) s_status.gameFolderConf = Utf8(game);
+    if (fs::is_regular_file(game, ec)) work.gameFolderConf = Utf8(game);
     if (attempt.foreignD3d9) {
-        s_status.outcome = Decide(attempt);
-        StartupLog::Log(spdlog::level::warn, fmt::format("Display: {} ({})", Describe(s_status.outcome), Utf8(foreign)));
+        work.outcome = Decide(attempt);
+        publish();
+        StartupLog::Log(spdlog::level::warn, fmt::format("Display: {} ({})", Describe(work.outcome), Utf8(foreign)));
         return s_systemCreate(sdkVersion);
     }
     const auto files = FilesNow();
-    const auto user = ReadSmall(files.user, s_status.userConfFound);
-    s_status.userConf = Utf8(files.user);
-    const auto conf = ConfText(s_status.started, s_status.gpus, user);
+    const auto user = ReadSmall(files.user, work.userConfFound);
+    work.userConf = Utf8(files.user);
+    const auto conf = ConfText(work.started, work.gpus, user);
     if (!WriteWhole(files.conf, conf.data(), conf.size()))
         StartupLog::Log(spdlog::level::warn, fmt::format("Display: {} could not be written; DXVK uses its defaults", Utf8(files.conf)));
-    for (const auto& [name, value] : Environment(s_status.started, {Utf8(files.conf), Utf8(files.logs), Utf8(files.cache)})) SetUnset(name, value);
-    if (!s_status.gameFolderConf.empty())
+    for (const auto& [name, value] : Environment(work.started, {Utf8(files.conf), Utf8(files.logs), Utf8(files.cache)})) SetUnset(name, value);
+    if (!work.gameFolderConf.empty())
         StartupLog::Log(spdlog::level::info, fmt::format("Display: {} is not read while Ember's Vulkan is on; Ember's own dxvk.conf ({}) is, "
-            "with the lines of {} last", s_status.gameFolderConf, Utf8(files.conf), Utf8(files.user)));
+            "with the lines of {} last", work.gameFolderConf, Utf8(files.conf), Utf8(files.user)));
     const auto library = Library();
     const HMODULE module = library.empty() ? nullptr : LoadLibraryW(library.c_str());
     const DWORD loadError = GetLastError();
@@ -242,15 +264,16 @@ IDirect3D9* WINAPI Create(UINT sdkVersion) {
     IDirect3D9* d3d = create ? create(sdkVersion) : nullptr;
     attempt.created = d3d != nullptr;
     attempt.adapters = d3d ? d3d->GetAdapterCount() : 0;
-    s_status.outcome = Decide(attempt);
-    if (s_status.outcome == Outcome::InUse) {
-        StartupLog::Log(spdlog::level::info, fmt::format("Display: {} {} ({}), {} adapter(s)", Describe(s_status.outcome), s_status.version, Utf8(library), attempt.adapters));
+    work.outcome = Decide(attempt);
+    publish();
+    if (work.outcome == Outcome::InUse) {
+        StartupLog::Log(spdlog::level::info, fmt::format("Display: {} {} ({}), {} adapter(s)", Describe(work.outcome), work.version, Utf8(library), attempt.adapters));
         return d3d;
     }
     if (d3d) d3d->Release();
-    StartupLog::Log(spdlog::level::warn, s_status.outcome == Outcome::Missing && !library.empty() && !module
-        ? fmt::format("Display: {} ({}, Win32 {})", Describe(s_status.outcome), Utf8(library), loadError)
-        : fmt::format("Display: {}", Describe(s_status.outcome)));
+    StartupLog::Log(spdlog::level::warn, work.outcome == Outcome::Missing && !library.empty() && !module
+        ? fmt::format("Display: {} ({}, Win32 {})", Describe(work.outcome), Utf8(library), loadError)
+        : fmt::format("Display: {}", Describe(work.outcome)));
     return s_systemCreate(sdkVersion);
 }
 #pragma optimize("", on)
@@ -274,13 +297,18 @@ void Choose(const netplay::DxvkPreferences& preferences) {
 }
 
 IDirect3D9* SystemAfterFailedDevice(IDirect3D9* current, long result) {
-    std::lock_guard<std::mutex> hold(s_lock);
-    if (s_retried || !RetryOnSystem(s_status.outcome, result) || !s_systemCreate) return nullptr;
-    s_retried = true;
+    {
+        std::lock_guard<std::mutex> hold(s_lock);
+        if (s_retried || !RetryOnSystem(s_status.outcome, result) || !s_systemCreate) return nullptr;
+        s_retried = true;
+    }
     IDirect3D9* system = s_systemCreate(D3D_SDK_VERSION);
     if (!system) return nullptr;
     if (current) current->Release();
-    s_status.outcome = Outcome::DeviceFailed;
+    {
+        std::lock_guard<std::mutex> hold(s_lock);
+        s_status.outcome = Outcome::DeviceFailed;
+    }
     StartupLog::Log(spdlog::level::warn, fmt::format("Display: {} (CreateDevice {:#010x})", Describe(Outcome::DeviceFailed), static_cast<unsigned long>(result)));
     return system;
 }
