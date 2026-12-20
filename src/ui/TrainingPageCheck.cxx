@@ -56,6 +56,7 @@ TrainingRow Flag(const char* id, const char* label, const char* detail, bool inp
     auto row = Switch(id, "shortcuts", label, detail, [flag](const RowContext&) { return training_lab::State().flags.*flag; },
         [flag](const RowContext&, bool on) { auto flags = training_lab::State().flags; flags.*flag = on; training_lab::SetShortcutFlags(flags); training_lab::Save(); });
     row.describe = [detail, keys](const RowContext& c) { return std::string(loc::T(detail)) + "  " + keys(c); };
+    row.keys = keys;
     return row;
 }
 }

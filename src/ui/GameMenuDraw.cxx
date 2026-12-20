@@ -309,12 +309,16 @@ MenuAction GameMenu::Draw(const char* title, const std::vector<MenuEntry>& entri
     // The list and its pane stand side by side (Home's card, a screen's detail): worked out once, here.
     // A flyout (the training controls) keeps one column at any width, so a wider one widens its rows.
     f.split = !flyout && v2::SideBySide(size.x, side, s);
-    DrawHeader(f, content, narrow);
-    if (body && !navigation.Reading()) DrawBody(f, content);
-    else if (navigation.Reading()) {
-        ImGui::SetCursorScreenPos(content.min);
-        DrawReader(entries, detail, content.H(), f.held);
-    } else DrawCards(f, content);
+    const bool whole = fullWindow && body && !navigation.Reading();
+    if (whole) DrawFullWindow(f);
+    else {
+        DrawHeader(f, content, narrow);
+        if (body && !navigation.Reading()) DrawBody(f, content);
+        else if (navigation.Reading()) {
+            ImGui::SetCursorScreenPos(content.min);
+            DrawReader(entries, detail, content.H(), f.held);
+        } else DrawCards(f, content);
+    }
     if (f.action.kind == MenuAction::Back) { f.backRequested = true; f.action = {}; }
     // The right mouse button is Back, as B and Escape: it closes an open value
     // panel or question first, and answers a focused toast as B does.
@@ -323,9 +327,22 @@ MenuAction GameMenu::Draw(const char* title, const std::vector<MenuEntry>& entri
         else if (navigation.Asking()) navigation.Cancel();
         else if (!backInert) f.backRequested = true;
     }
-    if (oneLine) DrawDetailLine(f, detailLine);
-    DrawHintBar(f, hintBar);
+    if (!whole) {
+        if (oneLine) DrawDetailLine(f, detailLine);
+        DrawHintBar(f, hintBar);
+    }
     return Finish(f);
+}
+
+void GameMenu::DrawFullWindow(Frame& f) {
+    // As DrawBody: a question or the editor open over it leaves it inert.
+    const bool inert = (f.modalAtStart && !f.choosingAtStart) || navigation.Editing() || navigation.Confirming();
+    ImGui::BeginDisabled(inert);
+    bodyChoices = {};
+    f.body(f.entries, navigation, f.action, ImGui::GetWindowSize().y, feedback_);
+    ImGui::EndDisabled();
+    if (bodyChoices.inPlace) { f.valuePanel = HoldChoicesInPlace(*bodyChoices.inPlace); return; }
+    f.valuePanel = DrawValuePanel(f, bodyChoices.card, bodyChoices.column);
 }
 
 float GameMenu::ChromeHeight(float windowWidth, bool eyebrow) {

@@ -2985,6 +2985,18 @@ msgstr "Każde ustawienie na tej stronie wraca do początkowego. Sloty, nagrania
 msgid "training.menu.restored"
 msgstr "Przywrócono domyślne"
 
+msgid "training.menu.rev.shared"
+msgstr "Wspólne dla wszystkich trzech"
+
+msgid "training.menu.hint.game_menu"
+msgstr "Przytrzymaj: menu gry"
+
+msgid "training.menu.hint.flip"
+msgstr "Wł. / Wył."
+
+msgid "training.menu.live"
+msgstr "Przytrzymaj: podgląd na żywo"
+
 msgid "training.position.saved"
 msgstr "Pozycja zapisana."
 

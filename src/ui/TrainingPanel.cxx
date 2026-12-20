@@ -3,6 +3,7 @@
 #include "TrainingPanel.hxx"
 #include "TrainingLab.hxx"
 #include "TrainingRows.hxx"
+#include "TrainingMenuDraw.hxx"
 #include "SystemMediaRows.hxx"
 #include "TrainingRemote.hxx"
 #include "MusicPanel.hxx"
@@ -11,6 +12,7 @@
 #include "GameMenu.hxx"
 #include "MenuRows.hxx"
 #include "MenuGlyphs.hxx"
+#include "MenuPresentation.hxx"
 #include "../common/Localization.hxx"
 #include "../training/PracticeSettings.hxx"
 #include <algorithm>
@@ -54,7 +56,41 @@ GameMenu trainingMenu; bool showRecordings=false, offerOverwrite=false, showMusi
 constexpr float FlyoutPadding=16;
 // The row Restore default asks its question on.
 constexpr const char* RestoreId="restore.defaults";
+// Live view (LT or Tab held on Screen Display) and the frame it was last worked out on.
+bool liveView=false;int liveFrame=-1;
+// Whether the controls draw in the SF6-style look over the whole screen (TrainingMenuDraw.cxx)
+// this frame: every page of the row table; Music, the phone remote and the readers keep the old window.
+bool LookShown(){
+ const auto& nav=trainingMenu.navigation;
+ if(showMusic)return false;
+ if(showRecordings||nav.Screen()==nav.Root())return true;
+ return training_rows::HasPage(nav.Screen())&&!nav.Reading();
 }
+// The whole screen for the look: its own ground, no edge, no padding (pushes what EndLabWindow pops).
+bool BeginLookWindow(const std::string& title){
+ const auto* vp=ImGui::GetMainViewport();
+ ImGui::SetNextWindowPos(vp->Pos,ImGuiCond_Always);
+ ImGui::SetNextWindowSize(vp->Size,ImGuiCond_Always);
+ ImGui::PushStyleColor(ImGuiCol_WindowBg,ImVec4(0,0,0,0));
+ ImGui::PushStyleColor(ImGuiCol_Border,ImVec4(0,0,0,0));
+ ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0);
+ ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(0,0));
+ ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,ImVec2(10*Scale(),6*Scale()));
+ ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,ImVec2(0,0));
+ ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0);
+ if(!ImGui::Begin(title.c_str(),nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|
+     ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoScrollWithMouse|ImGuiWindowFlags_NoNavInputs)) return false;
+ ImGui::SetNextFrameWantCaptureKeyboard(true);
+ ImGui::SetNextFrameWantCaptureMouse(true);
+ return true;
+}
+// A page's title over the panel: the label of the row that opens it, else its screen's name.
+std::string PageTitle(const std::string& screen){
+ for(const auto& row:training_rows::Rows())if(screen==row.opens)return loc::T(row.label);
+ return MenuScreenLabel(screen);
+}
+}
+bool TrainingLiveView(){return liveView&&liveFrame==ImGui::GetFrameCount();}
 MenuNavigation& TrainingNavigation() { return trainingMenu.navigation; }
 void AskTrainingMusic() { showMusic=openMusic=true; }
 bool TakeTrainingMusicOpen() { return std::exchange(openMusic,false); }
@@ -96,7 +132,8 @@ void DrawTrainingFlyout(const training::View& view,const TrainingSubmit& submit,
     std::vector<std::string> labels;
     for(const auto& tab:TrainingTabs())labels.push_back(tab.second);
     const float tabs=v2::TabsWidth(labels)+2*(FlyoutPadding+v2::FlyoutSide+1)*Scale();
-    if(BeginLabWindow(std::string(loc::T("training.controls"))+"###TrainingControls",width,tabs)) DrawTrainingPanel(view,submit,room,music);
+    const std::string title=std::string(loc::T("training.controls"))+"###TrainingControls";
+    if(LookShown()?BeginLookWindow(title):BeginLabWindow(title,width,tabs)) DrawTrainingPanel(view,submit,room,music);
     EndLabWindow();
 }
 void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,const TrainingRoomStatus& room,const PanelMusic& music) {
@@ -184,6 +221,19 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  // Restore default is View on a pad and Delete on the keyboard.
  trainingMenu.shortcutHints.clear();
  if(training_rows::HasDefaults(screen))trainingMenu.shortcutHints=ShortcutHints({{KeyboardPrompts()?MenuInput::Leave:MenuInput::Chat,loc::T("training.menu.restore")}});
+ // The look over the whole screen for the row table's pages; the old window for Music, the remote and the readers.
+ trainingMenu.fullWindow=training_rows::HasPage(screen)&&!nav.Reading();
+ training_look::Page page;
+ page.tabs=TrainingTabs();page.subpage=!IsTab(screen);page.title=page.subpage?PageTitle(screen):std::string();
+ for(int i=0;i<static_cast<int>(page.tabs.size());++i)if(page.tabs[i].first==(IsTab(screen)?screen:lab.tab))page.tab=i;
+ page.status=status;page.tone=statusTone;
+ page.keys=[&](const std::string& id){return training_rows::Keys(id,context);};
+ page.liveOffered=screen=="display";
+ liveView=trainingMenu.fullWindow&&page.liveOffered&&!nav.Asking()&&!nav.Editing()&&
+  ((trainingMenu.Held()&MenuInput::Peek)!=0||ImGui::IsKeyDown(ImGuiKey_Tab));
+ liveFrame=ImGui::GetFrameCount();
+ page.liveView=liveView;
+ const GameMenu::Body look=trainingMenu.fullWindow?training_look::Body(trainingMenu,page):GameMenu::Body{};
  const auto a=trainingMenu.Draw(loc::T("training.title"),rows,status.c_str(),[&](const std::string& id){
   if(id=="history.p1"||id=="history.p2"){
    for(const auto& run:v.history[id=="history.p1"?0:1])ImGui::TextWrapped("%u f  %s",run.frames,Buttons(run.buttons).c_str());
@@ -191,7 +241,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
   // The meter's rows show what its colours mean, in words and in the meter's own colours.
   if(screen=="display"&&id.compare(0,5,"disp.")==0&&lab.meter.bars&&(id=="disp.meter"||id=="disp.frames"||id=="disp.position"||id=="disp.history"||id=="disp.after-pause"||id=="disp.scroll"||id=="disp.recovery"))
    DrawTrainingColorKey(lab.meter.style!=MeterStyle::Flat);
- },1,[&](const MenuEntry& row,ImVec2 min,ImVec2 max){return IsMusicScreen(screen)&&DrawSystemMediaCard(music.view,row,min,max);},GameMenu::Body{},true,100,statusTone);
+ },1,[&](const MenuEntry& row,ImVec2 min,ImVec2 max){return IsMusicScreen(screen)&&DrawSystemMediaCard(music.view,row,min,max);},look,true,100,statusTone);
  if(a.kind==MenuAction::Close){ForwardMenuAction({MenuAction::Close});return;}
  // A tab names its page; the pages are the lab's, one level under it, so
  // one replaces another, whatever is open on it (a reader).

@@ -981,7 +981,7 @@ void DialogContract();
 void HintPresses();
 void DialogRepeat();
 void KeyboardWraps();
-void TabRuns();void TrainingWidthSteps(); // The tab strip's run and the Training controls width (controller_navigation_tabs_test.cxx).
+void TabRuns();void TrainingWidthSteps();void TrainingLookParts(); // The tab strip's run and the Training controls width (controller_navigation_tabs_test.cxx).
 // The list-wrapping and Home-aside cases and the profile record (controller_navigation_home_test.cxx).
 void ListWrap();
 void AsideEntry();
@@ -989,5 +989,5 @@ void ProfileRecords();
 // A game's own backdrop (menu_dialog_test.cxx).
 void BackdropDrawer();
 void TabStripFocus();
-int main(){try{NativeReader();NavigationModel();SideSteps();TabStripFocus();TabRuns();TrainingWidthSteps();NativeCapture();PracticeFightPresses();PreferencesRevisionCounts();MenuSummonsOncePerEvent();TrainingPadChord();TrainingPadQuick();TrainingPadBoundControls();TrainingPadEventOrder();TrainingPadOwnership();TrainingFlyoutOwner();GoNowRequests();CallLifecycleOrder();GoNowFocus();GoNowBehind();DialogContract();HintPresses();DialogRepeat();KeyboardWraps();BackdropDrawer();SelectPrecedence();BoardGeometry();BoardTiesAndScrolls();ListWrap();AsideEntry();TabStepping();TakenPress();ScreenNames();ProfileRecords();std::cout<<"Controller menu model, native reader/capture, and profile record journeys passed.\n";return 0;}
+int main(){try{NativeReader();NavigationModel();SideSteps();TabStripFocus();TabRuns();TrainingWidthSteps();TrainingLookParts();NativeCapture();PracticeFightPresses();PreferencesRevisionCounts();MenuSummonsOncePerEvent();TrainingPadChord();TrainingPadQuick();TrainingPadBoundControls();TrainingPadEventOrder();TrainingPadOwnership();TrainingFlyoutOwner();GoNowRequests();CallLifecycleOrder();GoNowFocus();GoNowBehind();DialogContract();HintPresses();DialogRepeat();KeyboardWraps();BackdropDrawer();SelectPrecedence();BoardGeometry();BoardTiesAndScrolls();ListWrap();AsideEntry();TabStepping();TakenPress();ScreenNames();ProfileRecords();std::cout<<"Controller menu model, native reader/capture, and profile record journeys passed.\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

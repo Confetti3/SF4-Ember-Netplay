@@ -2985,6 +2985,18 @@ msgstr "Chaque réglage de cette page revient à sa valeur de départ. Les empla
 msgid "training.menu.restored"
 msgstr "Valeurs par défaut rétablies"
 
+msgid "training.menu.rev.shared"
+msgstr "Commun aux trois"
+
+msgid "training.menu.hint.game_menu"
+msgstr "Maintenir : menu du jeu"
+
+msgid "training.menu.hint.flip"
+msgstr "Oui / Non"
+
+msgid "training.menu.live"
+msgstr "Maintenir : vue en direct"
+
 msgid "training.position.saved"
 msgstr "Position enregistrée."
 

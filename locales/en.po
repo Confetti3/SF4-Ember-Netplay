@@ -2991,6 +2991,18 @@ msgstr "Every setting on this page goes back to how it was at first. Slots, reco
 msgid "training.menu.restored"
 msgstr "Defaults restored"
 
+msgid "training.menu.rev.shared"
+msgstr "Shared by all three"
+
+msgid "training.menu.hint.game_menu"
+msgstr "Hold: game menu"
+
+msgid "training.menu.hint.flip"
+msgstr "On / Off"
+
+msgid "training.menu.live"
+msgstr "Hold: Live view"
+
 msgid "training.position.saved"
 msgstr "Position saved."
 

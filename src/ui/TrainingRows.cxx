@@ -79,6 +79,10 @@ std::vector<MenuEntry> Entries(const std::string& page, const RowContext& contex
     MarkChanged(page, context, entries);
     return entries;
 }
+std::string Keys(const std::string& id, const RowContext& context) {
+    const auto* row = Find(id);
+    return row && row->keys ? row->keys(context) : std::string();
+}
 bool Flip(const std::string& id, const RowContext& context) {
     const auto* row = Find(id);
     if (!row || (row->why && row->why(context))) return false;

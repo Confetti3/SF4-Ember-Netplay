@@ -2985,6 +2985,18 @@ msgstr "Todos los ajustes de esta página vuelven a como estaban al principio. L
 msgid "training.menu.restored"
 msgstr "Valores predeterminados restaurados"
 
+msgid "training.menu.rev.shared"
+msgstr "Común a los tres"
+
+msgid "training.menu.hint.game_menu"
+msgstr "Mantener: menú del juego"
+
+msgid "training.menu.hint.flip"
+msgstr "Sí / No"
+
+msgid "training.menu.live"
+msgstr "Mantener: vista en vivo"
+
 msgid "training.position.saved"
 msgstr "Posición guardada."
 

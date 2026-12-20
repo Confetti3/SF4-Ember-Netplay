@@ -24,8 +24,9 @@ struct MenuInput {
     // a DirectInput stick's LP and HP: MenuShortcuts): the tabs over a screen
     // (GameMenu::tabs), wrapping at the ends (StepTab). Describe is the accessibility
     // button, RT and F2: speech reads the focused row's description (MenuNarrator);
-    // the menu itself does nothing with it.
-    enum Button : unsigned { Up=1, Down=2, Left=4, Right=8, Select=16, Back=32, Start=64, Fighter=128, Options=256, Chat=512, Leave=1024, PrevTab=2048, NextTab=4096, Describe=8192 };
+    // the menu itself does nothing with it. Peek is LT held: the Training menu
+    // hides while it is held, to show the fight (Live view); nothing else reads it.
+    enum Button : unsigned { Up=1, Down=2, Left=4, Right=8, Select=16, Back=32, Start=64, Fighter=128, Options=256, Chat=512, Leave=1024, PrevTab=2048, NextTab=4096, Describe=8192, Peek=16384 };
     unsigned held = 0;
     double time = 0;
     bool acceptText = false;

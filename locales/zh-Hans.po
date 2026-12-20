@@ -2985,6 +2985,18 @@ msgstr "此页的所有设置恢复为初始状态。槽位、录制和保存的
 msgid "training.menu.restored"
 msgstr "已恢复默认设置"
 
+msgid "training.menu.rev.shared"
+msgstr "三者共用"
+
+msgid "training.menu.hint.game_menu"
+msgstr "长按：游戏菜单"
+
+msgid "training.menu.hint.flip"
+msgstr "开 / 关"
+
+msgid "training.menu.live"
+msgstr "长按：实时查看"
+
 msgid "training.position.saved"
 msgstr "已保存位置。"
 

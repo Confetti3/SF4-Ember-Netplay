@@ -2985,6 +2985,18 @@ msgstr "このページの設定をすべて初期状態に戻します。スロ
 msgid "training.menu.restored"
 msgstr "初期設定に戻しました"
 
+msgid "training.menu.rev.shared"
+msgstr "3つ共通"
+
+msgid "training.menu.hint.game_menu"
+msgstr "長押し：ゲームメニュー"
+
+msgid "training.menu.hint.flip"
+msgstr "オン / オフ"
+
+msgid "training.menu.live"
+msgstr "長押し：ライブビュー"
+
 msgid "training.position.saved"
 msgstr "位置を保存しました。"
 

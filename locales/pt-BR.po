@@ -2985,6 +2985,18 @@ msgstr "Todas as configurações desta página voltam ao início. Slots, gravaç
 msgid "training.menu.restored"
 msgstr "Padrões restaurados"
 
+msgid "training.menu.rev.shared"
+msgstr "Comum aos três"
+
+msgid "training.menu.hint.game_menu"
+msgstr "Segurar: menu do jogo"
+
+msgid "training.menu.hint.flip"
+msgstr "Liga / Desliga"
+
+msgid "training.menu.live"
+msgstr "Segurar: visão ao vivo"
+
 msgid "training.position.saved"
 msgstr "Posição salva."
 
