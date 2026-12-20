@@ -145,7 +145,7 @@ ConfirmedSamples confirmed;
 std::atomic<bool> matchPractice{false};
 // The dummy's own behaviour. The plan is the player's and outlives a battle;
 // offline practice only, so the random numbers need not be reproducible.
-DummyPlan dummyPlan;
+ReplyPlans replyPlans;
 DummyWatch dummyWatch;
 ReplyDecision replies;
 QuickStand quickStand;
@@ -376,7 +376,7 @@ static bool Dispatch(Native* system, const Command& command) {
     case Action::Place:
         if (!battle::PlaceFighters(system, command.place)) return false;
         session.SetPositions(command.place[0], command.place[1]); return true;
-    case Action::DummyPlan: dummyPlan = command.plan; return true;
+    case Action::DummyPlan: replyPlans = MigratePlan(command.plan); return true;
     case Action::ExportSlot:
         exportedSlot = session.GetView().selected; exported = session.Slot(exportedSlot); ++exportId; return true;
     case Action::Save: return SaveCheckpoint();
@@ -835,7 +835,7 @@ void AfterUpdate(Native* system) {
             int* options = DummyOptions();
             const ReplyFrame frame{seen, fighters[1], Native::GetNumFramesSimulated_FixedPoint(system)->integral,
                 QuickStandOption(options ? options[Manager::OPT_QUICK_STAND] : 0), playing.reply && commitInput && (output[1].raw & AttackButtons)};
-            if (StepReply(frame, dummyPlan, {replies, quickStand, replyTrace}, session, dummyRandom) && options) {
+            if (StepReply(frame, replyPlans, {replies, quickStand, replyTrace}, session, dummyRandom) && options) {
                 const int action = options[Manager::OPT_ACTION];
                 if (action == 0 || action == 1) dummyControl.Set(options[Manager::OPT_ACTION], dummyRandom() & 1);
             }

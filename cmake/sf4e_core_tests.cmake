@@ -26,6 +26,7 @@ sf4e_add_unit_test(NAME TrainingRecordingBank SOURCES "src/tests/training_record
 sf4e_add_unit_test(NAME TrainingRecording SOURCES "src/tests/training_recording_test.cxx" STD 14 LABELS training)
 sf4e_add_unit_test(NAME TrainingPendingReply SOURCES "src/tests/training_pending_reply_test.cxx" STD 14 LABELS training)
 sf4e_add_unit_test(NAME TrainingReplyPlans SOURCES "src/tests/training_reply_plans_test.cxx" STD 14 LABELS training unit)
+sf4e_add_unit_test(NAME TrainingReversals SOURCES "src/tests/training_reversals_test.cxx" STD 14 LABELS training unit)
 sf4e_add_unit_test(NAME TrainingStage SOURCES "src/tests/training_stage_test.cxx" LABELS training)
 sf4e_add_unit_test(NAME TrainingPadStandby SOURCES "src/tests/training_pad_standby_test.cxx" STD 17 LABELS training)
 sf4e_add_unit_test(NAME StartFight SOURCES "src/tests/start_fight_test.cxx" STD 17 LABELS unit)

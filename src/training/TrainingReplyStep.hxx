@@ -18,6 +18,6 @@ struct ReplyFrame {
 };
 struct ReplyParts { ReplyDecision& replies; QuickStand& quickStand; ReplyTrace& trace; };
 // One frame of the reply. True when the dummy should take a new stance
-// (Vary stance) as it is freed.
-bool StepReply(const ReplyFrame& frame, const DummyPlan& plan, ReplyParts parts, Session& session, std::minstd_rand& random);
+// (Vary stance, VaryStance) as it is freed.
+bool StepReply(const ReplyFrame& frame, const ReplyPlans& plans, ReplyParts parts, Session& session, std::minstd_rand& random);
 } }
