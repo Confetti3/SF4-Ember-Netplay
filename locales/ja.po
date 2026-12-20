@@ -2715,6 +2715,9 @@ msgstr "位置を戻す"
 msgid "training.hint.save"
 msgstr "位置を保存"
 
+msgid "training.hint.hold_game_menu"
+msgstr "長押しでゲームメニュー"
+
 msgid "training.save_recording"
 msgstr "録画を名前を付けて保存"
 

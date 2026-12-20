@@ -2715,6 +2715,9 @@ msgstr "Rétablir"
 msgid "training.hint.save"
 msgstr "Sauver"
 
+msgid "training.hint.hold_game_menu"
+msgstr "Maintenir pour le menu du jeu"
+
 msgid "training.save_recording"
 msgstr "Enregistrer la prise sous"
 

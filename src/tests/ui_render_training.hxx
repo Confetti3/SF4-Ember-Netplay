@@ -18,6 +18,9 @@
 #include <utility>
 #include <vector>
 namespace {
+// The seconds a Start that may still be a tap is held in the Training shots
+// (DrawTrainingHoldIndicator), -1 for none.
+double trainingStartHeld=-1;
 template<class Size,class Draw>
 void CheckHomeRendering(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& view,int& mode,const Size& size,const Draw& draw) {
     using namespace sf4e;using namespace ui;
@@ -57,6 +60,22 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
     // The keyboard's prompts until the pad's own shots below.
     SetMenuGlyphs(input::PadKeyboard,0,0);
     mode=1;TrainingNavigation().Home();draw("training-home");
+    // Start held towards the game's pause: no bar before 0.12 s, then one at
+    // the bottom centre that fills to the half second, never off the screen.
+    {
+        std::map<std::string,std::pair<ImVec2,ImVec2>> cards;
+        SetMenuCardProbe([&](const char* id,ImVec2 from,ImVec2 to){cards[id]={from,to};});
+        trainingStartHeld=.1;draw(nullptr);
+        Require(!cards.count("training-hold"),"The hold bar showed for a quick tap");
+        trainingStartHeld=.31;draw("training-hold-start");
+        Require(cards.count("training-hold")!=0,"The hold bar did not show for a held Start");
+        const auto bar=cards.at("training-hold");
+        const float u=(std::min)(size.w/1280.f,size.h/800.f)*InterfaceScale();
+        Require(std::fabs(bar.second.x-bar.first.x-280*u*.5f)<2,"The hold bar is not half full at 0.31 s");
+        Require(bar.first.x>=0&&bar.first.x+280*u<=size.w&&bar.second.y<=size.h,"The hold bar left the screen");
+        Require(std::fabs(bar.first.x+140*u-size.w/2.f)<2,"The hold bar is not centred");
+        trainingStartHeld=-1;SetMenuCardProbe({});
+    }
     // The reader labels the outcome as clearly as Startup and Recovery, in
     // every locale exercised by this render sweep.
     auto resultMeter=training.meter;

@@ -805,6 +805,8 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         const bool controlsOpen = s_trainingControls.Open();
         if (controlsOpen && !controlsWereOpen) practice(sf4e::training::Action::Interrupt);
         controlsWereOpen = controlsOpen;
+        // Start held alone towards the game's pause fills its bar (TrainingPad.hxx).
+        if (!called) sf4e::ui::DrawTrainingHoldIndicator(s_trainingControls.StartHeld());
         if (s_trainingControls.Open()) {
             // Only what this frame's flyout forwards is read below.
             sf4e::ui::TakeForwardedMenuAction();
