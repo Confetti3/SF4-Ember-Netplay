@@ -2028,6 +2028,195 @@ msgstr "테두리 없음"
 msgid "player.borderless_detail"
 msgstr "게임이 테두리 없는 창으로 화면을 채우고, 화면 고유 해상도의 16:9로 그려집니다. 더 넓거나 높은 화면에서는 검은 띠가 표시됩니다. 켜져 있는 동안에는 Alt+Enter와 게임 자체의 해상도 및 전체 화면 옵션이 작동하지 않으며, 거기서 고른 설정은 끌 때를 위해 보관됩니다. 이 PC에만 적용됩니다. 변경 사항은 다음에 게임을 시작할 때 적용됩니다."
 
+msgid "player.vulkan"
+msgstr "Vulkan (실험적)"
+
+msgid "player.vulkan_detail"
+msgstr "DXVK는 게임을 그리는 또 다른 방법입니다. 게임의 Direct3D 9 그래픽을 Vulkan으로 바꿉니다. 일부 PC에서 더 부드럽게 돌아가고, Linux와 Steam Deck에서 게임이 도는 방식과 같으며, 성능 HUD도 추가됩니다. 온라인 대전에는 영향이 없습니다. Vulkan을 시작할 수 없으면 게임은 평소처럼 그립니다. 다음에 게임을 시작할 때 적용됩니다."
+
+msgid "settings.group.vulkan"
+msgstr "Vulkan"
+
+msgid "settings.group.vulkan_options"
+msgstr "Vulkan 옵션"
+
+msgid "vulkan.auto"
+msgstr "자동"
+
+msgid "vulkan.game"
+msgstr "게임"
+
+msgid "vulkan.strict"
+msgstr "엄격"
+
+msgid "vulkan.found"
+msgstr "찾음"
+
+msgid "vulkan.fps"
+msgstr "{0} fps"
+
+msgid "vulkan.hz"
+msgstr "{0} Hz"
+
+msgid "vulkan.ms"
+msgstr "{0} ms"
+
+msgid "vulkan.times"
+msgstr "{0}x"
+
+msgid "vulkan.needs_on"
+msgstr "사용하려면 Vulkan (실험적)을 켜세요."
+
+msgid "vulkan.needs_sleep"
+msgstr "Latency sleep이 켜져 있을 때만 사용됩니다."
+
+msgid "vulkan.in_use"
+msgstr "현재 사용 중: {0}."
+
+msgid "vulkan.not_in_use"
+msgstr "이번 실행에서는 사용 안 함: {0}."
+
+msgid "vulkan.hud"
+msgstr "성능 HUD"
+
+msgid "vulkan.hud_detail"
+msgstr "성능 HUD(모서리에 뜨는 작은 표시): FPS는 프레임 레이트를, 전체는 DXVK가 재는 모든 값을 보여 줍니다. 게임이 얼마나 부드럽게 도는지 확인하려는 게 아니라면 끈 채로 두세요."
+
+msgid "vulkan.hud_fps"
+msgstr "FPS"
+
+msgid "vulkan.hud_full"
+msgstr "전체"
+
+msgid "vulkan.shader_cache"
+msgstr "셰이더 캐시"
+
+msgid "vulkan.shader_cache_detail"
+msgstr "셰이더 캐시(DXVK가 준비한 그래픽을 디스크에 저장)로, 다음에 플레이할 때 이펙트가 다시 끊기지 않습니다. 디스크 공간이 부족하지 않다면 켠 채로 두세요."
+
+msgid "vulkan.user_conf"
+msgstr "dxvk.conf 추가 줄"
+
+msgid "vulkan.user_conf_detail"
+msgstr "dxvk.conf 추가 줄(DXVK 자체 설정 파일): {0}에 적은 옵션은 Ember의 옵션 뒤에 추가되며 여기 항목보다 우선합니다. 가이드에서 필요한 옵션을 알려 주지 않았다면 파일을 비워 두세요. 다음에 게임을 시작할 때 적용됩니다."
+
+msgid "vulkan.game_conf_ignored"
+msgstr "{0}(다른 모드의 dxvk.conf)은 여기서 Vulkan이 켜져 있는 동안 사용되지 않습니다. 유지하려면 그 줄들을 위의 파일로 복사하세요."
+
+msgid "vulkan.vsync"
+msgstr "VSync"
+
+msgid "vulkan.vsync_detail"
+msgstr "VSync(화면이 다 그릴 때까지 기다렸다가 다음 그림을 보여 주므로 티어링 선이 없음)는 꺼진 상태로 유지됩니다. 입력 지연이 늘고 Ember가 두 플레이어의 프레임을 맞추지 못하게 되기 때문입니다. 티어링 선을 없애려면 Tear-free를 켜세요."
+
+msgid "vulkan.tear_free"
+msgstr "Tear-free"
+
+msgid "vulkan.tear_free_detail"
+msgstr "Tear-free(티어링, 즉 두 프레임이 만나는 곳에 생기는 가로선을 없앰)는 그래픽 드라이버가 허용하면 입력 지연 없이 작동합니다. 티어링 선이 보이면 켜세요. 끄기면 티어링이 생길 수 있습니다."
+
+msgid "vulkan.frames_queued"
+msgstr "Max frame latency"
+
+msgid "vulkan.frames_queued_detail"
+msgstr "Max frame latency(그래픽 카드가 미리 준비할 수 있는 프레임 수). 1이 입력 지연이 가장 적습니다. 느린 PC에서 화면이 끊길 때만 올리세요."
+
+msgid "vulkan.frame_cap"
+msgstr "최대 프레임 레이트"
+
+msgid "vulkan.frame_cap_detail"
+msgstr "최대 프레임 레이트(DXVK의 프레임 제한). 게임은 항상 초당 60프레임으로 돌아가므로 대전 중에는 아무것도 바뀌지 않습니다. 끈 채로 두세요. 120 미만 제한은 Ember의 타이밍을 흐트러뜨리므로 제공되지 않습니다."
+
+msgid "vulkan.refresh"
+msgstr "주사율 강제"
+
+msgid "vulkan.refresh_detail"
+msgstr "주사율 강제(화면이 1초에 다시 그리는 횟수), 전체 화면에서 사용됩니다. 게임은 계속 초당 60프레임으로 돌아갑니다. 빠른 화면이 전체 화면에서 잘못된 주사율로 돌 때만 켜세요."
+
+msgid "vulkan.fullscreen"
+msgstr "독점 전체 화면 (FSE)"
+
+msgid "vulkan.fullscreen_detail"
+msgstr "FSE, 독점 전체 화면(게임이 화면 전체를 독차지함). 일부 화면은 G-Sync, FreeSync, HDR에 이것이 필요합니다. 그런 기능을 쓸 때만 켜세요. Alt+Tab이 안 될 수 있습니다."
+
+msgid "vulkan.latency_sleep"
+msgstr "Latency sleep"
+
+msgid "vulkan.latency_sleep_detail"
+msgstr "Latency sleep(입력 지연을 줄이려고 각 프레임을 조금 늦게 시작함). 이 DXVK 버전에서는 게임이 직접 프레임 속도를 맞추므로 SF4에서 효과가 없습니다. 자동으로 두세요."
+
+msgid "vulkan.latency_tolerance"
+msgstr "Latency tolerance"
+
+msgid "vulkan.latency_tolerance_detail"
+msgstr "Latency tolerance(Latency sleep이 각 프레임을 얼마나 엄격하게 맞추는지. 높을수록 고르지만 입력 지연이 늘어남). Latency sleep이 켜져 있을 때만 의미가 있습니다. 1 ms로 두세요."
+
+msgid "vulkan.gpu"
+msgstr "GPU"
+
+msgid "vulkan.gpu_detail"
+msgstr "GPU(게임을 그리는 그래픽 칩), PC에 둘 이상 있을 때 사용됩니다. 게임이 약한 쪽에서 돌지 않는다면 자동으로 두세요."
+
+msgid "vulkan.hide_igpu"
+msgstr "내장 GPU 숨기기"
+
+msgid "vulkan.hide_igpu_detail"
+msgstr "내장 GPU(일부 프로세서에 들어 있는 약한 그래픽 칩, 노트북에 흔함): 숨기면 게임이 진짜 그래픽 카드를 사용합니다. 노트북에서 게임이 느리면 켜세요."
+
+msgid "vulkan.descriptor_buffer"
+msgstr "Descriptor buffer"
+
+msgid "vulkan.descriptor_buffer_detail"
+msgstr "Descriptor buffer(DXVK가 그래픽 데이터를 드라이버에 넘기는 새로운 방식). Vulkan을 켰을 때 그래픽이 깨지거나 게임이 튕기지 않는다면 자동으로 두세요."
+
+msgid "vulkan.auto_safe"
+msgstr "자동 (안전)"
+
+msgid "vulkan.descriptor_heap"
+msgstr "Descriptor heap"
+
+msgid "vulkan.descriptor_heap_detail"
+msgstr "Descriptor heap (DXVK가 그래픽 데이터를 드라이버에 넘기는 새로운 방식). 자동은 이것을 꺼 둡니다. RTX 50과 AMD 카드에서는 게임이 멈출 수 있기 때문입니다. 사용 중인 카드의 가이드에서 켜라고 하지 않는 한 자동으로 두세요."
+
+msgid "vulkan.gpl"
+msgstr "Graphics Pipeline Library"
+
+msgid "vulkan.gpl_detail"
+msgstr "Graphics Pipeline Library, GPL(그래픽을 작은 조각으로 준비함)로, 처음 보는 기술이나 이펙트에서 끊기지 않습니다. 자동으로 두세요."
+
+msgid "vulkan.anisotropy"
+msgstr "비등방성 필터링"
+
+msgid "vulkan.anisotropy_detail"
+msgstr "비등방성 필터링(비스듬히 보이는 바닥과 벽을 선명하게 유지함). '게임'은 게임 자체 설정을 유지합니다. 스테이지가 흐릿해 보이면 올리세요. 일부 이펙트가 더 부드럽게 보일 수 있습니다."
+
+msgid "vulkan.float_emulation"
+msgstr "부동소수점 에뮬레이션"
+
+msgid "vulkan.float_emulation_detail"
+msgstr "부동소수점 에뮬레이션(Direct3D 9 그래픽의 계산 방식을 흉내 내어 색과 이펙트가 제대로 보이게 함). Vulkan을 켰을 때 이상해 보이는 게 없다면 자동으로 두세요."
+
+msgid "vulkan.reason_missing"
+msgstr "DXVK 라이브러리를 불러올 수 없었습니다"
+
+msgid "vulkan.reason_no_vulkan"
+msgstr "이 PC에 Vulkan 드라이버가 없습니다"
+
+msgid "vulkan.reason_no_gpu"
+msgstr "DXVK가 사용할 수 있는 GPU를 찾지 못했습니다"
+
+msgid "vulkan.reason_device"
+msgstr "DXVK가 GPU를 설정하지 못했습니다"
+
+msgid "vulkan.reason_foreign"
+msgstr "게임 폴더에 자체 d3d9.dll이 있어 게임이 그것을 대신 사용합니다"
+
+msgid "vulkan.fallback_notice"
+msgstr "Vulkan을 시작할 수 없어 이번에는 Direct3D 9로 그립니다: {0}. 설정, 시스템에서 Vulkan을 끌 수 있습니다."
+
+msgid "vulkan.foreign_notice"
+msgstr "Vulkan이 켜져 있지만 게임 폴더에 자체 d3d9.dll(다른 모드 또는 DXVK)이 있어 게임이 그것을 사용합니다. Ember의 Vulkan을 쓰려면 게임 폴더에서 그 파일을 지우세요."
+
 msgid "player.actual_size"
 msgstr "실제 크기"
 

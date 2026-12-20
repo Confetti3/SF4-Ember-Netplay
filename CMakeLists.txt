@@ -126,7 +126,7 @@ add_library(sf4e_ui STATIC
     src/ui/OverlayLayers.cxx src/ui/ComboCheckPrompt.cxx src/ui/CameraPanel.cxx src/ui/CameraReplayTab.cxx src/ui/CameraTimeline.cxx src/ui/ReplayBarDraw.cxx src/ui/MusicPanel.cxx src/ui/ReplayPlaybackHud.cxx src/ui/TrainingInRoom.cxx src/ui/ApplicationShell__Screens.cxx
     src/ui/ProblemReportPanel.cxx src/ui/PadSetupScreen.cxx src/ui/ApplicationShell__PadSetup.cxx src/ui/ButtonLayoutScreen.cxx src/ui/ButtonLayoutProfiles.cxx src/ui/ApplicationShell__ButtonLayout.cxx src/ui/ApplicationShell__Create.cxx src/ui/ApplicationShell__PostMatch.cxx src/ui/ApplicationShell__Training.cxx src/ui/ApplicationShell__Links.cxx src/ui/ApplicationShell__StreamHost.cxx src/ui/RoomCards.cxx src/ui/ApplicationShell__Updates.cxx src/ui/UpdatePrompt.cxx src/ui/CountryFlag.cxx src/ui/CountryPicker.cxx src/ui/NameMarks.cxx
     src/ui/LevelMark.cxx src/ui/RoomPoints.cxx src/ui/FriendsPanel.cxx src/ui/FriendsBoard.cxx src/ui/RankingsDetail.cxx src/ui/RankingsBoard.cxx src/ui/ModerationGate.cxx src/ui/ModerationNotice.cxx src/ui/ApplicationShell__Report.cxx
-    src/ui/V2.cxx src/ui/LineIcons.cxx src/ui/GameMenuDraw.cxx src/ui/MenuWalk.cxx src/ui/WatchedPicture.cxx src/ui/ApplicationShell__Settings.cxx src/ui/ApplicationShell__ShellScreens.cxx src/ui/ApplicationShell__Values.cxx src/ui/ApplicationShell__Accessibility.cxx src/ui/ApplicationShell__Toasts.cxx src/ui/ApplicationShell__FirstRun.cxx src/ui/ApplicationShell__Awards.cxx src/ui/CardEditRows.cxx src/platform/Speech.cxx)
+    src/ui/V2.cxx src/ui/VulkanRows.cxx src/ui/ApplicationShell__Vulkan.cxx src/ui/LineIcons.cxx src/ui/GameMenuDraw.cxx src/ui/MenuWalk.cxx src/ui/WatchedPicture.cxx src/ui/ApplicationShell__Settings.cxx src/ui/ApplicationShell__ShellScreens.cxx src/ui/ApplicationShell__Values.cxx src/ui/ApplicationShell__Accessibility.cxx src/ui/ApplicationShell__Toasts.cxx src/ui/ApplicationShell__FirstRun.cxx src/ui/ApplicationShell__Awards.cxx src/ui/CardEditRows.cxx src/platform/Speech.cxx)
 install(DIRECTORY "assets/brand" DESTINATION "assets" FILES_MATCHING PATTERN "*.png")
 install(DIRECTORY "assets/input" DESTINATION "assets" FILES_MATCHING PATTERN "*.png" PATTERN "*.txt")
 install(DIRECTORY "assets/flags" DESTINATION "assets" FILES_MATCHING PATTERN "flags.png" PATTERN "flags.json" PATTERN "LICENSE" PATTERN "README.md")
@@ -294,6 +294,8 @@ add_library(sf4e STATIC
     "src/sf4e/sf4e__Borderless.cxx"
     "src/sf4e/sf4e__FullscreenFit.hxx"
     "src/sf4e/sf4e__FullscreenFit.cxx"
+    "src/sf4e/sf4e__Dxvk.hxx"
+    "src/sf4e/sf4e__Dxvk.cxx"
     "src/sf4e/sf4e__StartupLog.hxx"
     "src/sf4e/sf4e__StartupLog.cxx"
     "src/sf4e/sf4e__AwayAlert.hxx"
@@ -448,6 +450,7 @@ add_library(Sidecar SHARED src/sidecar/sidecar.cxx)
 target_link_libraries(Sidecar PRIVATE ${LIB_DETOURS} Dimps sf4e)
 sf4e_configure_windows_version(Sidecar "SF4 Ember Netplay Sidecar" "Sidecar.dll" "VFT_DLL")
 sf4e_embed_manifest(Sidecar "Sidecar.dll.manifest")
+include("${CMAKE_SOURCE_DIR}/cmake/sf4e_dxvk.cmake")
 
 target_compile_definitions(Launcher PRIVATE -D_UNICODE -DUNICODE)
 set_target_properties(Launcher PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)

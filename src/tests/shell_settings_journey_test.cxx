@@ -305,6 +305,45 @@ void MenuArtworkRow() {
  Check(Is<commands::SavePreferences>(h.actions.back(), [](const commands::SavePreferences& s) { return s.preferences.menuArtwork; }),
   "Right on Background artwork did not save it on");
 }
+// Vulkan (VulkanRows.hxx): the switch saves on its own; the DXVK rows are greyed
+// and say why while it is off; a change says it waits for the next start; a
+// row steps through its values and saves; a start that fell back to Direct3D 9
+// says so once.
+void VulkanRowsJourney() {
+ using namespace sf4e;
+ {
+ Harness h; h.view.canEditPreferences = true; h.Frame();
+ Drawn drawn;
+ h.Screen("tab-system/vulkan");
+ const auto* hud = drawn.Row("dxvk-hud");
+ Check(hud && !hud->enabled && hud->detail.find(loc::T("vulkan.needs_on")) != std::string::npos, "The HUD row is not greyed with its reason while Vulkan is off");
+ h.FocusOn("vulkan"); h.Press(MenuInput::Right); h.Frame(0, 45);
+ Check(Is<commands::SavePreferences>(h.actions.back(), [](const commands::SavePreferences& s) { return s.preferences.dxvk.enabled; }), "Turning Vulkan on did not save it");
+ h.view.preferences = std::get<commands::SavePreferences>(h.actions.back()).preferences; h.Frame();
+ Check(drawn.Row("vulkan")->detail.find(loc::T("player.game_reads_pending")) != std::string::npos, "Vulkan turned on does not say it waits for a restart");
+ Check(drawn.Open("dxvk-hud"), "The HUD row stayed greyed with Vulkan on");
+ h.FocusOn("dxvk-hud"); h.Press(MenuInput::Right); h.Frame(0, 45);
+ Check(Is<commands::SavePreferences>(h.actions.back(), [](const commands::SavePreferences& s) { return s.preferences.dxvk.hud == netplay::DxvkHud::Fps; }), "Right on the HUD row did not save FPS");
+ h.view.preferences = std::get<commands::SavePreferences>(h.actions.back()).preferences; h.Frame();
+ h.Screen("tab-system/vulkan-options");
+ Check(drawn.Row("dxvk-vsync") && !drawn.Row("dxvk-vsync")->adjustable, "VSync can be changed");
+ Check(!drawn.Open("dxvk-latency-tolerance"), "Latency tolerance is open without Latency sleep on");
+ h.FocusOn("dxvk-frame-cap"); h.Press(MenuInput::Right); h.Frame(0, 45);
+ Check(Is<commands::SavePreferences>(h.actions.back(), [](const commands::SavePreferences& s) { return s.preferences.dxvk.maxFrameRate == 120; }), "The first cap after Off is not 120");
+ }
+ // The notice: once, for a start that fell back.
+ {
+ Harness fell; fell.view.dxvk.outcome = dxvk::Outcome::NoVulkan; fell.view.dxvk.started.enabled = true;
+ fell.Screen("home"); fell.Frame(0, 3);
+ Check(fell.shell.NoticeOpen(), "A start that fell back to Direct3D 9 did not say so");
+ fell.Press(MenuInput::Select); fell.Frame(0, 30);
+ Check(!fell.shell.NoticeOpen(), "The fallback notice came back");
+ }
+ {
+ Harness used; used.view.dxvk.outcome = dxvk::Outcome::InUse; used.Screen("home"); used.Frame(0, 3);
+ Check(!used.shell.NoticeOpen(), "Vulkan in use opened a notice");
+ }
+}
 // A row is a switch because its builder says so, not because its value reads
 // On: the describe-button reminder (Auto, On or Off) reading On is no switch,
 // and its Select lists all three.
@@ -578,6 +617,7 @@ void SettingsJourneys() {
  InterfaceSizeBelowOne();
  TrainingWidthRow();
  MenuArtworkRow();
+ VulkanRowsJourney();
  EmberLinks();
  SwitchesAreDeclared();
  OneHomePerSetting();

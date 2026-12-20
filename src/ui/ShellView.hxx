@@ -9,6 +9,7 @@
 #include "../common/FighterCatalog.hxx"
 #include "../common/TrainingEntry.hxx"
 #include "../common/GameDisplayConfig.hxx"
+#include "../common/DxvkConfig.hxx"
 #include "../common/MusicPlan.hxx"
 #include "../discord/Presence.hxx"
 #include "../netplay/InputAssignment.hxx"
@@ -150,6 +151,9 @@ struct ShellView {
     // Menu speech was turned off at this start after a crash in a Windows speech
     // engine (the runtime did it); the menu says so once.
     bool speechCrashedOff = false;
+    // How this start draws (Vulkan through DXVK or Direct3D 9) and what it
+    // started with, for Settings' Vulkan panels and the fallback notice.
+    dxvk::Status dxvk;
     std::vector<netplay::MemberView> members;
     netplay::NetworkAvailability network = netplay::NetworkAvailability::Starting;
     platform::ServiceSnapshot services;

@@ -182,6 +182,9 @@ sf4e_add_unit_test(NAME RemoteMusic SOURCES "src/tests/remote_music_test.cxx" ST
 sf4e_add_unit_test(NAME SettingsStore SOURCES "src/tests/settings_store_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
 sf4e_add_unit_test(NAME MusicChoicesStore SOURCES "src/tests/music_choices_store_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
 # Each interface preference loads on its own: a wrong-typed value costs only its own setting.
+# Vulkan (DXVK): the saved settings, the dxvk.conf made from them, the fallback, DXVK_SETTINGS.md and the pin.
+sf4e_add_unit_test(NAME DxvkConfig SOURCES "src/tests/dxvk_config_test.cxx" STD 17 LIBS sf4e_settings TIMEOUT 15)
+target_compile_definitions(DxvkConfigTest PRIVATE SF4E_SOURCE_ROOT="${CMAKE_SOURCE_DIR}")
 sf4e_add_unit_test(NAME PlayerPreferencesLoad SOURCES "src/tests/player_preferences_load_test.cxx" LIBS sf4e_settings TIMEOUT 15)
 sf4e_add_unit_test(NAME RoomDefaultsPing SOURCES "src/tests/room_defaults_ping_test.cxx" LIBS sf4e_settings STD 17 TIMEOUT 30)
 sf4e_add_unit_test(NAME PublicRoomFilterJson SOURCES "src/tests/public_room_filter_json_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)

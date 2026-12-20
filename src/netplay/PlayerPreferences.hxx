@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <utility>
 #include <vector>
+#include "DxvkPreferences.hxx"
 #include "PanelKeyPreference.hxx"
 #include "../common/ButtonPrompts.hxx"
 #include "../common/ChoiceTable.hxx"
@@ -325,6 +326,9 @@ struct PlayerPreferences {
     // (sf4e__FullscreenFit.hxx). Read at startup, like borderless. Only this
     // PC's picture changes.
     bool fullscreenActualSize = false;
+    // Vulkan (DXVK) and its options (DxvkPreferences.hxx). Read at startup,
+    // like borderless. Only this PC's picture changes.
+    DxvkPreferences dxvk;
     gamepads::ButtonPrompts buttonPrompts = gamepads::ButtonPrompts::Automatic;
     bool controllerLayer = true;
     std::map<std::string, std::string> controllerMappings;
