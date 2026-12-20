@@ -68,6 +68,10 @@ int Actor::GetJuggleCount(const Actor* a) {
 	return *(const int*)((const unsigned char*)a + 0x6c7c);
 }
 
+float* Actor::GetFollowPoint(Actor* a) {
+	return (float*)((unsigned char*)a + 0x1c30);
+}
+
 void Actor::Locate(HMODULE peRoot) {
 	unsigned int peRootOffset = (unsigned int)peRoot;
 	*(PVOID*)(&publicMethods.GetActorID) = (PVOID)(peRootOffset + 0x16c6a0);
