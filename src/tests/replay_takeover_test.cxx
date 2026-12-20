@@ -181,6 +181,38 @@ void TestCountIn() {
 
 }
 
+// A take and every Retry play one update from the save with the recorder before
+// the count-in holds (the battle is drawn on the frame taken over, and exact),
+// then the recorder stops before the next update. Back to the replay and the
+// other fighter's choice open nothing.
+void TestOpening() {
+	for (const Step step : {Step::TakePlayer1, Step::TakePlayer2, Step::Retry}) {
+		Opening opening;
+		CountIn countIn;
+		opening.After(step); countIn.After(step, 1);
+		CHECK(!opening.Settling() && !opening.TakeStop());
+		// The update after the step settles: the count-in has not counted, and the battle reads the recorder.
+		CHECK(opening.Settle() && opening.Settling() && countIn.Left() == kCountInFrames);
+		// Before the next update the recorder stops, once; from then on the count-in holds it.
+		CHECK(opening.TakeStop() && !opening.Settling() && !opening.TakeStop() && !opening.Settle());
+		CHECK(HeldUpdates(countIn) == kCountInFrames);
+	}
+	// A Retry during the count-in settles again, and one before the recorder stopped too.
+	Opening opening;
+	opening.After(Step::TakePlayer1);
+	CHECK(opening.Settle());
+	opening.After(Step::Retry);
+	CHECK(opening.TakeStop() && opening.Settle() && opening.Settling());
+	// Back to the replay drops it: nothing settles, and the recorder is not stopped.
+	opening.After(Step::BackToReplay);
+	CHECK(!opening.Settling() && !opening.TakeStop() && !opening.Settle());
+	opening.After(Step::CycleOther);
+	CHECK(!opening.Settle());
+	opening.After(Step::Retry);
+	opening.Cancel();
+	CHECK(!opening.Settle() && !opening.TakeStop());
+}
+
 int main() {
 	TestSteps();
 	TestPhases();
@@ -189,5 +221,6 @@ int main() {
 	TestOtherWord();
 	TestCountInChoices();
 	TestCountIn();
+	TestOpening();
 	return 0;
 }

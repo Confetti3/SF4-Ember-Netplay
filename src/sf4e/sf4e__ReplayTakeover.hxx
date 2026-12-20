@@ -1,12 +1,13 @@
 #pragma once
 // Replay takeover in the game (common/ReplayTakeover.hxx, docs/design/REPLAY_TAKEOVER.md).
-// Taking over saves the battle (fSystem::SaveState, which keeps the recorder)
-// and stops the recorder, so its recorded words no longer land over what the
-// battle reads; from then on the battle reads both sides from here
-// (fSystem::ReadButtons): the player's own controller for the fighter taken,
-// and the recording or the dummy for the other. Retry loads the save and stops
-// the recorder again; Back to the replay loads it and leaves the recorder
-// playing. Everything here is the game thread's.
+// Taking over saves the battle (fSystem::SaveState, which keeps the recorder);
+// the recorder plays one more update, so the battle is drawn on the frame
+// taken over (takeover::Opening), then stops, so its recorded words no longer
+// land over what the battle reads; from then on the battle reads both sides
+// from here (fSystem::ReadButtons): the player's own controller for the
+// fighter taken, and the recording or the dummy for the other. Retry loads the
+// save and opens the same way; Back to the replay loads it and leaves the
+// recorder playing. Everything here is the game thread's.
 #include <cstdint>
 #include <optional>
 
