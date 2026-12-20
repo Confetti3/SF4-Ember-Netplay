@@ -255,7 +255,11 @@ int main() {
     {
         const auto same = [](const ReplyPlans& a, const ReplyPlans& b) {
             for (int i = 0; i < ReversalCount; ++i)
-                if (!SamePlan(a.by[i].plan, b.by[i].plan) || a.by[i].plan.varyStance != b.by[i].plan.varyStance || a.by[i].source != b.by[i].source) return false;
+            {
+                const DummyPlan& x = a.by[i].plan, & y = b.by[i].plan;
+                if (x.when != y.when || x.blocks != y.blocks || x.chance != y.chance || x.timing != y.timing || x.order != y.order ||
+                    x.varyStance != y.varyStance || x.choices.size() != y.choices.size() || a.by[i].source != b.by[i].source) return false;
+            }
             return true;
         };
         const auto reread = [](const ReplyPlans& plans) { return ReadReplyPlans(json::parse(ReplyPlansJson(plans).dump())); };
