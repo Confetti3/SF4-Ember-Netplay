@@ -2787,6 +2787,12 @@ msgstr "Reset position"
 msgid "training.position.reset.detail"
 msgstr "Puts both fighters back where they were saved."
 
+msgid "training.menu.why.not_in_fight"
+msgstr "Available once the fight has started."
+
+msgid "training.menu.why.no_position"
+msgstr "Save a position first."
+
 msgid "training.position.saved"
 msgstr "Position saved."
 

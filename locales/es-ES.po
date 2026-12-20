@@ -2781,6 +2781,12 @@ msgstr "Restablecer posición"
 msgid "training.position.reset.detail"
 msgstr "Devuelve a ambos luchadores a donde se guardaron."
 
+msgid "training.menu.why.not_in_fight"
+msgstr "Disponible cuando empiece el combate."
+
+msgid "training.menu.why.no_position"
+msgstr "Guarda primero una posición."
+
 msgid "training.position.saved"
 msgstr "Posición guardada."
 

@@ -2781,6 +2781,12 @@ msgstr "位置を戻す"
 msgid "training.position.reset.detail"
 msgstr "両キャラクターを保存した状態に戻します。"
 
+msgid "training.menu.why.not_in_fight"
+msgstr "対戦が始まると使えます。"
+
+msgid "training.menu.why.no_position"
+msgstr "先に位置を保存してください。"
+
 msgid "training.position.saved"
 msgstr "位置を保存しました。"
 

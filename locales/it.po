@@ -2781,6 +2781,12 @@ msgstr "Ripristina posizione"
 msgid "training.position.reset.detail"
 msgstr "Riporta i due lottatori dove sono stati salvati."
 
+msgid "training.menu.why.not_in_fight"
+msgstr "Disponibile quando il combattimento è iniziato."
+
+msgid "training.menu.why.no_position"
+msgstr "Salva prima una posizione."
+
 msgid "training.position.saved"
 msgstr "Posizione salvata."
 

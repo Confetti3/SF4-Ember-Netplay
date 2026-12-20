@@ -2781,6 +2781,12 @@ msgstr "Rétablir la position"
 msgid "training.position.reset.detail"
 msgstr "Remet les deux combattants là où ils ont été enregistrés."
 
+msgid "training.menu.why.not_in_fight"
+msgstr "Disponible une fois le combat commencé."
+
+msgid "training.menu.why.no_position"
+msgstr "Enregistrez d'abord une position."
+
 msgid "training.position.saved"
 msgstr "Position enregistrée."
 

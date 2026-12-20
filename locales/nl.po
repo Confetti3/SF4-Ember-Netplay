@@ -2781,6 +2781,12 @@ msgstr "Positie herstellen"
 msgid "training.position.reset.detail"
 msgstr "Zet beide vechters terug waar ze zijn opgeslagen."
 
+msgid "training.menu.why.not_in_fight"
+msgstr "Beschikbaar zodra het gevecht begonnen is."
+
+msgid "training.menu.why.no_position"
+msgstr "Sla eerst een positie op."
+
 msgid "training.position.saved"
 msgstr "Positie opgeslagen."
 
