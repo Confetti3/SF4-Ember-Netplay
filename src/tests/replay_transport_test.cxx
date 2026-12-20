@@ -560,10 +560,10 @@ void TestTakeoverPad() {
 	// A tap of Back retries as it is let go.
 	CHECK(at(back, 1.0) == 0);
 	CHECK(at(0, 1.2) == 1 && out[0] == Command::TakeoverPrimary);
-	// Held half a second, as Training's Back saves, it goes back to the replay once; its release does nothing.
-	CHECK(at(back, 2.0) == 0 && at(back, 2.3) == 0);
-	CHECK(at(back, 2.5) == 1 && out[0] == Command::TakeoverSecondary);
-	CHECK(at(back, 2.9) == 0 && at(0, 3.0) == 0);
+	// Held half a second, as Training's Back saves, it goes back to the replay once, as it is let go.
+	CHECK(at(back, 2.0) == 0 && at(back, 2.3) == 0 && at(back, 2.5) == 0 && at(back, 2.9) == 0);
+	CHECK(at(0, 3.0) == 1 && out[0] == Command::TakeoverSecondary);
+	CHECK(at(0, 3.1) == 0);
 	// Not taking over, or under the pause menu, it asks for nothing, and a Back held then is no press after.
 	for (const PadMode mode : {PadMode::Transport, PadMode::Blocked}) {
 		CHECK(pad.Sample(back, 4.0, mode, out) == 0);

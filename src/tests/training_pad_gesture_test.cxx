@@ -25,6 +25,19 @@ struct Pad {
 }
 
 int main() {
+    // FUNC (Back) held past half a second saves only as it is let go; a tap
+    // under half a second resets as it is let go.
+    {
+        Pad pad;
+        CHECK(pad.Step(PhysicalBack, .01).down);
+        bool early = false;
+        for (int i = 0; i < 20; ++i) { const auto e = pad.Step(PhysicalBack, .05); early = early || e.save || e.reset; }
+        const auto let = pad.Step(0, .01);
+        CHECK(!early && let.save && !let.reset);
+        pad.Step(PhysicalBack, .01);
+        const auto tap = pad.Step(0, .3);
+        CHECK(tap.reset && !tap.save);
+    }
     // A quick tap opens the menu once, as it is let go. The game never sees the
     // Start: it is the gesture's down, held and let go, and no hold comes of it.
     {
