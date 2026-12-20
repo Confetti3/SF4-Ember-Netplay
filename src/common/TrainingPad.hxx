@@ -17,7 +17,8 @@
 // configured Select and Start (F-002 in
 // docs/reports/2026-09-08_reverse-USF4-menu-input-report.md):
 // - Back tapped, let go within half a second, resets the position;
-// - Back held half a second saves it;
+// - Back held half a second saves it as it is let go, so a press that
+//   becomes a chord or a corner late is never also a save;
 // - Back pressed with Left or Right held resets to that side's corner, as
 //   SF6's Select with a direction does: the saved position moved to the wall
 //   with the dummy's back to it, or the player's with Down held too
@@ -156,10 +157,9 @@ public:
             if (call == TrainingCall::None) (openAtPress_ ? events.close : events.open) = true;
             used_ = true; armed_ = false;
         }
-        // Held half a second is a save, whether a sample sees Back still down
-        // then or the release is the first sample past it.
+        // Let go alone: under half a second a reset, else a save, also when
+        // the release is the first sample past it. Neither fires while held.
         const bool held = now - downAt_ >= HoldSeconds;
-        if (back && !used_ && held) { events.save = true; used_ = true; }
         if (!back && back_ && !used_) (held ? events.save : events.reset) = true;
         if (startOwned_) events.owned |= PhysicalStart;
         if (!start) startOwned_ = false;

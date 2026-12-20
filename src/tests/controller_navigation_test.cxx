@@ -458,11 +458,11 @@ void TrainingPadChord(){
  step(back);e=step(0,false,.49);Check(e.reset&&!e.save,"A release under half a second saved");
  // A chord's Back is neither, however long, and a save is made once.
  step(back);step(both);e=step(0,false,1);Check(!e.save&&!e.reset,"A chord's late release saved or reset");
- step(back);step(back,false,.6);Check(!step(0).Any(),"A hold saved again as it was let go");
- step(back);Check(!step(back,false,.45).save,"Back saved before half a second");
- e=step(back,false,.06);Check(e.save&&!e.reset,"Holding Back did not save");
- Check(!step(back,false,1).Any(),"Holding Back saved twice");
- Check(!step(0).Any(),"Letting go of a hold also reset");
+ // A hold saves as it is let go, never while Back is still down.
+ step(back);Check(!step(back,false,.45).Any(),"Back saved before half a second");
+ Check(!step(back,false,.06).Any()&&!step(back,false,1).Any(),"Holding Back saved before it was let go");
+ e=step(0);Check(e.save&&!e.reset,"Letting go of a hold did not save");
+ Check(!step(0).Any(),"Letting go of a hold saved twice");
  step(back);e=step(both);Check(e.open&&!e.close&&!e.reset&&!e.save,"Back then Start did not open the controls");
  Check(!step(both,true,1).Any(),"The chord also saved or acted twice");
  Check(!step(back,true).Any()&&!step(0,true).Any(),"Letting go after the chord reset the position");
@@ -498,8 +498,8 @@ void TrainingPadChord(){
  e=called(back,TrainingCall::None);Check(e.down,"Back did not begin a tap");
  e=called(back,TrainingCall::GoNow);Check(!e.goNow,"A Back held from before the call went now");
  e=called(0,TrainingCall::GoNow);Check(e.reset&&!e.goNow,"A tap begun before the call did not end as a tap");
- called(back,TrainingCall::None);e=called(back,TrainingCall::GoNow,.6);Check(e.save&&!e.goNow,"A hold begun before the call did not save");
- called(0,TrainingCall::GoNow);
+ called(back,TrainingCall::None);Check(!called(back,TrainingCall::GoNow,.6).Any(),"A hold begun before the call acted while held");
+ e=called(0,TrainingCall::GoNow);Check(e.save&&!e.goNow,"A hold begun before the call did not save");
  // Under the call the chord opens nothing, whether go now is offered on this
  // pad or not, and its Back neither resets nor saves.
  for(const TrainingCall call:{TrainingCall::Called,TrainingCall::GoNow}){
@@ -582,9 +582,8 @@ void TrainingPadOwnership(){
  // Another battle while Back is held: no save comes of the old press.
  step(back,regained);PadOwner next=regained;next.generation=5;
  Check(!step(back,next,1).events.save&&!step(0,next).events.Any(),"A press from the last battle saved in the next");
- r=step(back,next);r=step(back,next,.6);
+ step(back,next);step(back,next,.6);r=step(0,next);
  Check(r.events.save&&r.owner==next,"A hold under one owner did not save for it");
- step(0,next);
  // The focus goes while a chord's update is under way: the poll read its
  // owner before, and the controller refuses the chord after. The controls
  // stay closed and nothing of the chord is published.
