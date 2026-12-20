@@ -2970,6 +2970,15 @@ msgstr "请先录制连段。"
 msgid "training.countdown"
 msgstr "即将开始录制"
 
+msgid "training.menu.restore"
+msgstr "恢复默认设置"
+
+msgid "training.menu.restore.detail"
+msgstr "此页的所有设置恢复为初始状态。槽位、录制和保存的位置保持不变。"
+
+msgid "training.menu.restored"
+msgstr "已恢复默认设置"
+
 msgid "training.position.saved"
 msgstr "已保存位置。"
 

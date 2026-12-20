@@ -2970,6 +2970,15 @@ msgstr "Registra prima una combo."
 msgid "training.countdown"
 msgstr "La registrazione inizia"
 
+msgid "training.menu.restore"
+msgstr "Ripristina predefiniti"
+
+msgid "training.menu.restore.detail"
+msgstr "Ogni impostazione di questa pagina torna com'era all'inizio. Slot, registrazioni e posizione salvata restano."
+
+msgid "training.menu.restored"
+msgstr "Predefiniti ripristinati"
+
 msgid "training.position.saved"
 msgstr "Posizione salvata."
 

@@ -2970,6 +2970,15 @@ msgstr "Enregistrez d'abord un combo."
 msgid "training.countdown"
 msgstr "L'enregistrement commence"
 
+msgid "training.menu.restore"
+msgstr "Rétablir les valeurs par défaut"
+
+msgid "training.menu.restore.detail"
+msgstr "Chaque réglage de cette page revient à sa valeur de départ. Les emplacements, enregistrements et la position sauvegardée restent."
+
+msgid "training.menu.restored"
+msgstr "Valeurs par défaut rétablies"
+
 msgid "training.position.saved"
 msgstr "Position enregistrée."
 

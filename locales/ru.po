@@ -2970,6 +2970,15 @@ msgstr "Сначала запишите комбо."
 msgid "training.countdown"
 msgstr "Запись начнётся"
 
+msgid "training.menu.restore"
+msgstr "Сбросить по умолчанию"
+
+msgid "training.menu.restore.detail"
+msgstr "Все настройки этой страницы возвращаются к исходным. Слоты, записи и сохранённая позиция остаются."
+
+msgid "training.menu.restored"
+msgstr "Настройки сброшены"
+
 msgid "training.position.saved"
 msgstr "Позиция сохранена."
 

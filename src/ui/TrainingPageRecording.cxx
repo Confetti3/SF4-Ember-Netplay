@@ -39,6 +39,7 @@ TrainingRow Slot(int slot) {
         if (slot != view.selected) return text + "\n" + loc::T("training.menu.rec.slot.choose");
         return text + "\n" + (recorded ? loc::T("training.record.overwrite") : loc::Tf("training.record.standby_detail", TrainingKeyName(TrainingRecordKey), TrainingPadChord()));
     };
+    row.on = [slot](const RowContext& c) { return c.view.on[slot]; };
     // Left and Right turn a recorded slot on or off for Play and the dummy's reply.
     row.adjust = [slot](const RowContext& c, int delta) {
         if (c.view.lengths[slot] <= 0) return;

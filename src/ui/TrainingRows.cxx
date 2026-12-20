@@ -78,6 +78,13 @@ std::vector<MenuEntry> Entries(const std::string& page, const RowContext& contex
     if (page == "reply-slot") for (auto& pick : PickEntries(context.view)) entries.push_back(std::move(pick));
     return entries;
 }
+bool Flip(const std::string& id, const RowContext& context) {
+    const auto* row = Find(id);
+    if (!row || (row->why && row->why(context))) return false;
+    if (row->kind == RowKind::Toggle) { row->set(context, row->get(context) ? 0 : 1); return true; }
+    if (row->kind == RowKind::Value && row->on && row->adjust) { row->adjust(context, row->on(context) ? -1 : 1); return true; }
+    return false;
+}
 bool Apply(const MenuAction& action, const RowContext& context) {
     const auto* row = Find(action.id);
     if (!row) return ApplyPick(action, context);

@@ -2970,6 +2970,15 @@ msgstr "Zuerst eine Kombo aufnehmen."
 msgid "training.countdown"
 msgstr "Aufnahme beginnt"
 
+msgid "training.menu.restore"
+msgstr "Standardwerte wiederherstellen"
+
+msgid "training.menu.restore.detail"
+msgstr "Jede Einstellung dieser Seite wird wieder wie am Anfang. Plätze, Aufnahmen und die gespeicherte Position bleiben."
+
+msgid "training.menu.restored"
+msgstr "Standardwerte wiederhergestellt"
+
 msgid "training.position.saved"
 msgstr "Position gespeichert."
 

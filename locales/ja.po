@@ -2970,6 +2970,15 @@ msgstr "先にコンボを録画してください。"
 msgid "training.countdown"
 msgstr "録画開始まで"
 
+msgid "training.menu.restore"
+msgstr "初期設定に戻す"
+
+msgid "training.menu.restore.detail"
+msgstr "このページの設定をすべて初期状態に戻します。スロット、録画、保存した位置はそのままです。"
+
+msgid "training.menu.restored"
+msgstr "初期設定に戻しました"
+
 msgid "training.position.saved"
 msgstr "位置を保存しました。"
 

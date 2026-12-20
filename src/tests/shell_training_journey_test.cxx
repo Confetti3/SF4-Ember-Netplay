@@ -482,6 +482,8 @@ void TrainingJourneys() {
   ImGui::NewFrame();
   DrawTrainingFlyout(v,submit,here);ImGui::Render();};
  auto press=[&](unsigned held){frame();frame(held);frame();};
+ // A key the menu reads beside its own (Q, E, Delete, F).
+ auto key=[&](ImGuiKey k){frame();io.AddKeyEvent(k,true);frame();io.AddKeyEvent(k,false);frame();};
  // The controls closed and opened again: a frame they are not drawn on, then one they are.
  auto reopen=[&]{io.DeltaTime=1.f/60;ImGui::NewFrame();ImGui::Render();frame();};
  auto reach=[&](const char* id){frame();for(int i=0;i<100&&TrainingNavigation().Focus()!=id;++i)press(MenuInput::Up);
@@ -504,6 +506,23 @@ void TrainingJourneys() {
   for(int i=1;i<=6;++i){press(PgDn);Check(TrainingNavigation().Screen()==order[i%6],"PgDn did not step to the next tab");}
   press(PgUp);Check(TrainingNavigation().Screen()=="check","PgUp did not wrap to the last tab");
   press(PgDn);Check(TrainingNavigation().Screen()=="basic","PgDn did not wrap to the first tab");
+  // Q and E step them too.
+  key(ImGuiKey_E);Check(TrainingNavigation().Screen()=="dummy","E did not step to the next tab");
+  key(ImGuiKey_Q);key(ImGuiKey_Q);Check(TrainingNavigation().Screen()=="check","Q did not wrap to the last tab");
+  key(ImGuiKey_E);Check(TrainingNavigation().Screen()=="basic","E did not wrap to the first tab");
+ }
+ // Restore default (Delete) asks first, on Cancel; Back keeps the page as it
+ // is, and confirmed it puts the page's settings back, the focus where it was.
+ {
+  tabTo("display");reach("disp.frames");press(MenuInput::Right);
+  Check(TrainingMeterOptions().shown==90,"Frames shown did not step to 90");
+  key(ImGuiKey_Delete);
+  Check(TrainingNavigation().Confirming()&&!TrainingNavigation().ConfirmSelected(),"Delete did not ask before restoring the defaults");
+  press(MenuInput::Back);frame();
+  Check(!TrainingNavigation().Confirming()&&TrainingMeterOptions().shown==90&&TrainingNavigation().Focus()=="disp.frames","Cancelled Restore default changed the page or lost the focus");
+  key(ImGuiKey_Delete);press(MenuInput::Right);press(MenuInput::Select);frame();
+  Check(TrainingMeterOptions().shown==60&&TrainingNavigation().Focus()=="disp.frames","Restore default did not put the page's settings back");
+  tabTo("basic");
  }
  // The pad drives the controls as the keys do: a press moves the highlight
  // and turns the prompts to the pad's, LB and RB step the tabs, Select opens
@@ -617,6 +636,10 @@ void TrainingJourneys() {
   reach("rec.carousel");press(MenuInput::Left);
   commands.clear();choose("rec.mirror");
   Check(commands.size()==1&&commands.back().action==training::Action::Mirror,"Mirror did not send its command");
+  v.acks.Note(commands.back().requestId,true);frame();
+  // X (F on the keyboard) turns a recorded slot that is on off.
+  commands.clear();reach("rec.slot-0");key(ImGuiKey_F);
+  Check(commands.size()==1&&commands.back().action==training::Action::SlotOn&&commands.back().slot==0&&!commands.back().on,"X did not turn the recorded slot off");
   v.acks.Note(commands.back().requestId,true);frame();
   commands.clear();reach("rec.slot-0");press(MenuInput::Left);
   Check(commands.size()==1&&commands.back().action==training::Action::SlotOn&&commands.back().slot==0&&!commands.back().on,"Left did not turn the recorded slot off");
