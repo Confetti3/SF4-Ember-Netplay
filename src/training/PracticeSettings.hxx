@@ -1,6 +1,7 @@
 #pragma once
 #include "FrameMeter.hxx"
 #include "MoveInputs.hxx"
+#include "RecordingStart.hxx"
 #include "ReplyPlans.hxx"
 #include <algorithm>
 #include <array>
@@ -284,4 +285,15 @@ inline bool BuildReplyPlans(const ReplySlots& slots, const ReplyPlans& settings,
     result = std::move(plans);
     return true;
 }
+// How a recording starts, training.json's recording object: start 0 after
+// standby or 1 on the first input, countdown in seconds (CountdownChoices);
+// anything else is the default.
+inline RecordingStart ReadRecordingStart(const nlohmann::json& recording) {
+    RecordingStart start;
+    start.onFirstInput = JsonInt(recording, "start", 0, 1, 0) == 1;
+    const int countdown = JsonInt(recording, "countdown", 0, CountdownChoices[3], 0);
+    for (const int seconds : CountdownChoices) if (countdown == seconds) start.countdown = seconds;
+    return start;
+}
+inline nlohmann::json RecordingStartJson(const RecordingStart& start) { return {{"start", start.onFirstInput ? 1 : 0}, {"countdown", start.countdown}}; }
 } }

@@ -57,6 +57,8 @@ struct Lab {
     // lit, for each of its rows (Pickables), the chip lit: [0] the strength, [1]
     // the way the charge row under a charge move holds it; the first until stepped.
     training::ReplySlots slots; int slotAt=0; std::vector<std::array<int,2>> lit;
+    // How a recording starts (RecordingStart.hxx), and what the session last took of it.
+    training::RecordingStart recording,recordingSent;
     // How the frame meter is drawn (the Frame data page's two options).
     training::MeterOptions meter;
     std::array<int,2> keys{{1,10}};
@@ -88,7 +90,7 @@ void SavePractice() {
     std::string error;
     nlohmann::json reply=ReplyPlansJson(lab.plans); reply["slots"]=ReplySlotsJson(lab.slots);
     const nlohmann::json practice{{"reply",std::move(reply)},{"keys",{{"reset_position",lab.keys[ResetKey]},{"save_position",lab.keys[SaveKey]},{"pad_back",lab.padBack}}},
-        {"meter",MeterOptionsJson(lab.meter)},
+        {"meter",MeterOptionsJson(lab.meter)},{"recording",RecordingStartJson(lab.recording)},
         {"combo_check",{{"fighters",lab.check.fighters},{"standing",lab.check.standing},{"crouching",lab.check.crouching},
             {"fast",lab.check.fast}}}};
     if(!netplay::json_file::Publish(lab.directory,PracticeFile,practice,error)) Notice(loc::T("training.save_failed"),true);
@@ -120,6 +122,7 @@ void LoadPractice() {
     lab.keys=ReadPositionKeys(keys);
     SetPadBack(!keys.is_object()||keys.value("pad_back",true));
     lab.meter=ReadMeterOptions(practice.value("meter",nlohmann::json::object()));
+    lab.recording=ReadRecordingStart(practice.value("recording",nlohmann::json::object()));
     // Combo check: fighters it does not know are dropped, in the roster's order.
     const auto check=practice.value("combo_check",nlohmann::json());
     if(check.is_object()) {
@@ -447,13 +450,20 @@ void TrainingHotkeys(const training::View& view,const TrainingSubmit& submit,boo
     // The plan is the player's, so every battle gets it again.
     static std::uint64_t sent=0;
     if(sent!=view.generation&&SendPlan(view,submit)) sent=view.generation;
+    SendTrainingRecordingStart(view,submit);
     const auto pressed=[](int which) { return lab.keys[which]>=0&&ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_F1+lab.keys[which]),false); };
     if(pressed(ResetKey)) ResetPosition(view,submit);
     if(pressed(SaveKey)) SavePosition(view,submit);
     // As F10 opens Ember's screen everywhere else, and in a room that screen is the room.
     if(backToRoom&&ImGui::IsKeyPressed(ImGuiKey_F10,false)) TrainingBackToRoomPress(view,submit);
 }
-TrainingLabParts TrainingLab() { LoadPractice(); return {lab.meter,lab.plans,lab.check,lab.slots,lab.directory}; }
+TrainingLabParts TrainingLab() { LoadPractice(); return {lab.meter,lab.plans,lab.check,lab.recording,lab.slots,lab.directory}; }
+// The session keeps it from battle to battle, so it goes only when it changed.
+void SendTrainingRecordingStart(const training::View& view,const TrainingSubmit& submit) {
+    if(lab.recording.onFirstInput==lab.recordingSent.onFirstInput&&lab.recording.countdown==lab.recordingSent.countdown) return;
+    training::Command command; command.action=training::Action::RecordingStart; command.generation=view.generation; command.start=lab.recording;
+    if(submit&&submit(command)) lab.recordingSent=lab.recording;
+}
 void SaveTrainingLab() { SavePractice(); }
 bool SendTrainingPlan(const training::View& view,const TrainingSubmit& submit) { return SendPlan(view,submit); }
 training::MeterOptions TrainingMeterOptions() { LoadPractice(); return lab.meter; }

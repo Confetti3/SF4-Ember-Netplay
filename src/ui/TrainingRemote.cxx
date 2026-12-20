@@ -76,7 +76,7 @@ void ServeTrainingPhone(const training::View& view,const TrainingSubmit& submit)
     // The saved combos live beside training.json.
     if(!lab.directory.empty()&&!training::Combos().Ready()) training::Combos().SetDirectory(lab.directory/L"combos");
     auto& phone=remote::Phone();
-    remote::Settings now{lab.meter,lab.plans,lab.check};
+    remote::Settings now{lab.meter,lab.plans,lab.check,lab.recording};
     bool changed=false,reply=false;
     static std::string replyError;
     // Moves typed or picked on the phone go in the first slot, through the
@@ -99,8 +99,9 @@ void ServeTrainingPhone(const training::View& view,const TrainingSubmit& submit)
         else if(remote::WriteLab(now,order.first,order.second)) { changed=true; reply|=remote::FindOption(order.first)->tab==remote::Tab::Reply; }
     }
     if(changed) {
-        lab.meter=now.meter; lab.plans=now.plans; lab.check=now.check; SaveTrainingLab();
+        lab.meter=now.meter; lab.plans=now.plans; lab.check=now.check; lab.recording=now.recording; SaveTrainingLab();
         if(reply) SendTrainingPlan(view,submit);
+        SendTrainingRecordingStart(view,submit);
     }
     static nlohmann::json shown;
     auto values=remote::ReadLab(now);

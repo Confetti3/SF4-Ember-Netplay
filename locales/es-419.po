@@ -3120,6 +3120,18 @@ msgstr "En espera: P1 controla al muñeco. {0} o {1} empieza a grabar."
 msgid "training.standby"
 msgstr "En espera"
 
+msgid "training.menu.rec.start"
+msgstr "Empezar a grabar"
+
+msgid "training.menu.rec.start.standby"
+msgstr "Tras la espera"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "Con la primera entrada"
+
+msgid "training.menu.rec.countdown"
+msgstr "Cuenta regresiva"
+
 msgid "training.recording_suspended"
 msgstr "Grabación suspendida mientras los controles están abiertos"
 

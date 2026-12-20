@@ -3120,6 +3120,18 @@ msgstr "대기: P1이 더미를 조작합니다. {0} 또는 {1}로 녹화를 시
 msgid "training.standby"
 msgstr "대기"
 
+msgid "training.menu.rec.start"
+msgstr "녹화 시작"
+
+msgid "training.menu.rec.start.standby"
+msgstr "대기 후"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "첫 입력 시"
+
+msgid "training.menu.rec.countdown"
+msgstr "카운트다운"
+
 msgid "training.recording_suspended"
 msgstr "조작 창이 열려 녹화 일시 중지"
 

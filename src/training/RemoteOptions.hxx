@@ -18,7 +18,7 @@
 namespace sf4e { namespace training { namespace remote {
 enum class Tab { Dummy, Reply, Hud, Tools };
 // The overlay's saved settings an option may change (TrainingPanel.cxx: Lab).
-struct Settings { MeterOptions meter; ReplyPlans plans; combo_check::Settings check; };
+struct Settings { MeterOptions meter; ReplyPlans plans; combo_check::Settings check; RecordingStart recording; };
 // value: what is stored and sent. key: the label's catalog id; text is shown when there is none.
 struct Choice { int value; const char* key; std::string text; };
 struct Option {
@@ -105,6 +105,11 @@ inline const std::vector<Option>& Options() {
         for (int slot = 0; slot < SlotCount; ++slot)
             game(("slot" + std::to_string(slot)).c_str(), "training.slot", slot + 1, OffOn(), [slot](const View& v) { return static_cast<int>(v.on[slot]); },
                 [slot](int value, const View& v) { Command c; c.action = Action::SlotOn; c.generation = v.generation; c.slot = slot; c.on = value != 0; return c; });
+        // How a recording starts: on standby's second press or the first input, and a countdown.
+        all.push_back(Lab("recStart", "training.menu.rec.start", Tab::Dummy, slotsSection,
+            {{0, "training.menu.rec.start.standby", {}}, {1, "training.menu.rec.start.first_input", {}}}, Member(&Settings::recording, &RecordingStart::onFirstInput)));
+        all.push_back(Lab("recCountdown", "training.menu.rec.countdown", Tab::Dummy, slotsSection,
+            {{0, "common.off", {}}, {1, nullptr, "1 s"}, {3, nullptr, "3 s"}, {5, nullptr, "5 s"}}, Member(&Settings::recording, &RecordingStart::countdown)));
         // The reply. Its old options first, over the three reversals: the one
         // trigger they stand for (LegacyWhen; choosing one migrates to it), On
         // block's count, and values that write all three. Then each reversal's own.

@@ -13,6 +13,7 @@
 #include "FrameMeter.hxx"
 #include "FighterData.hxx"
 #include "RecordingBank.hxx"
+#include "RecordingStart.hxx"
 #include "RecordingTypes.hxx"
 #include "ReplyPlans.hxx"
 
@@ -26,7 +27,8 @@ constexpr int MaxWaitFrames = 90, MaxWaitHitFrames = 15;
 using Frame = std::array<Input, 2>;
 struct InputRun { unsigned buttons = 0; unsigned frames = 0; };
 // Standby: P1's pad plays the dummy, as in a recording, and nothing is
-// recorded until the next press (Session::Apply, AdvanceRecording).
+// recorded until the next press (Session::Apply, AdvanceRecording), the end
+// of a countdown, or the pad's first input (RecordingStart).
 enum class Mode { Idle, Standby, Recording, Playback };
 // AdvanceRecording: standby, then recording, then stop. Record: the same for F7
 // and the pad's Record, but from rest on a recorded slot it only asks about
@@ -43,9 +45,10 @@ enum class Mode { Idle, Standby, Recording, Playback };
 // moved to a wall, or the fighters as they stand moved there when nothing is
 // saved (FighterPlacement.hxx: CornerPlace). DummyPlan: one old plan, taken
 // as the three reversals it migrates to (ReplyPlans.hxx); DummyPlans: the
-// three. New actions go at the end, so the numbers stay.
+// three. RecordingStart: how a recording starts (RecordingStart.hxx). New
+// actions go at the end, so the numbers stay.
 enum class Action { Select, AdvanceRecording, Record, AdvancePlayback, Play, Stop, Clear, Loop, Save, Restore, ClearHistory, Load, ExportSlot, DummyState, Place, Mirror, DummyPlan,
-    Interrupt, SlotOn, PlayOrder, ComboRecord, ComboStart, ComboStop, ComboPlay, LeaveToRoom, Corner, DummyPlans };
+    Interrupt, SlotOn, PlayOrder, ComboRecord, ComboStart, ComboStop, ComboPlay, LeaveToRoom, Corner, DummyPlans, RecordingStart };
 // The dummy's behaviour as the game's Training menu sets it; each value is
 // the menu's choice index and -1 leaves that setting as it is. action: stand,
 // crouch, jump, cpu, human (Player 2's pad), then the menu's own record and
@@ -371,6 +374,8 @@ struct Command {
     DummyPlan plan;
     // DummyPlans: the three reversals, replacing those before.
     ReplyPlans plans;
+    // RecordingStart: how a recording starts from now on.
+    training::RecordingStart start;
     // ComboStart: the fighters and how they are checked.
     combo_check::Settings check;
 };
@@ -479,6 +484,10 @@ struct View {
     // The call the countdown is for (LeaveCountdown::Call), 0 when none.
     std::uint64_t leavingCall = 0;
     Mode mode = Mode::Idle;
+    // On standby: simulated frames left of the countdown before the recording
+    // begins or is armed, 0 for none; armed, the recording begins on the
+    // pad's first input (RecordingStart).
+    int countdown = 0; bool armed = false;
     // selected: the slot Record, Clear, Load, Mirror and Save act on. active:
     // what plays, a slot, ReplySlot for typed reply moves, -1 when nothing
     // does; playing never changes the selection. activeLength: its frames.
@@ -616,6 +625,9 @@ public:
         case Action::ComboStop: Stop(); return true;
         case Action::DummyPlan: return ValidDummyPlan(command.plan);
         case Action::DummyPlans: return ValidReplyPlans(command.plans);
+        case Action::RecordingStart:
+            if (!ValidRecordingStart(command.start)) return false;
+            start_ = command.start; return true;
         // Standby is dropped and a recording kept, whatever the mode is by the time it runs.
         case Action::Stop: case Action::Interrupt: Stop(); return true;
         case Action::Select:
@@ -644,12 +656,22 @@ public:
         }
         if (!view_.ready) return false;
         switch (command.action) {
-        // Standby first, the selected slot as it was; the next press records.
+        // Standby first, the selected slot as it was; the next press records,
+        // after the countdown if there is one. On first input the standby
+        // press arms it (after the countdown), and a press while armed begins
+        // it at once. A press during a countdown cancels it.
         // Record from rest on a recorded slot asks first (View::overwriteAsk); the recordings' own Record is AdvanceRecording.
         case Action::AdvanceRecording: case Action::Record:
             if (command.action == Action::Record && view_.mode != Mode::Standby && !bank_.Slot(view_.selected).empty()) { view_.overwriteAsk = command.requestId; return true; }
-            if (view_.mode == Mode::Standby) { view_.mode = Mode::Recording; scratch_.clear(); view_.cursor = 0; ++epoch_; return true; }
-            Stop(); view_.mode = Mode::Standby; view_.playbackSide = 1; return true;
+            if (view_.countdown > 0) { Stop(); return true; }
+            if (view_.mode == Mode::Standby) {
+                if (!view_.armed && start_.countdown) view_.countdown = start_.countdown * CountdownFramesPerSecond;
+                else BeginRecording();
+                return true;
+            }
+            Stop(); view_.mode = Mode::Standby; view_.playbackSide = 1;
+            if (start_.onFirstInput) { if (start_.countdown) view_.countdown = start_.countdown * CountdownFramesPerSecond; else view_.armed = true; }
+            return true;
         case Action::Load:
             if (view_.mode != Mode::Idle || command.frames.empty() || (command.side != 0 && command.side != 1)) return false;
             bank_.Replace(view_.selected, command.frames); Publish();
@@ -737,6 +759,12 @@ public:
                 if (history.size() > HistoryRows) history.pop_back();
             }
         }
+        // Standby counts its countdown down in simulated frames, so a pause
+        // holds it; armed, the pad's first input begins the recording with it.
+        if (view_.mode == Mode::Standby) {
+            if (view_.countdown > 0 && --view_.countdown == 0) { if (start_.onFirstInput) view_.armed = true; else BeginRecording(); }
+            else if (view_.armed && (output[1].raw & FightButtons)) BeginRecording();
+        }
         if (view_.mode == Mode::Recording) {
             // The history above keeps the pad's own directions; the recording, the dummy's.
             scratch_.push_back(ForFacing(output[1], FacingRight(1)));
@@ -776,6 +804,8 @@ public:
 private:
     View view_;
     RecordingBank bank_;
+    // How a recording starts; the player's, so a new battle keeps it.
+    training::RecordingStart start_;
     // The recording under way, and the frames that play.
     std::vector<Input> scratch_, playing_;
     SlotPicker playPicker_{1}, replyPicker_{2};
@@ -795,6 +825,7 @@ private:
         for (int slot = 0; slot < SlotCount; ++slot) { view_.lengths[slot] = static_cast<int>(bank_.Slot(slot).size()); view_.on[slot] = bank_.On(slot); }
         view_.order = bank_.GetOrder(); view_.playable = bank_.Playable(); view_.replyable = bank_.Replyable();
     }
+    void BeginRecording() { view_.mode = Mode::Recording; view_.countdown = 0; view_.armed = false; scratch_.clear(); view_.cursor = 0; ++epoch_; }
     void Play(int slot, std::vector<Input> frames) {
         playing_ = std::move(frames);
         view_.mode = Mode::Playback; view_.active = slot; view_.activeLength = static_cast<int>(playing_.size()); view_.cursor = 0;
@@ -810,6 +841,7 @@ private:
         }
         scratch_.clear(); playing_.clear();
         view_.mode = Mode::Idle; view_.cursor = 0; view_.active = -1; view_.activeLength = 0; waited_ = waitedPast_ = 0; hit_ = false; lastRaw_ = 0;
+        view_.countdown = 0; view_.armed = false;
         if (view_.replying) { view_.playbackSide = resumeSide_; view_.replying = false; schedule_ = {}; }
         if (once_) { view_.playbackSide = resumeSide_; once_ = false; }
         ++epoch_;
@@ -825,6 +857,8 @@ private:
     // on: they only take the player's input.
     void Rewind() {
         StopReply();
+        // A countdown is cancelled by the reset.
+        if (view_.countdown > 0) Stop();
         if (view_.mode == Mode::Playback) view_.cursor = 0;
         actionable_ = hit_ = false; untilActionable_ = -1; waited_ = waitedPast_ = 0; lastRaw_ = 0;
         ClearHistory();
