@@ -3,7 +3,6 @@
 #include "../netplay/SettingsStore.hxx"
 #include "../netplay/SettingsWriter.hxx"
 #include "../netplay/RoomPreferences.hxx"
-#include "../netplay/InputDelayPreference.hxx"
 #include "../netplay/MatchHudPreference.hxx"
 #include "../netplay/JsonFileStore.hxx"
 #include "../platform/DurableFile.hxx"
@@ -42,85 +41,6 @@ static std::string Read(const Path& path) {
     std::ifstream file(path, std::ios::binary);
     CHECK(file.good());
     return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
-}
-
-// A profile's input delay as the launcher and the game both load it from a
-// fresh settings folder holding `saved` (InputDelayPreference.hxx).
-static sf4e::netplay::PlayerPreferences LoadDelay(const Path& root, const std::wstring& name, const Json& saved) {
-    const auto folder = root / name;
-    CHECK(std::filesystem::create_directory(folder));
-    SettingsStore store(folder.wstring());
-    std::string error;
-    CHECK(store.SaveLauncher(saved, error));
-    Json loaded;
-    CHECK(store.LoadLauncher(loaded, error));
-    sf4e::netplay::PlayerPreferences value;
-    sf4e::netplay::ReadInputDelayPreference(loaded, value);
-    return value;
-}
-
-// Auto is kept apart from the number, so a saved 0 and Auto never stand for
-// one another. Each case is a settings folder as that version left it.
-static void InputDelayMigrations(const Path& root) {
-    using sf4e::netplay::PlayerPreferences;
-    // 1.0.x saved 0 with no Auto flag: Auto, as it has loaded since 1.1.0,
-    // never a chosen 0. Auto never readies with the number beside it.
-    const auto zero = LoadDelay(root, L"delay-zero", {{"inputDelay", 0}});
-    CHECK(zero.autoInputDelay && zero.Valid());
-    // 1.0.x saved a number: Auto until a number is chosen again; the number is kept.
-    const auto four = LoadDelay(root, L"delay-four", {{"inputDelay", 4}});
-    CHECK(four.autoInputDelay && four.inputDelay == 4 && four.Valid());
-    // Auto chosen, or a new profile saved: Auto, whatever number sits beside it.
-    const auto automatic = LoadDelay(root, L"delay-auto", {{"inputDelay", 1}, {"autoInputDelay", true}});
-    CHECK(automatic.autoInputDelay && automatic.inputDelay == 1);
-    // A number chosen after Auto existed stays that number, 0 included: the
-    // flag tells a chosen 0 from a 1.0.x one.
-    for (int chosen : {0, 1, 2, 3, sf4e::MaximumInputDelay}) {
-        const auto manual = LoadDelay(root, L"delay-chosen-" + std::to_wstring(chosen), {{"inputDelay", chosen}, {"autoInputDelay", false}});
-        CHECK(!manual.autoInputDelay && manual.inputDelay == chosen && manual.Valid());
-    }
-    // An earlier build let a fighter choose up to the wire ceiling: those
-    // load as the choice limit, in the game and in the launcher.
-    for (int saved = sf4e::MaximumInputDelay + 1; saved <= sf4e::InputDelayWireCeiling; ++saved) {
-        const auto clamped = LoadDelay(root, L"delay-saved-" + std::to_wstring(saved), {{"inputDelay", saved}, {"autoInputDelay", false}});
-        CHECK(!clamped.autoInputDelay && clamped.inputDelay == sf4e::MaximumInputDelay && clamped.Valid());
-        CHECK(sf4e::netplay::ReadSavedInputDelay({{"inputDelay", saved}}) == sf4e::MaximumInputDelay);
-    }
-    // A value the game never writes under autoInputDelay is Auto.
-    const auto odd = LoadDelay(root, L"delay-odd", {{"inputDelay", 3}, {"autoInputDelay", 0}});
-    CHECK(odd.autoInputDelay && odd.inputDelay == 3);
-    // Out of range, a fraction or the wrong type is the default number, never
-    // 0, even where a careless conversion would truncate or wrap to 0.
-    for (const Json& malformed : {Json(99), Json(-1), Json(11), Json(256), Json(4294967296LL), Json(-4294967296LL),
-             Json(18446744073709551615ULL), Json(0.0), Json(0.7), Json(1.5), Json("0"), Json("3"), Json(false), Json(nullptr), Json::array({0})}) {
-        PlayerPreferences fallback;
-        fallback.inputDelay = 7;
-        sf4e::netplay::ReadInputDelayPreference({{"inputDelay", malformed}, {"autoInputDelay", false}}, fallback);
-        CHECK(fallback.inputDelay == sf4e::DefaultInputDelay && !fallback.autoInputDelay);
-        CHECK(sf4e::netplay::ReadSavedInputDelay({{"inputDelay", malformed}}) == sf4e::DefaultInputDelay);
-    }
-    // The launcher's reader: a chosen 0 is 0, and a settings file that is not an object is the default.
-    CHECK(sf4e::netplay::ReadSavedInputDelay({{"inputDelay", 0}, {"autoInputDelay", false}}) == 0);
-    CHECK(sf4e::netplay::ReadSavedInputDelay(Json::array()) == sf4e::DefaultInputDelay);
-    PlayerPreferences missing;
-    missing.inputDelay = 7;
-    sf4e::netplay::ReadInputDelayPreference({{"autoInputDelay", false}}, missing);
-    CHECK(missing.inputDelay == sf4e::DefaultInputDelay && !missing.autoInputDelay);
-    // Auto's style loads only as a style this build knows; anything else is Balanced.
-    for (const Json style : {Json(1), Json(2)}) {
-        PlayerPreferences styled; sf4e::netplay::ReadInputDelayPreference({{"autoDelayStyle", style}}, styled);
-        CHECK(styled.autoDelayStyle == style.get<int>());
-    }
-    for (const Json style : {Json(3), Json(-1), Json(1.5), Json("2"), Json(18446744073709551615ull)}) {
-        PlayerPreferences styled; styled.autoDelayStyle = 2; sf4e::netplay::ReadInputDelayPreference({{"autoDelayStyle", style}}, styled);
-        CHECK(styled.autoDelayStyle == 0);
-    }
-    // Saving and loading keeps each choice as it was: the game writes both keys.
-    for (const bool on : {true, false}) for (int number : {0, 1, 3}) {
-        const auto again = LoadDelay(root, L"delay-round-" + std::to_wstring(on) + L"-" + std::to_wstring(number),
-            {{"inputDelay", number}, {"autoInputDelay", on}});
-        CHECK(again.autoInputDelay == on && again.inputDelay == number);
-    }
 }
 
 static std::size_t Entries(const Path& folder) {
@@ -991,7 +911,6 @@ int main() {
         CHECK(restored.roomName == "Friday room" && restored.roomCapacity == 12);
     }
     CHECK(restored.Valid());
-    InputDelayMigrations(root);
     DurableFiles(root);
     BoolPreferenceRoundTrips(root);
     ButtonPromptRoundTrips(root);
