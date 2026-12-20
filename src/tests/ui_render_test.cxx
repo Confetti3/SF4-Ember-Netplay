@@ -838,7 +838,8 @@ int main(int argc, char** argv) {
                         Require(whole||(flyout->Size.x<=size.w*.8f+1&&flyout->Size.y<=size.h*.8f+1),"Training flyout covers too much game");
                         Require(whole||(std::abs(flyout->Pos.x*2+flyout->Size.x-size.w)<=2&&std::abs(flyout->Pos.y*2+flyout->Size.y-size.h)<=2),"Training flyout is not centred");
                         // Laid out to the window's edges, its hint bar over the bottom padding.
-                        Require(flyout->ScrollMax.y<flyout->WindowPadding.y+1,"Training footer displaced by overflowing content");
+                        if(flyout->ScrollMax.y>=flyout->WindowPadding.y+1)throw std::runtime_error("Training footer displaced by overflowing content on "+TrainingNavigation().Screen()+
+                            (shot?std::string(" (")+shot+")":std::string())+" by "+std::to_string(flyout->ScrollMax.y)+" pixels");
                         for(auto* window:GImGui->Windows){
                             if(window->LastFrameActive!=ImGui::GetFrameCount()||window->RootWindow!=flyout)continue;
                             Require(window->Pos.x>=flyout->Pos.x-1&&window->Pos.y>=flyout->Pos.y-1&&
