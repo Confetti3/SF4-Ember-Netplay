@@ -14,12 +14,10 @@
 #include "FighterData.hxx"
 #include "RecordingBank.hxx"
 #include "RecordingTypes.hxx"
+#include "ReplyPlans.hxx"
 
 namespace sf4e { namespace training {
 constexpr int HistoryRows = 12;
-// WaitCancel: a cancel out of a move that cannot hit (a dash), on the
-// move's own cancel window.
-constexpr unsigned char WaitActionable = 1, WaitHit = 2, WaitReply = 3, WaitCancel = 4;
 // How long a waiting frame may wait before playback gives up on its
 // condition: a whole recovery, or the few frames a buffered press can wait
 // for its hit before the motion goes stale. A reply's leading hold has no
@@ -128,43 +126,6 @@ inline bool ValidDummyState(const DummyState& s) {
         s.counterHit >= -1 && s.counterHit <= 2 && s.stun >= -1 && s.stun <= 2 &&
         (s.super == -1 || s.super == 0 || s.super == 5 || s.super == 7 || s.super == 8) &&
         (s.revenge == -1 || s.revenge == 0 || s.revenge == 5 || s.revenge == 7 || s.revenge == 8);
-}
-// One typed reply (a reply slot): made-up input, held as a slot holds it
-// (for the dummy facing right) and played for the way it faces on each
-// frame, with its schedule as synthesis gives it (Compiled): offset, the
-// first move's own ("5MK@+3"), added to the plan's timing; anchor, the frame
-// of moves its input takes effect on; hold, the frame of its leading hold,
-// -1 for none. weight: its share of a random draw among the choices.
-struct ReplyChoice { std::vector<Input> moves; int offset = 0, anchor = -1, hold = -1, weight = 1; };
-// What the dummy does by itself once it is free again. when: 0 nothing, 1
-// after being hit, 2 after blocking, 3 on getting up, 4 any of them, 5
-// (BlockCountReply) after `blocks` hits blocked in a row, as soon as it can
-// act, though the attack goes on.
-// choices: the typed replies, one of which each stretch plays, drawn by
-// weight or taken in order; with none it replies with a recording that is
-// on, picked in the recording slots' order (DummyReply.hxx). chance: percent
-// of the times it replies. timing: frames the reply's first attack button
-// lands after the dummy's first free frame. varyStance: it stands or
-// crouches at random each time.
-struct DummyPlan {
-    int when = 0, chance = 100, timing = 0, blocks = 2; bool varyStance = false;
-    std::vector<ReplyChoice> choices; Order order = Order::Random;
-};
-constexpr int BlockCountReply = 5, ReplyTriggers = 6;
-constexpr int MaxReplyBlocks = 10;
-// Reply timing: up to five frames early, or a delayed reply up to a second late.
-constexpr int MinReplyTiming = -5, MaxReplyTiming = 60;
-constexpr int MaxReplyWeight = 9;
-inline bool ValidChoice(const ReplyChoice& c) {
-    const int frames = static_cast<int>(c.moves.size());
-    return frames > 0 && frames <= MaxFrames && c.weight >= 1 && c.weight <= MaxReplyWeight && c.offset >= MinOffset && c.offset <= MaxOffset &&
-        c.anchor >= 0 && c.anchor < frames && c.hold < c.anchor && (c.hold < 0 || c.moves[c.hold].wait == WaitReply);
-}
-// At most one choice per reply slot (SlotCount), so the choices draw as slots do.
-inline bool ValidDummyPlan(const DummyPlan& plan) {
-    bool choices = plan.choices.size() <= static_cast<std::size_t>(SlotCount);
-    for (const auto& choice : plan.choices) choices = choices && ValidChoice(choice);
-    return plan.when >= 0 && plan.when < ReplyTriggers && plan.blocks >= 1 && plan.blocks <= MaxReplyBlocks && plan.chance >= 0 && plan.chance <= 100 && plan.timing >= MinReplyTiming && plan.timing <= MaxReplyTiming && choices;
 }
 // When a reply's first move lands, in frames of the reply as Session plays
 // it: start, its first played frame (ReplyStart); hold, the frame its
