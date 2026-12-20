@@ -35,7 +35,11 @@ bool sf4e::battle::PlaceFighters(Dimps::Game::Battle::System* system, const floa
 	// a fighter that moved meanwhile back at the press-down x in full.
 	const float now[2] = {(actors[0]->*Actor::publicMethods.GetCurrentRootPosition)()[0], (actors[1]->*Actor::publicMethods.GetCurrentRootPosition)()[0]};
 	const training::Placement plan = training::PlanPlacement(now, x);
-	for (unsigned side = 0; side < 2; ++side) if (plan.move[side]) Actor::PlaceAt(actors[side], x[side]);
+	for (unsigned side = 0; side < 2; ++side) {
+		if (!plan.move[side]) continue;
+		Actor::PlaceAt(actors[side], x[side]);
+		training::FollowAt(Actor::GetFollowPoint(actors[side]), (actors[side]->*Actor::publicMethods.GetCurrentBonePositionByID)(Actor::BP_TRS));
+	}
 	if (!plan.camera) return true;
 	System::SetCameraX(system, training::CameraFor(x));
 	for (unsigned side = 0; side < 2; ++side) Actor::staticMethods.UpdateScreenRelativeEdges(actors[side]);

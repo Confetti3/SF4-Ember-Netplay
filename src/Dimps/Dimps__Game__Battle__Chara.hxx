@@ -233,6 +233,10 @@ namespace Dimps {
 					static unsigned char* GetAttackBoxes(const void* object, unsigned list, unsigned& count);
 					// The juggle count the actor is under (actor +0x6C7C), -1 when not juggled.
 					static int GetJuggleCount(const Actor* a);
+					// The point the camera follows for this fighter (actor +0x1C30,
+					// x y z w): 0x554FF0 eases it toward the TRS bone each frame,
+					// and cmdResetRound clears it (0x563D0B).
+					static float* GetFollowPoint(Actor* a);
 					// Moves a fighter to x on the ground as a round start places it:
 					// no motion left, and the locators, boxes and previous frame it
 					// pushes and clamps by rebuilt, or the next frame puts it back.
