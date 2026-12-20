@@ -12,9 +12,7 @@
 
 ## Vulkan (experimental)
 
-Needs the upstream owner's OK before it ships: it adds DXVK v3.1.1 (zlib licence) inside Sidecar.dll.
-
-- Settings > System has a new Vulkan (experimental) switch. With it on, the game draws through DXVK, which turns its Direct3D 9 graphics into Vulkan, the way it runs on Linux and Steam Deck. It applies the next time the game starts. Online matches are not affected: only the drawing changes, and the two players may choose differently.
+- Settings > System has a new Vulkan (experimental) switch. With it on, the game draws through DXVK, which turns its Direct3D 9 graphics into Vulkan, the way it runs on Linux and Steam Deck. It applies the next time the game starts. The pinned DXVK v3.1.1 (zlib licence) is carried inside Sidecar.dll. Online matches are not affected: only the drawing changes, and the two players may choose differently.
 - The Vulkan panel and a new Vulkan options panel hold DXVK's own options (Performance HUD, shader cache, Tear-free, Max frame latency, frame rate cap, refresh rate, exclusive fullscreen, latency sleep, GPU choice, hide integrated GPU, descriptor buffer, descriptor heap, Graphics Pipeline Library, anisotropic filtering, float emulation), each with what it does. They are greyed while Vulkan is off. VSync stays off, and frame caps under 120 are not offered, because Ember paces the game's frames itself.
 - Descriptor heap stays off unless you turn it on: newer DXVK releases turn it off on RTX 50 and AMD cards, where it can freeze the game, and Ember does the same with the DXVK it carries.
 - Lines in %APPDATA%\sf4e\dxvk.user.conf are added after Ember's and win over the rows. A dxvk.conf in the game folder is not used while Vulkan is on; copy its lines into that file.
