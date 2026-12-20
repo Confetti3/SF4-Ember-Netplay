@@ -37,6 +37,17 @@ try {
     Write-Output 'PASS ordinal source fingerprint and en-US build receipt across en-US/th-TH/tr-TR/sv-SE/nl-BE'
 } finally { [cultureinfo]::CurrentCulture = $originalCulture }
 Write-Output 'PASS matching source/cache/stage receipt'
+# dxvk is informational: a receipt that carries the pinned DXVK, says null, or predates the field is all accepted.
+$receiptPath = Join-Path $build 'build-provenance.json'
+$plainReceipt = Get-Content $receiptPath -Raw
+foreach ($dxvk in @($null, [pscustomobject]@{tag='v3.1.1';sha256=('0' * 64)})) {
+    $withDxvk = $plainReceipt | ConvertFrom-Json
+    $withDxvk | Add-Member -NotePropertyName dxvk -NotePropertyValue $dxvk -Force
+    $withDxvk | ConvertTo-Json -Depth 4 | Set-Content $receiptPath
+    Assert-BuildReceipt $source $build $stage | Out-Null
+}
+Set-Content $receiptPath $plainReceipt
+Write-Output 'PASS receipt with or without DXVK is accepted'
 function Expect-Rejection([string]$Expected) {
     try { Assert-BuildReceipt $source $build $stage | Out-Null; throw 'Unexpected acceptance' }
     catch { if ($_.Exception.Message -notlike $Expected) { throw }; Write-Output "PASS rejected: $Expected" }

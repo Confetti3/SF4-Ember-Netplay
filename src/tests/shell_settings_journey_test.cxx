@@ -312,7 +312,7 @@ void MenuArtworkRow() {
 void VulkanRowsJourney() {
  using namespace sf4e;
  {
- Harness h; h.view.canEditPreferences = true; h.Frame();
+ Harness h; h.view.canEditPreferences = true; h.view.dxvk.version = "v3.1.1"; h.Frame();
  Drawn drawn;
  h.Screen("tab-system/vulkan");
  const auto* hud = drawn.Row("dxvk-hud");
@@ -330,6 +330,15 @@ void VulkanRowsJourney() {
  Check(!drawn.Open("dxvk-latency-tolerance"), "Latency tolerance is open without Latency sleep on");
  h.FocusOn("dxvk-frame-cap"); h.Press(MenuInput::Right); h.Frame(0, 45);
  Check(Is<commands::SavePreferences>(h.actions.back(), [](const commands::SavePreferences& s) { return s.preferences.dxvk.maxFrameRate == 120; }), "The first cap after Off is not 120");
+ }
+ // A build that carries no DXVK (no version) has no Vulkan rows to open.
+ {
+ Harness none; none.view.canEditPreferences = true; none.Frame();
+ Drawn drawn;
+ none.Screen("tab-system/vulkan");
+ Check(!drawn.Row("vulkan") && !drawn.Row("dxvk-hud"), "A build without DXVK shows the Vulkan rows");
+ none.Screen("tab-system/vulkan-options");
+ Check(!drawn.Row("dxvk-vsync") && !drawn.Row("dxvk-frame-cap"), "A build without DXVK shows the Vulkan options rows");
  }
  // The notice: once, for a start that fell back.
  {

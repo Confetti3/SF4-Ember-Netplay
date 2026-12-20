@@ -34,7 +34,11 @@ void ShootVulkan(sf4e::ui::ApplicationShell& shell, sf4e::ui::ShellView& view, c
         }
     };
     view.canEditPreferences = true;
+    // A build that carries no DXVK shows neither Vulkan panel.
     view.dxvk = dxvk::Status{};
+    page("tab-system"); draw(nullptr, 0, 3);
+    Require(std::none_of(rows.begin(), rows.end(), [](const MenuEntry& r) { return r.id.rfind("tab-system/vulkan", 0) == 0; }), "A build without DXVK shows a Vulkan panel");
+    view.dxvk = dxvk::Status{}; view.dxvk.version = "v3.1.1";
     view.preferences.dxvk = netplay::DxvkPreferences{};
     page("tab-system/vulkan"); draw("vulkan-off");
     for (const char* panel : {"tab-system/vulkan", "tab-system/vulkan-options"}) everyRow(panel, false);
