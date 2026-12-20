@@ -75,15 +75,6 @@ constexpr unsigned NativeCacheStart = 0x1000;
 // The cache bits kept from the game for the physical buttons a gesture owns:
 // Training's Start (TrainingPad.hxx: TrainingPadEvents::owned).
 inline unsigned GestureWithheld(std::uint32_t owned) { return (owned & PhysicalStart) ? NativeCacheStart : 0u; }
-// Training's Start held to the game's pause (TrainingPadEvents::startHold):
-// the press the gesture kept from the game reaches it now, as a rising Start
-// on `side`, whatever the game's own edge saw while it was kept.
-inline void PressNativeStart(void* system, unsigned side) {
-    if (side > 1) return;
-    auto* address=static_cast<unsigned char*>(system)+0x18+side*0x50+sizeof(std::uint32_t);
-    std::uint32_t value;std::memcpy(&value,address,sizeof(value));value|=NativeCacheStart;
-    std::memcpy(address,&value,sizeof(value));
-}
 // Start on the pad the game polls (sf4e__Pad), where it may open Ember now
 // (connected, owning the menu, nothing being captured, ControllerOpensMenu):
 // the one detector of Start's press. A press counts once, after every button

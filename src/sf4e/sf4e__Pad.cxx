@@ -250,15 +250,7 @@ void fSystem::UpdateInputs() {
         sf4e::input::GestureWithheld(ownedByGesture),clearedBehind,fighting);
     inputBlocked=gate.blocked;
     sf4e::input::WithholdNativeInputs(this,gate.withheld);
-    // Start held to the game's pause: the press it kept from the game reaches the pad's side now (Player 1's if none holds it).
-    if(startToGame&&!gate.blocked) {
-        unsigned side=0;
-        for(int other=1;other>=0;--other)
-            if((this->*rSystem::publicMethods.GetDeviceTypeForPlayer)(other)==device.type&&(this->*rSystem::publicMethods.GetDeviceIndexForPlayer)(other)==device.index)
-                side=static_cast<unsigned>(other);
-        sf4e::input::PressNativeStart(this,side);
-    }
-    sf4e::StartFight::AfterGate(*this,gate,snapshot);
+    sf4e::StartFight::AfterGate(*this,gate,snapshot,startToGame);
     // Counted for the netplay log window (Netplay [...] withheld=): these
     // updates give GGPO's local input less than the pad held, with no other trace.
     using Reason=sf4e::input::WithheldReason;
