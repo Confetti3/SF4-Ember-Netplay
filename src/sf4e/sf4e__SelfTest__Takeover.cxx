@@ -5,6 +5,12 @@
 // from the moment taken; frames are compared by the replay's frame they stand
 // at (the view's cursor), so a tick that sees two updates or none costs a
 // sample, never a false difference.
+//   CountIn   first, with a 1 s count-in: P1 taken walking right, the fight
+//             has to stand still on the frame taken over until the circle is
+//             full, the walk held all the while, then play on. Retry counts
+//             in again from the same frame, a second Retry during it starts it
+//             over, and Back to the replay plays on with no count-in. The
+//             passes below run with the count-in Off.
 //   Followed  P1 taken and played as recorded, P2 following: the recording.
 //   Taken     Retry, P1 walking right then left: it has to differ.
 //   Retried   Retry, the same walk: equal to Taken, frame for frame.
@@ -62,7 +68,7 @@ using replaytransport::Command;
 using takeover::Phase;
 
 enum class Stage { Listing, Watch, Watching, Done };
-enum class Pass { Waiting, Followed, Taken, Retried, Recorded, Stand, Block, Low, Followed2, Recorded2, Select, Picking, Shut, PickAgain, SelectTaken, SelectRetried,
+enum class Pass { Waiting, CountIn, CountInRetry, CountInBack, Followed, Taken, Retried, Recorded, Stand, Block, Low, Followed2, Recorded2, Select, Picking, Shut, PickAgain, SelectTaken, SelectRetried,
 	Replay, RoundEnd, Held, Again, Back, Over };
 // What the fighter taken does: nothing, what was recorded, or a walk right then left.
 enum class Own { Nothing, Recording, Walk };
@@ -124,6 +130,11 @@ struct Run : Steps<Stage> {
 	std::uint32_t pickedAt = 0;
 	int pickerStill = 0;
 	PadState padWatching, padTaken, padBack;
+	// The count-in passes: the replay's frame it held, its ticks and those that stood still, its most frames left
+	// after the second Retry, and whether that Retry was sent.
+	std::uint32_t countInAt = 0;
+	int countInTicks = 0, countInStill = 0, countInMost = 0;
+	bool countInSeen = false, retriedAgain = false;
 } s_run;
 
 bool Read(Frame& frame) {
@@ -205,6 +216,32 @@ void Leave(const char* why) {
 	spdlog::info("Takeover test: leaving the replay ({}), {}", why, s_run.left ? "asked" : "the battle log is not in front");
 }
 
+// One tick of a count-in pass: until it has been seen and run out, false. The fight has to stand on one frame while it
+// counts, and the fighter taken has to move once it is over.
+bool CountedIn(const replaytransport::View& view, const Frame& now, const char* what) {
+	Run& s = s_run;
+	if (!s.countInSeen) {
+		if (view.takeover != Phase::Playing || view.countInLeft <= 0) {
+			if (s.passTicks > 3 * kSecond) { Say(false, what, "no count-in after 3 s"); Leave("no count-in"); }
+			return false;
+		}
+		s.countInSeen = true; s.held = now; s.countInAt = view.cursor; s.countInTicks = s.countInStill = 0;
+	}
+	if (view.countInLeft > 0) {
+		++s.countInTicks;
+		s.countInStill += now == s.held && view.cursor == s.countInAt;
+		return false;
+	}
+	if (view.cursor < s.countInAt + 20) return false;
+	Say(s.countInTicks >= kSecond * 9 / 10 && s.countInStill == s.countInTicks && view.countInTotal == kSecond, what,
+		std::to_string(s.countInStill) + " of " + std::to_string(s.countInTicks) + " ticks still at frame " + std::to_string(s.countInAt) +
+		", " + std::to_string(view.countInTotal) + " frames counted");
+	Say(now.x[0] != s.held.x[0], "play starts after the count-in, the input held reaching the fighter",
+		"P1 at " + std::to_string(s.held.x[0]) + " then " + std::to_string(now.x[0]));
+	s.countInSeen = false;
+	return true;
+}
+
 // One tick of the passes, once the replay plays.
 void Passes(const replaytransport::View& view) {
 	Run& s = s_run;
@@ -224,8 +261,39 @@ void Passes(const replaytransport::View& view) {
 		ReadRecording(view.round);
 		s.base = view.cursor;
 		s.padWatching = ReadPad();
-		Next(Pass::Followed, Own::Recording, {Command::TakeoverPrimary});
+		replaytakeover::OverrideCountIn(1);
+		Next(Pass::CountIn, Own::Walk, {Command::TakeoverPrimary});
 		return;
+	case Pass::CountIn:
+		if (!CountedIn(view, now, "the fight stays frozen during the count-in")) break;
+		// The frame taken over, which Retry goes back to.
+		s.base = s.countInAt;
+		Next(Pass::CountInRetry, Own::Walk, {Command::TakeoverPrimary});
+		break;
+	case Pass::CountInRetry:
+		// Retry halfway through the count-in starts it over.
+		if (s.countInSeen && !s.retriedAgain && view.countInLeft > 0 && view.countInLeft <= kSecond / 2) {
+			s.retriedAgain = true; s.countInMost = 0;
+			Send(Command::TakeoverPrimary);
+		}
+		else if (s.retriedAgain && view.countInLeft > s.countInMost) s.countInMost = view.countInLeft;
+		if (!CountedIn(view, now, "Retry counts in again on the frame taken over")) break;
+		Say(s.countInAt == s.base && s.countInMost > kSecond * 3 / 4, "Retry during the count-in starts it over",
+			"held at " + std::to_string(s.countInAt) + " (taken at " + std::to_string(s.base) + "), " + std::to_string(s.countInMost) + " frames left after it");
+		Next(Pass::CountInBack, Own::Nothing, {Command::TakeoverSecondary});
+		break;
+	case Pass::CountInBack:
+		// Back to the replay plays on at once, with no count-in.
+		if (view.countInLeft > 0) { Say(false, "Back to the replay has no count-in", std::to_string(view.countInLeft) + " frames left"); Leave("count-in on Back"); break; }
+		if (view.takeover != Phase::Off || view.cursor < s.base + kSecond / 2) {
+			if (s.passTicks > 5 * kSecond) { Say(false, "Back to the replay has no count-in", "the replay did not play on"); Leave("no replay"); }
+			break;
+		}
+		Say(s.passTicks < kSecond + kSecond / 4, "Back to the replay has no count-in", "playing at frame " + std::to_string(view.cursor) + " after " + std::to_string(s.passTicks) + " ticks");
+		replaytakeover::OverrideCountIn(0);
+		s.base = view.cursor;
+		Next(Pass::Followed, Own::Recording, {Command::TakeoverPrimary});
+		break;
 	case Pass::Followed:
 		if (keep(Pass::Followed, Phase::Playing)) Next(Pass::Taken, Own::Walk, {Command::TakeoverPrimary});
 		break;
@@ -372,6 +440,8 @@ void TakeoverMatchInput(int side, unsigned& mapped, unsigned& raw) {
 
 bool StartTakeover() {
 	platform::replays::WantListing();
+	// Off until the count-in passes ask for theirs, whatever the player's Replay tab says.
+	replaytakeover::OverrideCountIn(0);
 	s_run.Enter(Stage::Listing);
 	return true;
 }

@@ -6977,6 +6977,12 @@ msgstr "Blokt"
 msgid "replays.options.low"
 msgstr "Blokt laag"
 
+msgid "replays.options.countdown"
+msgstr "Aftellen bij overname"
+
+msgid "replays.options.seconds"
+msgstr "{0} s"
+
 msgid "replays.options.bar"
 msgstr "Replaybalk"
 

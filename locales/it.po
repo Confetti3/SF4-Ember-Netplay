@@ -6977,6 +6977,12 @@ msgstr "Para"
 msgid "replays.options.low"
 msgstr "Parata bassa"
 
+msgid "replays.options.countdown"
+msgstr "Conto alla rovescia della presa di controllo"
+
+msgid "replays.options.seconds"
+msgstr "{0} s"
+
 msgid "replays.options.bar"
 msgstr "Barra del replay"
 

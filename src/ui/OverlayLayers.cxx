@@ -45,6 +45,7 @@ OverlayLayersInput DrawOverlayLayers(const OverlayLayersView& view, const traini
         const ReplayHudInput clicked = DrawReplayStrip(view.replay);
         hud.replay = clicked.clicked; hud.replayOptions = clicked.options; hud.pointer = hud.pointer || clicked.pointer;
         if (view.replay.lanes) DrawReplayLanes(view.replay);
+        DrawTakeoverCountIn(view.replay);
     }
     if (view.matchActive) {
         DrawControllerWarning(view.controllerWarning);

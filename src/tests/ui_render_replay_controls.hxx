@@ -11,6 +11,7 @@
 #include "../ui/ReplaysView.hxx"
 #include <imgui.h>
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <memory>
 namespace {
@@ -77,6 +78,28 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
     replay.meter=false;training.watching=false;
     replay.takeover=takeover::Phase::Playing;replay.plan.side=0;replay.plan.other=takeover::Other::Block;
     draw("replay-strip-takeover");checkStrip("Replay strip missing during a takeover");
+    // The count-in: a circle over the fight, above the strip and inside the screen, its ring filling as the seconds
+    // run (3 left of 3, 2 left, the last); gone once play starts, and never outside a takeover.
+    {
+        const auto* vp=ImGui::GetMainViewport();
+        replay.countInTotal=180;
+        for(const int left:{180,100,20}){
+            replay.countInLeft=left;draw(left==100?"replay-takeover-countin":nullptr);
+            Require(WindowDrawn("Takeover count-in"),"The takeover's count-in circle was not drawn");
+            const auto* circle=FindWindow("Takeover count-in");const auto* strip=FindWindow("Replay strip");
+            Require(circle->Pos.x>=vp->Pos.x&&circle->Pos.x+circle->Size.x<=vp->Pos.x+vp->Size.x&&circle->Pos.y>=vp->Pos.y&&
+                circle->Pos.y+circle->Size.y<=strip->Pos.y,"The count-in circle left the screen or met the strip");
+            Require(std::fabs(circle->Pos.x+circle->Size.x*.5f-(vp->Pos.x+vp->Size.x*.5f))<1&&circle->Pos.y+circle->Size.y*.5f<vp->Pos.y+vp->Size.y*.5f,
+                "The count-in circle was not centred above the fighters");
+            Require(!ImGui::GetIO().WantCaptureKeyboard&&!ImGui::GetIO().WantCaptureMouse,"The count-in circle took input from the fighter");
+        }
+        Require(takeover::SecondsLeft(180)==3&&takeover::SecondsLeft(100)==2&&takeover::SecondsLeft(20)==1,"The count-in's seconds were not 3, 2, 1");
+        replay.countInLeft=0;draw();
+        Require(!WindowDrawn("Takeover count-in"),"The count-in circle stayed once play started");
+        replay.countInLeft=60;replay.countInTotal=60;replay.takeover=takeover::Phase::Off;draw();
+        Require(!WindowDrawn("Takeover count-in"),"The count-in circle was drawn outside a takeover");
+        replay.countInLeft=replay.countInTotal=0;replay.takeover=takeover::Phase::Playing;
+    }
     replay.takeover=takeover::Phase::RoundOver;replay.plan.side=1;replay.plan.other=takeover::Other::FollowReplay;replay.pad=true;
     draw("replay-strip-takeover-round-over-pad");checkStrip("Replay strip missing at a takeover's round end");
     replay.takeover=takeover::Phase::Off;replay.plan={};replay.pad=false;

@@ -30,6 +30,7 @@ void ReplayHudFeed::Fill(ReplayHudView& view, const ReplaysView& replays, bool k
     view.meter = replays.meterShown;
     view.armed = playback.armed; view.paused = playback.paused; view.divisor = playback.divisor;
     view.takeover = playback.takeover; view.plan = playback.plan;
+    view.countInLeft = playback.countInLeft; view.countInTotal = playback.countInTotal;
     view.picker = playback.picker; view.pickerSide = playback.pickerSide;
     view.round = playback.round; view.cursor = playback.cursor;
     for (int r = 0; r < replaytransport::kRounds; ++r) view.roundFrames[r] = static_cast<int>(playback.roundFrames[r]);
@@ -56,6 +57,8 @@ constexpr ImGuiWindowFlags Passive = ImGuiWindowFlags_NoDecoration | ImGuiWindow
 // ReplayHudScale 1. The hint line fits in the height the strip had without it,
 // so the chip under it still has room in a 720p window.
 constexpr float StripHeight = 82, TakeoverStripHeight = 68, StripLift = 64;
+// The takeover count-in circle's radius at ReplayHudScale 1.
+constexpr float CountInRadius = 40;
 // The bar's rounds and the gap under them, its buttons and the prompt on each; the hint line's text and the room it takes.
 constexpr float RoundsHeight = 12, RoundsGap = 4, BarButtonWidth = 62, BarPrompt = 22, HintText = 12, HintHeight = 18;
 float HeightOf(const ReplayHudView& view) { return view.takeover == takeover::Phase::Off ? StripHeight : TakeoverStripHeight; }
@@ -392,6 +395,38 @@ ReplayHudInput DrawReplayStrip(const ReplayHudView& view) {
     return input;
 }
 
+void DrawTakeoverCountIn(const ReplayHudView& view) {
+    if (view.countInLeft <= 0 || view.takeover == takeover::Phase::Off) return;
+    const auto* vp = ImGui::GetMainViewport();
+    const auto& c = v2::Colors();
+    const float s = ReplayHudScale(), radius = CountInRadius * s, side = 2 * (radius + 4 * s);
+    // Over the fight, a little above the fighters' heads, where the eyes already are.
+    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * .5f, vp->Pos.y + vp->Size.y * .38f), ImGuiCond_Always, ImVec2(.5f, .5f));
+    ImGui::SetNextWindowSize(ImVec2(side, side), ImGuiCond_Always);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1, 1));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, 0);
+    if (ImGui::Begin("###Takeover count-in", nullptr, Passive)) {
+        auto* d = ImGui::GetWindowDrawList();
+        const ImVec2 p = ImGui::GetWindowPos(), centre(p.x + side * .5f, p.y + side * .5f);
+        // An ink disc with an ivory ring, which the accent fills clockwise from the top as the seconds run.
+        d->AddCircleFilled(centre, radius, v2::color::Alpha(c.ink, .72f), 48);
+        d->AddCircle(centre, radius - 3 * s, v2::color::Alpha(c.text, .9f), 48, 2 * s);
+        const float filled = takeover::CountInFilled(view.countInLeft, view.countInTotal);
+        if (filled > 0) {
+            constexpr float top = -1.5707964f, turn = 6.2831855f;
+            d->PathArcTo(centre, radius - 3 * s, top, top + turn * filled, 48);
+            d->PathStroke(c.accent, 0, 5 * s);
+        }
+        const std::string seconds = std::to_string(takeover::SecondsLeft(view.countInLeft));
+        const float size = radius * .95f;
+        d->AddText(ImGui::GetFont(), size, ImVec2(centre.x - TextWidth(size, seconds) * .5f, centre.y - size * .5f), c.text, seconds.c_str());
+    }
+    ImGui::End();
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar(3);
+}
 void DrawReplayLanes(const ReplayHudView& view) {
     const auto* vp = ImGui::GetMainViewport();
     // The game's HUD on the window, as the match HUD measures it.

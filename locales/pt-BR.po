@@ -6977,6 +6977,12 @@ msgstr "Defende"
 msgid "replays.options.low"
 msgstr "Defesa baixa"
 
+msgid "replays.options.countdown"
+msgstr "Contagem ao assumir"
+
+msgid "replays.options.seconds"
+msgstr "{0} s"
+
 msgid "replays.options.bar"
 msgstr "Barra do replay"
 

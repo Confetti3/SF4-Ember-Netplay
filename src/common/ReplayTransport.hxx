@@ -430,9 +430,11 @@ private:
 // is -1 (Left), 1 (Right) or 0 (A or a click on the value): the speed goes
 // slower to the left, faster to the right and round on A; the other fighter
 // goes through its four (Follow replay, Stand, Block, Low block), back to the
-// left; the rest switch on or off whatever the step.
-enum class ReplayOption : std::uint8_t { Speed, Lanes, Meter, Other, Bar };
-constexpr int kReplayOptions = 5;
+// left; the rest switch on or off whatever the step. The Takeover countdown
+// is the player's saved choice, not the playback's: it asks for no command,
+// and the tab keeps it itself (ui/TrainingPanel.hxx: SetTakeoverCountdown).
+enum class ReplayOption : std::uint8_t { Speed, Lanes, Meter, Other, Countdown, Bar };
+constexpr int kReplayOptions = 6;
 inline std::vector<Command> OptionCommands(ReplayOption option, int step) {
 	switch (option) {
 	case ReplayOption::Speed: return {step < 0 ? Command::Slower : step > 0 ? Command::Faster : Command::CycleSpeed};
@@ -440,6 +442,7 @@ inline std::vector<Command> OptionCommands(ReplayOption option, int step) {
 	case ReplayOption::Meter: return {Command::Meter};
 	case ReplayOption::Other: return std::vector<Command>(step < 0 ? takeover::OtherCount - 1 : 1, Command::TakeoverOther);
 	case ReplayOption::Bar: return {Command::HideBar};
+	case ReplayOption::Countdown: break;
 	}
 	return {};
 }
@@ -550,6 +553,8 @@ struct View {
 	// The takeover as the last battle update left it.
 	takeover::Phase takeover = takeover::Phase::Off;
 	takeover::Plan plan;
+	// The takeover's count-in (ReplayTakeover.hxx: CountIn), its frames left and in all; none left once play starts.
+	int countInLeft = 0, countInTotal = 0;
 	// The side picker is open (Picker), and the side it has chosen.
 	bool picker = false;
 	int pickerSide = 0;
