@@ -75,6 +75,7 @@ inline std::vector<std::pair<std::string, std::string>> Environment(const DxvkPr
 // How the game's one Direct3DCreate9 call went.
 enum class Outcome {
     Off,          // Vulkan is off: the system's Direct3D 9
+    NotTried,     // Vulkan is on and the game's Direct3DCreate9 has not claimed the start yet
     InUse,        // DXVK draws the game
     Missing,      // no DXVK library, or it would not load or has no Direct3DCreate9
     NoVulkan,     // DXVK's Direct3DCreate9 failed: no Vulkan loader or driver
@@ -102,10 +103,11 @@ inline Outcome Decide(const Attempt& a) {
 // on the system's. Any other failure is the game's own and stays as it was.
 inline bool RetryOnSystem(Outcome current, long createResult) { return current == Outcome::InUse && createResult != 0; }
 // The player turned Vulkan on and this start draws without Ember's DXVK.
-inline bool FellBack(Outcome o) { return o != Outcome::Off && o != Outcome::InUse; }
+inline bool FellBack(Outcome o) { return o != Outcome::Off && o != Outcome::NotTried && o != Outcome::InUse; }
 inline const char* Describe(Outcome o) {
     switch (o) {
     case Outcome::Off: return "Vulkan is off; using the system's Direct3D 9";
+    case Outcome::NotTried: return "Vulkan is on; DXVK starts with the game's Direct3D 9";
     case Outcome::InUse: return "drawing through Vulkan (DXVK)";
     case Outcome::Missing: return "Vulkan is on but the DXVK library could not be loaded; using the system's Direct3D 9";
     case Outcome::NoVulkan: return "Vulkan is on but DXVK could not start (no Vulkan driver?); using the system's Direct3D 9";
@@ -137,18 +139,19 @@ inline bool ToSystem(const std::vector<Frame>& stack, bool dxvkTried) {
     const auto i = DecidingFrame(stack);
     return i < stack.size() ? stack[i] == Frame::Windows : dxvkTried;
 }
-// Where one Direct3DCreate9 call goes, by how far DXVK's start is. The caller
-// that claims the start runs it unlocked and sets Starting; a call that arrives
-// while it runs (another thread, or a hook calling the export again from inside
-// it) gets the system's Direct3D 9 at once instead of waiting or starting Vulkan
-// twice. After a start that worked (Ok) the game's later calls (a device
-// re-create, a reset path) still go to DXVK, as before; after one that failed
-// they get the system's.
+// Where one Direct3DCreate9 call goes. The outcome is the one record of how
+// DXVK's start went: NotTried until a call claims the start. The claimant runs
+// it unlocked with `starting` set; a call that arrives while it runs (another
+// thread, or a hook calling the export again from inside it) gets the system's
+// Direct3D 9 at once instead of waiting or starting Vulkan twice. After a start
+// that worked (InUse) the game's later calls (a device re-create, a reset path)
+// still go to DXVK; after any fallback outcome, DeviceFailed included, every
+// later call gets the system's.
 enum class Route { Off, System, Dxvk };
-enum class Start { None, Starting, Ok, Failed };
-inline Route RouteCall(const std::vector<Frame>& stack, bool chosen, Start start) {
+inline Route RouteCall(const std::vector<Frame>& stack, bool chosen, bool starting, Outcome outcome) {
     if (!chosen) return Route::Off;
-    if (ToSystem(stack, start != Start::None) || start == Start::Starting || start == Start::Failed) return Route::System;
+    const bool open = outcome == Outcome::NotTried || outcome == Outcome::InUse;
+    if (starting || !open || ToSystem(stack, outcome != Outcome::NotTried)) return Route::System;
     return Route::Dxvk;
 }
 inline std::wstring FolderKey(std::wstring folder) {

@@ -118,7 +118,7 @@ static void FallbackDecision() {
     CHECK(dxvk::Decide(a) == O::ForeignD3d9);
     CHECK(dxvk::RetryOnSystem(O::InUse, 1) && !dxvk::RetryOnSystem(O::InUse, 0) && !dxvk::RetryOnSystem(O::Off, 1) && !dxvk::RetryOnSystem(O::NoGpu, 1));
     for (const auto o : {O::Missing, O::NoVulkan, O::NoGpu, O::DeviceFailed, O::ForeignD3d9}) CHECK(dxvk::FellBack(o) && *dxvk::Describe(o));
-    CHECK(!dxvk::FellBack(O::Off) && !dxvk::FellBack(O::InUse));
+    CHECK(!dxvk::FellBack(O::Off) && !dxvk::FellBack(O::NotTried) && !dxvk::FellBack(O::InUse));
 }
 
 // Only the game's Direct3DCreate9 goes to DXVK: a caller inside Windows' own
@@ -143,12 +143,15 @@ static void CallerRouting() {
     CHECK(!dxvk::ToSystem({F::Other}, false) && dxvk::ToSystem({F::Other}, true) && dxvk::ToSystem({}, true));
     // One start at a time: a call that arrives while DXVK starts gets the
     // system's; after a start that worked the game's later calls still go to
-    // DXVK; after a failed one they get the system's.
-    using R = dxvk::Route; using S = dxvk::Start;
-    CHECK(dxvk::RouteCall({F::Game}, true, S::None) == R::Dxvk && dxvk::RouteCall({F::Game}, true, S::Starting) == R::System);
-    CHECK(dxvk::RouteCall({F::Game}, true, S::Ok) == R::Dxvk && dxvk::RouteCall({F::Game}, true, S::Failed) == R::System);
-    CHECK(dxvk::RouteCall({F::Other}, true, S::None) == R::Dxvk && dxvk::RouteCall({F::Other}, true, S::Ok) == R::System);
-    CHECK(dxvk::RouteCall({F::Windows}, true, S::None) == R::System && dxvk::RouteCall({F::Game}, false, S::None) == R::Off);
+    // DXVK; after any fallback, the device failure included, they get the system's.
+    using R = dxvk::Route; using O = dxvk::Outcome;
+    const auto route = [](std::vector<F> stack, bool starting, O outcome) { return dxvk::RouteCall(stack, true, starting, outcome); };
+    CHECK(route({F::Game}, false, O::NotTried) == R::Dxvk && route({F::Game}, true, O::NotTried) == R::System);
+    CHECK(route({F::Game}, false, O::InUse) == R::Dxvk && route({F::Game}, true, O::InUse) == R::System);
+    for (const auto o : {O::Off, O::Missing, O::NoVulkan, O::NoGpu, O::DeviceFailed, O::ForeignD3d9})
+        CHECK(route({F::Game}, false, o) == R::System && route({F::Other}, false, o) == R::System && route({F::Windows}, false, o) == R::System);
+    CHECK(route({F::Other}, false, O::NotTried) == R::Dxvk && route({F::Other}, false, O::InUse) == R::System);
+    CHECK(route({F::Windows}, false, O::NotTried) == R::System && dxvk::RouteCall({F::Game}, false, false, O::Off) == R::Off);
     dxvk::CallerLog log;
     CHECK(log.First(L"C:\\Windows\\SysWOW64\\quartz.dll"));
     CHECK(!log.First(L"C:\\WINDOWS\\SysWOW64\\QUARTZ.dll"));
