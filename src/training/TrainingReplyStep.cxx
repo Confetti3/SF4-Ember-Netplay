@@ -13,8 +13,8 @@ bool ReplyTraceOn() {
 // its button land on it; a stun not seen before is replied to as it ends.
 // Typed or recorded, the reply is played for the way the dummy faces on each
 // frame (Session::Prepare), from the next update.
-bool StepReply(const ReplyFrame& frame, const DummyPlan& plan, ReplyParts parts, Session& session, std::minstd_rand& random) {
-    const ReplyStep step = parts.replies.Observe(plan, frame.seen, session, random());
+bool StepReply(const ReplyFrame& frame, const ReplyPlans& plans, ReplyParts parts, Session& session, std::minstd_rand& random) {
+    const ReplyStep step = parts.replies.Observe(plans, frame.seen, session, random());
     parts.quickStand.Observe(frame.dummy, frame.quick, random);
     if (step.none) spdlog::info("Training: no reply, no recording that is on can be one");
     if (ReplyTraceOn()) {
@@ -31,6 +31,6 @@ bool StepReply(const ReplyFrame& frame, const DummyPlan& plan, ReplyParts parts,
             "Lower input lag {}, timing {}; move {} after free, {} after the button was acted on",
             SeenAt(timing.sent), SeenAt(timing.freed), SeenAt(timing.move), sf4e::InputLag::BattleInputLowered() ? "on" : "off", timing.timing,
             FramesBetween(timing.freed, timing.move), FramesBetween(timing.Acted(), timing.move));
-    return frame.seen.freed && plan.varyStance;
+    return VaryStance(plans, frame.seen);
 }
 } }
