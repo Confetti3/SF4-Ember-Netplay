@@ -323,6 +323,7 @@ add_library(sf4e STATIC
     "src/sf4e/sf4e__NetplayRuntime__Input.cxx"
     "src/sf4e/sf4e__NetplayRuntime__Match.cxx"
     "src/sf4e/sf4e__NetplayRuntime__Room.cxx"
+    "src/sf4e/sf4e__NetplayRuntime__CreatedRules.cxx"
     "src/sf4e/sf4e__NetplayRuntime__Replays.cxx"
     "src/sf4e/sf4e__NetplayRuntime__Tournament.cxx"
     "src/sf4e/sf4e__NetplayRuntime__PublicRooms.cxx"
