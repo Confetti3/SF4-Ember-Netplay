@@ -1,6 +1,7 @@
 #include <atomic>
 #include <optional>
 #include "TrainingPanel.hxx"
+#include "TrainingLab.hxx"
 #include "SystemMediaRows.hxx"
 #include "TrainingRemote.hxx"
 #include "MusicPanel.hxx"
@@ -42,124 +43,9 @@ std::string Buttons(unsigned bits) {
     }
     return text.empty() ? loc::T("training.neutral") : text;
 }
-// What the lab keeps between battles. It owns no game state, so it works on
-// the overlay thread alone.
-struct Lab {
-    std::filesystem::path directory;
-    bool loaded=false, failed=false;
-    // What the last command did, and when, so the HUD can let it fade. The
-    // clock is read wherever the notice is (UiClock: a device reset restarts ImGui's).
-    std::string notice; double noticeAt=0; UiClock clock;
-    // What the dummy does by itself, and the keys that reset and save the
-    // position as offsets from F1 (-1 unbound): the player's, kept in training.json.
-    training::ReplyPlans plans;
-    // The reply's slots; slotAt is the one the move list is open for, and
-    // lit, for each of its rows (Pickables), the chip lit: [0] the strength, [1]
-    // the way the charge row under a charge move holds it; the first until stepped.
-    training::ReplySlots slots; int slotAt=0; std::vector<std::array<int,2>> lit;
-    // How a recording starts (RecordingStart.hxx), and what the session last took of it.
-    training::RecordingStart recording,recordingSent;
-    // How the frame meter is drawn (the Frame data page's two options).
-    training::MeterOptions meter;
-    std::array<int,2> keys{{1,10}};
-    // Combo check's choices (training/ComboCheck.hxx); every fighter at first.
-    training::combo_check::Settings check=[]{
-        training::combo_check::Settings settings;
-        settings.fighters.assign(std::begin(selection::RosterDisplayOrder),std::end(selection::RosterDisplayOrder));
-        return settings;
-    }();
-    // The pad's Back: a tap resets, a hold saves (TrainingPad.hxx). Off leaves
-    // Back to the game, for a plink on a button that also sends Back.
-    bool padBack=true;
-    // Whether the game's music hook is on (ultra_music::Available); off greys Ultra music.
-    bool ultraMusicAvailable=true;
-    // The save or reset sent last, told only once the game says it was done.
-    std::uint64_t position=0,positionGeneration=0; bool positionSave=false;
-} lab;
-// lab.padBack for the game thread (TrainingPadBackOn), set only through SetPadBack.
-std::atomic<bool> padBackOn{true};
-void SetPadBack(bool on) { lab.padBack=on; padBackOn=on; }
-// One sequence for every tracked command, so the panel's and the position
-// keys' acknowledgements are never confused.
-std::uint64_t nextRequest=1;
-enum { ResetKey, SaveKey };
-constexpr const wchar_t* PracticeFile=L"training.json";
-void Notice(std::string text,bool failed=false) { lab.notice=std::move(text); lab.failed=failed; lab.noticeAt=lab.clock.Update(ImGui::GetTime()); }
-void SavePractice() {
-    if(lab.directory.empty()) return;
-    std::string error;
-    nlohmann::json reply=ReplyPlansJson(lab.plans); reply["slots"]=ReplySlotsJson(lab.slots);
-    const nlohmann::json practice{{"reply",std::move(reply)},{"keys",{{"reset_position",lab.keys[ResetKey]},{"save_position",lab.keys[SaveKey]},{"pad_back",lab.padBack}}},
-        {"meter",MeterOptionsJson(lab.meter)},{"recording",RecordingStartJson(lab.recording)},
-        {"combo_check",{{"fighters",lab.check.fighters},{"standing",lab.check.standing},{"crouching",lab.check.crouching},
-            {"fast",lab.check.fast}}}};
-    if(!netplay::json_file::Publish(lab.directory,PracticeFile,practice,error)) Notice(loc::T("training.save_failed"),true);
-}
-// The three reversals into the game, their typed replies made into input for either facing.
-bool SendPlan(const training::View& view,const TrainingSubmit& submit) {
-    Command command; command.action=Action::DummyPlans; command.generation=view.generation;
-    std::string error;
-    // Off needs no moves, even when the saved text cannot be read.
-    if(!BuildReplyPlans(lab.slots,lab.plans,command.plans,error)) { Notice(loc::Tf("training.invalid",error),true); return false; }
-    const bool sent=submit&&submit(command);
-    if(!sent) Notice(loc::T("training.command_rejected"),true);
-    return sent;
-}
-// The dummy's reply and the hotkeys; anything unreadable keeps its default.
-// Not until the directory is known, so a lookup before it is set (the match
-// meter, a test) does not stop the file being read once it is.
-void LoadPractice() {
-    if(lab.loaded||lab.directory.empty()) return;
-    lab.loaded=true;
-    std::string bytes,error; bool missing=false;
-    nlohmann::json practice;
-    if(!netplay::json_file::ReadBytes(lab.directory/PracticeFile,bytes,missing,error)||missing||!netplay::json_file::Parse(bytes,practice,error)||!practice.is_object()) return;
-    // An older file's "slot" is left unread: a recorded reply plays the slots that are on.
-    const auto reply=practice.value("reply",nlohmann::json::object());
-    lab.plans=ReadReplyPlans(reply); lab.slots=ReadReplySlots(reply);
-    // An older file lists six keys in a row; these two were its second and its last.
-    const auto keys=practice.value("keys",nlohmann::json::object());
-    lab.keys=ReadPositionKeys(keys);
-    SetPadBack(!keys.is_object()||keys.value("pad_back",true));
-    lab.meter=ReadMeterOptions(practice.value("meter",nlohmann::json::object()));
-    lab.recording=ReadRecordingStart(practice.value("recording",nlohmann::json::object()));
-    // Combo check: fighters it does not know are dropped, in the roster's order.
-    const auto check=practice.value("combo_check",nlohmann::json());
-    if(check.is_object()) {
-        const auto fighters=check.value("fighters",nlohmann::json());
-        if(fighters.is_array()) {
-            lab.check.fighters.clear();
-            for(const int id:selection::RosterDisplayOrder)
-                if(std::find(fighters.begin(),fighters.end(),nlohmann::json(id))!=fighters.end()) lab.check.fighters.push_back(id);
-        }
-        lab.check.standing=check.value("standing",nlohmann::json(true))!=false;
-        lab.check.crouching=check.value("crouching",nlohmann::json(true))!=false;
-        if(!lab.check.standing&&!lab.check.crouching) lab.check.standing=lab.check.crouching=true;
-        lab.check.fast=check.value("fast",nlohmann::json(false))==true;
-    }
-}
-// A queued save or reset can still be refused by the game, or fail there, so
-// its notice waits for the result. The latest attempt owns the notice, so an
-// older request's result arriving later is not shown over it.
-void SendPosition(const training::View& view,const TrainingSubmit& submit,Command command) {
-    lab.position=0;
-    command.generation=view.generation; command.requestId=nextRequest++;
-    // Whether a reset has a saved position to go to is the session's to say
-    // when it reaches it (Session::Apply), after any save queued before it.
-    if(!submit||!submit(command)) { Notice(loc::T("training.command_rejected"),true); return; }
-    lab.position=command.requestId; lab.positionGeneration=view.generation; lab.positionSave=command.action==Action::Save;
-    lab.notice.clear();
-}
-Command PositionCommand(Action action) { Command command; command.action=action; return command; }
-void SavePosition(const training::View& view,const TrainingSubmit& submit) { SendPosition(view,submit,PositionCommand(Action::Save)); }
-void ResetPosition(const training::View& view,const TrainingSubmit& submit) { SendPosition(view,submit,PositionCommand(Action::Restore)); }
-void TakePositionResult(const training::View& view) {
-    bool accepted=false;
-    if(lab.position&&view.generation!=lab.positionGeneration) lab.position=0;
-    if(!lab.position||!view.acks.Find(lab.position,accepted)) return;
-    lab.position=0;
-    Notice(loc::T(!accepted?"training.command_rejected":lab.positionSave?"training.position.saved":"training.position.reset_done"),!accepted);
-}
+// The lab (training.json, positions, the library) is TrainingLab.cxx.
+using namespace training_lab;
+auto& lab=training_lab::State();
 // The dummy's settings as the game's Training menu numbers them, and their
 // names (the phone remote's table has both): 0 action, 1 guard, 2 counter hit,
 // 3 quick stand, 4 either gauge.
@@ -198,7 +84,6 @@ std::string SlotValue(const training::ReplySlotSetting& slot) {
     if(slot.weight>1) text+=" x"+std::to_string(slot.weight);
     return text;
 }
-std::string FighterName(int fighter){const auto* f=selection::FindFighter(fighter);return f?f->name:std::to_string(fighter);}
 // The moves the list offers, the same for every fighter first, then the
 // dummy's own, one row per move ("pick-" and its index here) with its
 // strengths as chips on the row (LP, MP, HP, EX). A move's name ends in its
@@ -270,7 +155,7 @@ void OfferTrainingValues(std::vector<MenuEntry>& rows) {
     }
 }
 std::vector<MenuEntry> ToolRows(const training::View& view,const std::string& screen) {
-    LoadPractice();
+    Load();
     auto detailed=[](MenuEntry e,const char* detail){e.detail=detail;return e;};
     auto opening=[](MenuEntry e){e.opens=true;return e;};
     const auto& dummy=view.dummy;
@@ -343,7 +228,7 @@ void HandleTools(const MenuAction& a,const training::View& view,const TrainingSu
             if(a.id.compare(0,11,"reply-slot-")==0) {
                 auto& slot=lab.slots[std::atoi(a.id.c_str()+11)];
                 if(slot.moves.empty()) return;
-                slot.on=a.delta>0; SavePractice(); SendPlan(view,submit); return;
+                slot.on=a.delta>0; Save(); SendPlan(view,submit); return;
             }
             // The trigger chosen again is the old one's meaning; the values go to all three.
             const training::DummyPlan legacy=LegacyPlan(lab.plans);
@@ -355,11 +240,11 @@ void HandleTools(const MenuAction& a,const training::View& view,const TrainingSu
             else if(a.id=="reply-timing") SetReplyValue(lab.plans,&training::DummyPlan::timing,(std::max)(MinReplyTiming,(std::min)(MaxReplyTiming,legacy.timing+a.delta)));
             else if(a.id=="reply-stance") SetReplyValue(lab.plans,&training::DummyPlan::varyStance,a.delta>0);
             else return;
-            SavePractice();
+            Save();
             SendPlan(view,submit);
         }
-        else if(a.id=="slot-on") { auto& slot=lab.slots[lab.slotAt]; slot.on=a.delta>0&&!slot.moves.empty(); SavePractice(); SendPlan(view,submit); }
-        else if(a.id=="slot-weight") { auto& slot=lab.slots[lab.slotAt]; slot.weight=(std::max)(1,(std::min)(training::MaxReplyWeight,slot.weight+a.delta)); SavePractice(); SendPlan(view,submit); }
+        else if(a.id=="slot-on") { auto& slot=lab.slots[lab.slotAt]; slot.on=a.delta>0&&!slot.moves.empty(); Save(); SendPlan(view,submit); }
+        else if(a.id=="slot-weight") { auto& slot=lab.slots[lab.slotAt]; slot.weight=(std::max)(1,(std::min)(training::MaxReplyWeight,slot.weight+a.delta)); Save(); SendPlan(view,submit); }
         else if(a.id.compare(0,5,"pick-")==0||a.id.compare(0,7,"charge-")==0) {
             const int which=a.id[0]=='c'; const auto picks=Pickables(view); const auto at=static_cast<std::size_t>(std::atoi(a.id.c_str()+a.id.find('-')+1));
             if(at<picks.size()) {
@@ -376,9 +261,9 @@ void HandleTools(const MenuAction& a,const training::View& view,const TrainingSu
             int at=0;
             for(int i=0;i<count;++i) if(choices[i]==lab.keys[which]) at=i;
             do at=(at+count+step)%count; while(choices[at]>=0&&choices[at]==lab.keys[1-which]);
-            lab.keys[which]=choices[at]; SavePractice();
+            lab.keys[which]=choices[at]; Save();
         }
-        else if(a.id=="pad-back") { SetPadBack(a.delta>0); SavePractice(); }
+        else if(a.id=="pad-back") { SetPadBack(a.delta>0); Save(); }
         else if(a.id.compare(0,6,"dummy-")==0) {
             const std::string which=a.id.substr(6);
             const auto& now=view.dummy;
@@ -398,174 +283,23 @@ void HandleTools(const MenuAction& a,const training::View& view,const TrainingSu
         training::ReplyChoice reply; std::string error; const auto text=combo::Clean(a.text);
         if(!BuildReply(text,reply,error)) { Notice(loc::Tf("training.invalid",error),true); return; }
         auto& slot=lab.slots[lab.slotAt]; slot.moves=text; slot.on=!text.empty();
-        SavePractice();
+        Save();
         SendPlan(view,submit);
         return;
     }
     if(a.kind!=MenuAction::Activate) return;
     if(a.id.compare(0,11,"reply-slot-")==0) { lab.slotAt=std::atoi(a.id.c_str()+11); lab.lit.clear(); TrainingNavigation().Push("reply-slot"); }
-    else if(a.id=="slot-clear") { lab.slots[lab.slotAt]={}; SavePractice(); SendPlan(view,submit); TrainingNavigation().Replace("reply"); }
-    else if(a.id=="reply-clear") { for(auto& slot:lab.slots) slot={}; SavePractice(); SendPlan(view,submit); }
+    else if(a.id=="slot-clear") { lab.slots[lab.slotAt]={}; Save(); SendPlan(view,submit); TrainingNavigation().Replace("reply"); }
+    else if(a.id=="reply-clear") { for(auto& slot:lab.slots) slot={}; Save(); SendPlan(view,submit); }
     else if(a.id.compare(0,5,"pick-")==0||a.id.compare(0,7,"charge-")==0) {
         const auto picks=Pickables(view); const auto at=static_cast<std::size_t>(std::atoi(a.id.c_str()+a.id.find('-')+1));
         if(at>=picks.size()) return;
         auto& slot=lab.slots[lab.slotAt]; slot.moves=PickedMoves(picks[at],at); slot.on=true;
-        SavePractice(); SendPlan(view,submit); TrainingNavigation().Replace("reply");
+        Save(); SendPlan(view,submit); TrainingNavigation().Replace("reply");
     }
     else if(a.id=="save-pos") SavePosition(view,submit);
     else if(a.id=="reset-pos") ResetPosition(view,submit);
 }
-}
-void SetUltraMusicAvailable(bool available) { lab.ultraMusicAvailable=available; }
-// Read at once, so the game thread's View on the pad (TrainingPadBackOn) is the file's before any pad update needs it.
-void SetTrainingDirectory(std::wstring directory) { if(!lab.directory.empty()) return; lab.directory=std::move(directory); LoadPractice(); }
-void ApplyTrainingPadEvent(const training::View& view,const TrainingSubmit& submit,input::TrainingControls& controls,const input::TrainingPadEvent& pad,bool called) {
-    if(!view.available||pad.generation!=view.generation) return;
-    using Kind=input::TrainingPadEvent::Kind;
-    LoadPractice();
-    switch(pad.kind) {
-    case Kind::Save: {
-        Command place; place.action=Action::Place; place.generation=pad.generation; place.place[0]=pad.place[0]; place.place[1]=pad.place[1];
-        if(submit) submit(place);
-        SavePosition(view,submit);
-        break;
-    }
-    case Kind::Reset: ResetPosition(view,submit); break;
-    // Told as a reset is: the player (Player 1) or the dummy with its back to the wall.
-    case Kind::Corner: {
-        Command corner=PositionCommand(Action::Corner); corner.wall=pad.wall; corner.cornered=pad.backToWall?0:1;
-        SendPosition(view,submit,corner);
-        break;
-    }
-    // Decided as each is applied, as the keys are: a press from before the controls opened or a call came does nothing.
-    case Kind::Record: if(TrainingPressesAct(controls,called)) TrainingRecordPress(view,submit,{pad.epoch,true}); break;
-    case Kind::Play: if(TrainingPressesAct(controls,called)) TrainingPlayPress(view,submit); break;
-    }
-}
-void TrainingHotkeys(const training::View& view,const TrainingSubmit& submit,bool backToRoom) {
-    // Called every frame training is available, so a key's save is told even with the controls closed.
-    TakePositionResult(view);
-    if(!view.available||ImGui::GetIO().WantTextInput||ImGui::GetIO().KeyAlt) return;
-    LoadPractice();
-    // The plan is the player's, so every battle gets it again.
-    static std::uint64_t sent=0;
-    if(sent!=view.generation&&SendPlan(view,submit)) sent=view.generation;
-    SendTrainingRecordingStart(view,submit);
-    const auto pressed=[](int which) { return lab.keys[which]>=0&&ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_F1+lab.keys[which]),false); };
-    if(pressed(ResetKey)) ResetPosition(view,submit);
-    if(pressed(SaveKey)) SavePosition(view,submit);
-    // As F10 opens Ember's screen everywhere else, and in a room that screen is the room.
-    if(backToRoom&&ImGui::IsKeyPressed(ImGuiKey_F10,false)) TrainingBackToRoomPress(view,submit);
-}
-TrainingLabParts TrainingLab() { LoadPractice(); return {lab.meter,lab.plans,lab.check,lab.recording,lab.slots,lab.directory}; }
-// The session keeps it from battle to battle, so it goes only when it changed.
-void SendTrainingRecordingStart(const training::View& view,const TrainingSubmit& submit) {
-    if(lab.recording.onFirstInput==lab.recordingSent.onFirstInput&&lab.recording.countdown==lab.recordingSent.countdown) return;
-    training::Command command; command.action=training::Action::RecordingStart; command.generation=view.generation; command.start=lab.recording;
-    if(submit&&submit(command)) lab.recordingSent=lab.recording;
-}
-void SaveTrainingLab() { SavePractice(); }
-bool SendTrainingPlan(const training::View& view,const TrainingSubmit& submit) { return SendPlan(view,submit); }
-training::MeterOptions TrainingMeterOptions() { LoadPractice(); return lab.meter; }
-void SetTrainingMeterOptions(const training::MeterOptions& options) { lab.meter=options; }
-void SetTrainingPositionKeys(int reset,int save) { LoadPractice(); lab.keys={{reset,save}}; }
-std::string TrainingKeyName(int fromF1) { return "F"+std::to_string(fromF1+1); }
-gamepads::PositionNames TrainingPadNames() {
-    return gamepads::ButtonPositionNames(MenuPromptDevice()==input::PadDirectInput?input::PadDirectInput:input::PadXInput,MenuPromptBrand());
-}
-bool TrainingPadBackOn() { return padBackOn; }
-namespace { input::TrainingButtons padButtons; }
-void SetTrainingPadButtons(const input::TrainingButtons& buttons) { padButtons=buttons; }
-const input::TrainingButtons& TrainingPadButtons() { return padButtons; }
-std::string TrainingPadChord() { const auto names=TrainingPadNames(); return std::string(names.view)+" + "+names.start; }
-void DrawTrainingBoxes(const training::View& view) {
-    LoadPractice();
-    if(!lab.meter.hitboxes||!view.boxes.valid) return;
-    // Green where a fighter can be hit, yellow where it can be thrown, red
-    // where an attack hits and blue where it throws; the skeleton in white.
-    static const ImU32 line[]={IM_COL32(60,220,90,230),IM_COL32(240,220,60,230),IM_COL32(255,60,60,230),IM_COL32(70,140,255,230)};
-    static const ImU32 fill[]={IM_COL32(60,220,90,90),IM_COL32(240,220,60,70),IM_COL32(255,60,60,110),IM_COL32(70,140,255,110)};
-    const auto* vp=ImGui::GetMainViewport();
-    auto* draw=ImGui::GetBackgroundDrawList();
-    const auto project=[&](float x,float y,ImVec2& at){
-        const bool seen=training::Project(view.boxes.view,view.boxes.projection,x,y,vp->Size.x,vp->Size.y,at.x,at.y);
-        at.x+=vp->Pos.x; at.y+=vp->Pos.y;
-        return seen;
-    };
-    for(const auto& box:view.boxes.boxes) {
-        if((box.kind==training::BoxKind::Hurt&&!lab.meter.hurtBoxes)||(box.kind==training::BoxKind::Throwable&&!lab.meter.throwBoxes)) continue;
-        ImVec2 at[4];
-        bool seen=true;
-        for(int corner=0;corner<4&&seen;++corner) seen=project(box.x[corner],box.y[corner],at[corner]);
-        if(!seen) continue;
-        const int kind=static_cast<int>(box.kind);
-        draw->AddQuadFilled(at[0],at[1],at[2],at[3],fill[kind]);
-        draw->AddQuad(at[0],at[1],at[2],at[3],line[kind],2);
-    }
-    if(lab.meter.skeleton) for(const auto& bone:view.boxes.bones) {
-        ImVec2 from,to;
-        if(!project(bone.x[0],bone.y[0],from)||!project(bone.x[1],bone.y[1],to)) continue;
-        draw->AddLine(from,to,IM_COL32(255,255,255,220),2);
-        draw->AddCircleFilled(from,3,IM_COL32(255,255,255,220));
-        draw->AddCircleFilled(to,3,IM_COL32(255,255,255,220));
-    }
-}
-bool TrainingHotkeyBound(int fromF1) { return fromF1>=0&&(lab.keys[ResetKey]==fromF1||lab.keys[SaveKey]==fromF1); }
-std::vector<TrainingKeyHint> TrainingPositionKeys() {
-    LoadPractice();
-    std::vector<TrainingKeyHint> keys;
-    const char* const names[]={"training.hint.reset","training.hint.save"};
-    for(const int which:{ResetKey,SaveKey}) if(lab.keys[which]>=0) keys.push_back({TrainingKeyName(lab.keys[which]),names[which]});
-    return keys;
-}
-std::string TrainingNotice(bool& failed) {
-    failed=lab.failed;
-    return lab.clock.Update(ImGui::GetTime())-lab.noticeAt<3?lab.notice:std::string();
-}
-// The recording library: slots saved by name beside training.json.
-std::vector<std::string> recordings; std::size_t recordingChoice=0;
-std::string savePending; std::uint64_t exportSeen=0;
-std::filesystem::path RecordingFolder() { return lab.directory/"recordings"; }
-void ListRecordings() {
-    recordings.clear(); std::error_code ignored;
-    if(lab.directory.empty()) return;
-    for(const auto& entry:std::filesystem::directory_iterator(RecordingFolder(),ignored))
-        if(entry.path().extension()==".json") recordings.push_back(entry.path().stem().string());
-    std::sort(recordings.begin(),recordings.end());
-    if(recordingChoice>=recordings.size()) recordingChoice=0;
-}
-// The runtime handed over the slot asked for: write it under the name typed.
-void TakeExport(const training::View& v) {
-    if(savePending.empty()||v.exportId==exportSeen) return;
-    exportSeen=v.exportId; const auto name=savePending; savePending.clear();
-    std::error_code ignored; std::filesystem::create_directories(RecordingFolder(),ignored);
-    std::string error;
-    if(!netplay::json_file::Publish(RecordingFolder(),std::filesystem::path(name+".json").wstring(),nlohmann::json::parse(training::ExportRecording(v.exported),nullptr,false),error,training::RecordingFileBytes))
-        Notice(loc::T("training.save_failed"),true);
-    else ListRecordings();
-}
-// Save as, choose, load: the slot goes to a file by name, a file into the selected slot.
-bool HandleRecordingLibrary(const MenuAction& a,const training::View& v,const TrainingSubmit& submit) {
-    if(a.kind==MenuAction::TextAccepted&&a.id=="save-recording") {
-        const auto name=combo::Clean(a.text);
-        if(name.empty()||name.find_first_of("\\/:*?\"<>|")!=std::string::npos) { Notice(loc::Tf("training.invalid",name),true); return true; }
-        Command command; command.action=Action::ExportSlot; command.generation=v.generation;
-        if(submit&&submit(command)) { savePending=name; Notice(loc::Tf("training.recording_saved",name)); }
-        else Notice(loc::T("training.command_rejected"),true);
-        return true;
-    }
-    if(a.id!="load-recording") return false;
-    if(a.kind==MenuAction::Adjust&&!recordings.empty()) { recordingChoice=(recordingChoice+recordings.size()+(a.delta>0?1:recordings.size()-1))%recordings.size(); return true; }
-    if(a.kind!=MenuAction::Activate||recordings.empty()) return true;
-    const auto name=recordings[(std::min)(recordingChoice,recordings.size()-1)];
-    std::string bytes,error; bool missing=false; std::vector<training::Input> frames;
-    if(!netplay::json_file::ReadBytes(RecordingFolder()/(name+".json"),bytes,missing,error,training::RecordingFileBytes)||missing||!training::ImportRecording(bytes,frames,error)) {
-        Notice(loc::Tf("training.invalid",error),true); return true;
-    }
-    Command load; load.action=Action::Load; load.generation=v.generation; load.side=1; load.frames=frames;
-    if(submit&&submit(load)) Notice(loc::Tf("training.recording_loaded",name,v.selected+1));
-    else Notice(loc::T("training.command_rejected"),true);
-    return true;
 }
 // Combo check: the player's combo against other fighters as the dummy
 // (training/ComboCheck.hxx). Its settings are kept in training.json.
@@ -655,29 +389,6 @@ bool OpenTrainingRecordings(input::TrainingControls& controls, const input::Trai
  if(!controls.Open(token)) return false;
  showRecordings=true;
  return true;
-}
-// The last Record sent and the owner it was pressed under: an overwrite
-// question the session asks for it opens under that owner, or not at all.
-namespace { struct PendingRecord { std::uint64_t id=0; input::TrainingControls::Token token; } pendingRecord; }
-void TrainingRecordPress(const training::View& view,const TrainingSubmit& submit,const input::TrainingControls::Token& token) {
- // The session decides as it runs: standby, then record, then stop, or from
- // rest on a recorded slot it asks about overwriting it (TakeOverwriteAsk).
- Command record; record.action=Action::Record; record.generation=view.generation; record.requestId=nextRequest++;
- if(!submit||!submit(record)) { Notice(loc::T("training.command_rejected"),true); return; }
- pendingRecord={record.requestId,token};
-}
-bool TakeOverwriteAsk(const training::View& view,input::TrainingControls::Token& token) {
- if(!pendingRecord.id||view.overwriteAsk!=pendingRecord.id) return false;
- token=pendingRecord.token; pendingRecord={};
- return true;
-}
-void TrainingPlayPress(const training::View& view,const TrainingSubmit& submit) {
- Command command; command.action=Action::AdvancePlayback; command.generation=view.generation;
- if(!submit||!submit(command)) Notice(loc::T("training.command_rejected"),true);
-}
-void TrainingBackToRoomPress(const training::View& view,const TrainingSubmit& submit) {
- Command command; command.action=Action::LeaveToRoom; command.generation=view.generation;
- if(!submit||!submit(command)) Notice(loc::T("training.command_rejected"),true);
 }
 bool BeginLabWindow(const std::string& title,int width,float tabs) {
     const auto* vp=ImGui::GetMainViewport();
@@ -782,7 +493,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
   TakeExport(v);
   rows.push_back(TextRow("save-recording",loc::T("training.save_recording"),"",48,v.lengths[v.selected]>0&&!lab.directory.empty()));
   rows.back().detail=loc::T("training.save_recording.detail");
-  rows.push_back(Value("load-recording",loc::T("training.load_recording"),recordings.empty()?loc::T("training.recording_none"):recordings[(std::min)(recordingChoice,recordings.size()-1)],loc::T("training.load_recording.detail"),!recordings.empty()&&ready&&v.mode==Mode::Idle));
+  rows.push_back(Value("load-recording",loc::T("training.load_recording"),Recordings().empty()?loc::T("training.recording_none"):Recordings()[(std::min)(RecordingChoice(),Recordings().size()-1)],loc::T("training.load_recording.detail"),!Recordings().empty()&&ready&&v.mode==Mode::Idle));
   rows.back().opens=true;
   // A file that comes out the wrong way round is turned in one press.
   rows.push_back(Row("mirror",loc::T("training.mirror"),loc::T("training.mirror.detail"),ready&&v.mode==Mode::Idle&&v.lengths[v.selected]>0));
@@ -797,7 +508,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  }else if(screen=="combo-check"||screen=="check-fighters"){
   rows=ComboCheckRows(v,screen,ready);
  }else if(screen=="frame-data"){
-  LoadPractice();
+  Load();
   rows={Row("p1",loc::T("training.player_one"),TrainingFrameData(v.meter,0)),
         Row("p2",loc::T("training.player_two"),TrainingFrameData(v.meter,1)),
         Row("color-key",loc::T("training.color_key"),""),
@@ -808,14 +519,14 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
         Row("meter-settings",loc::T("training.meter.settings"),loc::T("training.meter.settings.detail"))};
   rows[0].reading=rows[1].reading=rows[2].reading=true;
  }else if(screen=="hud"){
-  LoadPractice();
+  Load();
   rows.push_back(Value("hud-size",loc::T("training.meter.hud_size"),loc::T(sizes[lab.meter.size]),loc::T("training.meter.hud_size.detail")));
   for(const auto& part:HudParts)rows.push_back(Toggle(part.key,loc::T(part.label),lab.meter.*part.shown,loc::T("training.meter.hud_part.detail")));
   rows.push_back(Value("hud-inputs",loc::T("training.meter.hud_inputs"),loc::T(InputDisplayChoices[static_cast<int>(lab.meter.inputs)].label),loc::T("training.meter.hud_part.detail")));
   rows.push_back(Row("hitboxes",loc::T("training.hitboxes"),loc::T("training.hitboxes.detail")));
   rows.push_back(Row("data",loc::T("training.data"),loc::T("training.data.detail")));
  }else if(screen=="data"){
-  LoadPractice();
+  Load();
   rows.push_back(Toggle("data-shown",loc::T("training.data"),lab.meter.data,loc::T("training.data.detail")));
   rows.push_back(Value("data-fighters",loc::T("training.data.fighters"),loc::T(DataFighterChoices[static_cast<int>(lab.meter.dataFighters)].label),loc::T("training.data.fighters.detail")));
   rows.push_back(Value("data-opacity",loc::T("training.data.opacity"),std::to_string(lab.meter.dataOpacity)+"%",loc::T("training.data.opacity.detail")));
@@ -823,18 +534,18 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
   rows.push_back(Toggle("oil-full",loc::T("training.data.oil_full"),lab.meter.oilFull,loc::T("training.data.oil_full.detail")));
   rows.push_back(Toggle("ultra-music",loc::T("training.data.ultra_music"),lab.meter.ultraMusic,loc::T("training.data.ultra_music.detail"),lab.ultraMusicAvailable));
  }else if(screen=="hitboxes"){
-  LoadPractice();
+  Load();
   rows.push_back(Toggle("hitboxes-shown",loc::T("training.hitboxes"),lab.meter.hitboxes,loc::T("training.hitboxes.detail")));
   for(const auto& part:HitboxParts)rows.push_back(Toggle(part.key,loc::T(part.label),lab.meter.*part.shown,loc::T("training.hitboxes.part.detail")));
  }else if(screen=="meter-settings"){
-  LoadPractice();
+  Load();
   rows={Value("meter-position",loc::T("training.meter.position"),std::to_string(lab.meter.position)+"%",loc::T("training.meter.position.detail")),
         Value("meter-history",loc::T("training.meter.history"),loc::Tf("training.meter.history_seconds",lab.meter.history/60),loc::T("training.meter.history.detail")),
         Value("meter-after-pause",loc::T("training.meter.after_pause"),loc::T(lab.meter.continuous?"training.meter.after_pause.continue":"training.meter.after_pause.start_over"),loc::T("training.meter.after_pause.detail")),
         Value("meter-scroll",loc::T("training.meter.scroll"),loc::T(lab.meter.smooth?"training.meter.scroll.smooth":"training.meter.scroll.pages"),loc::T("training.meter.scroll.detail"))};
   if(lab.meter.style==MeterStyle::Classic)rows.push_back(Row("meter-classic",loc::T("training.meter.classic"),loc::T("training.meter.classic.detail")));
  }else if(screen=="meter-classic"){
-  LoadPractice();
+  Load();
   // A bar height for each size name, so the heights are named as the HUD's sizes are.
   static_assert(sizeof(ClassicBarHeights)/sizeof(*ClassicBarHeights)==HudSizes,"Each bar height needs a size name");
   const auto bar=std::find(std::begin(ClassicBarHeights),std::end(ClassicBarHeights),lab.meter.barHeight)-std::begin(ClassicBarHeights);
@@ -889,23 +600,23 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
  if(screen=="recording"&&HandleRecordingLibrary(a,v,submit))return;
  if(screen=="tools"||screen=="dummy"||screen=="reply"||screen=="reply-slot"){HandleTools(a,v,submit);return;}
  if(a.kind==MenuAction::Activate&&a.id=="check-fighters"){nav.Push(a.id);return;}
- if((screen=="combo-check"||screen=="check-fighters")&&HandleComboCheck(a)){SavePractice();return;}
+ if((screen=="combo-check"||screen=="check-fighters")&&HandleComboCheck(a)){Save();return;}
  // The HUD's size, Small to Large, and a part of the HUD: Off, then On.
  if(a.kind==MenuAction::Activate&&(a.id=="meter-settings"||a.id=="meter-classic"||a.id=="hitboxes"||a.id=="data")){nav.Push(a.id);return;}
- if(screen=="meter-settings"&&a.kind==MenuAction::Adjust&&a.id=="meter-history"){Step(lab.meter.history,{std::begin(MeterHistoryChoices),std::end(MeterHistoryChoices)},a.delta);SavePractice();return;}
- if(screen=="meter-settings"&&a.kind==MenuAction::Adjust&&a.id=="meter-scroll"){lab.meter.smooth=a.delta>0;SavePractice();return;}
- if(screen=="meter-settings"&&a.kind==MenuAction::Adjust&&a.id=="meter-after-pause"){lab.meter.continuous=a.delta>0;SavePractice();return;}
- if(screen=="meter-settings"&&a.kind==MenuAction::Adjust&&a.id=="meter-position"){Step(lab.meter.position,{std::begin(MeterPositions),std::end(MeterPositions)},a.delta);SavePractice();return;}
- if(screen=="meter-classic"&&a.kind==MenuAction::Adjust&&a.id=="bar-height"){Step(lab.meter.barHeight,{std::begin(ClassicBarHeights),std::end(ClassicBarHeights)},a.delta);SavePractice();return;}
- if(screen=="hud"&&a.kind==MenuAction::Adjust&&a.id=="hud-size"){lab.meter.size=(std::max)(0,(std::min)(HudSizes-1,lab.meter.size+a.delta));SavePractice();return;}
- if(screen=="hud"&&a.kind==MenuAction::Adjust&&a.id=="hud-inputs"){Step(lab.meter.inputs,{0,1,2,3},a.delta);SavePractice();return;}
- if(screen=="hitboxes"&&a.kind==MenuAction::Adjust&&a.id=="hitboxes-shown"){lab.meter.hitboxes=a.delta>0;SavePractice();return;}
- if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="data-shown"){lab.meter.data=a.delta>0;SavePractice();return;}
- if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="oil-full"){lab.meter.oilFull=a.delta>0;SavePractice();return;}
- if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="ultra-music"&&lab.ultraMusicAvailable){lab.meter.ultraMusic=a.delta>0;SavePractice();return;}
- if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="data-fighters"){Step(lab.meter.dataFighters,{0,1,2},a.delta);SavePractice();return;}
- if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="data-opacity"){Step(lab.meter.dataOpacity,{std::begin(DataOpacities),std::end(DataOpacities)},a.delta);SavePractice();return;}
- const auto turn=[&](const auto& parts){for(const auto& part:parts)if(a.id==part.key){lab.meter.*part.shown=a.delta>0;SavePractice();return true;}return false;};
+ if(screen=="meter-settings"&&a.kind==MenuAction::Adjust&&a.id=="meter-history"){Step(lab.meter.history,{std::begin(MeterHistoryChoices),std::end(MeterHistoryChoices)},a.delta);Save();return;}
+ if(screen=="meter-settings"&&a.kind==MenuAction::Adjust&&a.id=="meter-scroll"){lab.meter.smooth=a.delta>0;Save();return;}
+ if(screen=="meter-settings"&&a.kind==MenuAction::Adjust&&a.id=="meter-after-pause"){lab.meter.continuous=a.delta>0;Save();return;}
+ if(screen=="meter-settings"&&a.kind==MenuAction::Adjust&&a.id=="meter-position"){Step(lab.meter.position,{std::begin(MeterPositions),std::end(MeterPositions)},a.delta);Save();return;}
+ if(screen=="meter-classic"&&a.kind==MenuAction::Adjust&&a.id=="bar-height"){Step(lab.meter.barHeight,{std::begin(ClassicBarHeights),std::end(ClassicBarHeights)},a.delta);Save();return;}
+ if(screen=="hud"&&a.kind==MenuAction::Adjust&&a.id=="hud-size"){lab.meter.size=(std::max)(0,(std::min)(HudSizes-1,lab.meter.size+a.delta));Save();return;}
+ if(screen=="hud"&&a.kind==MenuAction::Adjust&&a.id=="hud-inputs"){Step(lab.meter.inputs,{0,1,2,3},a.delta);Save();return;}
+ if(screen=="hitboxes"&&a.kind==MenuAction::Adjust&&a.id=="hitboxes-shown"){lab.meter.hitboxes=a.delta>0;Save();return;}
+ if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="data-shown"){lab.meter.data=a.delta>0;Save();return;}
+ if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="oil-full"){lab.meter.oilFull=a.delta>0;Save();return;}
+ if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="ultra-music"&&lab.ultraMusicAvailable){lab.meter.ultraMusic=a.delta>0;Save();return;}
+ if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="data-fighters"){Step(lab.meter.dataFighters,{0,1,2},a.delta);Save();return;}
+ if(screen=="data"&&a.kind==MenuAction::Adjust&&a.id=="data-opacity"){Step(lab.meter.dataOpacity,{std::begin(DataOpacities),std::end(DataOpacities)},a.delta);Save();return;}
+ const auto turn=[&](const auto& parts){for(const auto& part:parts)if(a.id==part.key){lab.meter.*part.shown=a.delta>0;Save();return true;}return false;};
  if(screen=="hud"&&a.kind==MenuAction::Adjust&&turn(HudParts))return;
  if(screen=="hitboxes"&&a.kind==MenuAction::Adjust&&turn(HitboxParts))return;
  if(screen=="data"&&a.kind==MenuAction::Adjust&&turn(DataParts))return;
@@ -915,10 +626,10 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
   if(a.id=="meter-style")lab.meter.style=static_cast<MeterStyle>((std::max)(0,(std::min)(MeterStyles-1,static_cast<int>(lab.meter.style)+a.delta)));
   else if(a.id=="frames-shown")Step(lab.meter.shown,{std::begin(MeterShownChoices),std::end(MeterShownChoices)},a.delta);
   else lab.meter.recovery=a.delta>0;
-  SavePractice();return;
+  Save();return;
  }
  if(a.kind!=MenuAction::Activate&&a.kind!=MenuAction::Adjust)return;
- Command command;command.generation=v.generation;command.requestId=nextRequest++;
+ Command command;command.generation=v.generation;command.requestId=NextRequest();
  if(const auto slot=RowKey<int>(a.id,"slot-");slot&&*slot<SlotCount){
   command.slot=*slot;
   if(a.kind==MenuAction::Adjust){command.action=Action::SlotOn;command.on=a.delta>0;}
