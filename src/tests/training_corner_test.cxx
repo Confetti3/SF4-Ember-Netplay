@@ -8,6 +8,7 @@
 #include "../training/FighterPlacement.hxx"
 #include "../training/TrainingSession.hxx"
 #include "test_support.hxx"
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -40,6 +41,38 @@ Press Run(std::initializer_list<std::uint32_t> samples, bool open = false, input
     return press;
 }
 bool Near(float a, float b) { return std::fabs(a - b) < 1e-4f; }
+
+// One second of the game after a placement, as the exe runs a frame: the
+// camera scrolls at most 1/16 toward the follow points outside the middle
+// 1.25 of the screen (0x5E1460, held within 5.375), the walls and then the
+// screen's edges stop each fighter (0x5436E0; standing, the TRS bone is the
+// root), then each follow point eases 30% toward its fighter (0x554FF0).
+struct Settled { float x[2]; };
+Settled Settle(float (&x)[2], float camera, float (&follow)[2][4]) {
+    for (int frame = 0; frame < 60; ++frame) {
+        float pull = 0; int outside = 0;
+        for (const auto& point : follow) {
+            const float left = camera - .625f, right = camera + .625f;
+            if (point[0] < left) { pull += point[0] - left; ++outside; }
+            else if (point[0] > right) { pull += point[0] - right; ++outside; }
+        }
+        if (outside) pull /= outside;
+        camera = (std::max)(-5.375f, (std::min)(5.375f, camera + (std::max)(-.0625f, (std::min)(.0625f, pull))));
+        for (float& at : x) {
+            float push = -training::StageWall - at;
+            if (push <= 0) push = camera - 2.5f - at;
+            if (push >= 0) at += push;
+            push = training::StageWall - at;
+            if (push >= 0) push = camera + 2.5f - at;
+            if (push <= 0) at += push;
+        }
+        for (int side = 0; side < 2; ++side) {
+            follow[side][0] += (x[side] - follow[side][0]) * (follow[side][3] == 0 ? 1 : .3f);
+            follow[side][3] = 1;
+        }
+    }
+    return {{x[0], x[1]}};
+}
 }
 
 int main() {
@@ -135,6 +168,28 @@ int main() {
         CHECK(Near(x[1], -training::StageWall) && Near(x[0], x[1] + 2.5f));
         float none[2] = {9, 9};
         CHECK(!training::CornerFor({p1, nullptr}, 1, 1, none) && none[0] == 9 && none[1] == 9);
+    }
+    // The left corner reset from a position saved near the right wall, with
+    // the numbers the self-test saw: placed but followed from where they
+    // stood, the camera scrolls right for 6 frames and drags Player 1 to
+    // -7.125. Followed from where they are placed (FollowAt, as
+    // battle::PlaceFighters does), Player 1 stays on the wall and the other
+    // at the gap; so on the right from a position saved near the left wall.
+    {
+        const auto corner = [](int wall, int cornered, const float (&stood)[2], bool followed) {
+            float x[2], follow[2][4] = {{stood[0], 0, 0, 1}, {stood[1], 0, 0, 1}};
+            training::CornerPlace(wall, cornered, stood[1] - stood[0], x);
+            for (int side = 0; side < 2 && followed; ++side) { const float bone[3] = {x[side], 0, 0}; training::FollowAt(follow[side], bone); }
+            return Settle(x, training::CameraFor(x), follow);
+        };
+        const float nearRight[2] = {4.3653f, 6.616f}, nearLeft[2] = {-6.616f, -4.3653f}, gap = 6.616f - 4.3653f;
+        const Settled dragged = corner(-1, 0, nearRight, false);
+        CHECK(Near(dragged.x[0], -7.125f) && Near(dragged.x[1], -training::StageWall + gap));
+        for (int cornered = 0; cornered < 2; ++cornered) {
+            const Settled left = corner(-1, cornered, nearRight, true), right = corner(1, cornered, nearLeft, true);
+            CHECK(Near(left.x[cornered], -training::StageWall) && Near(left.x[1 - cornered], -training::StageWall + gap));
+            CHECK(Near(right.x[cornered], training::StageWall) && Near(right.x[1 - cornered], training::StageWall - gap));
+        }
     }
     // The session takes a corner whether or not a position is saved, for the
     // battle it is in, with a wall and a side that exist; not before the fight runs.

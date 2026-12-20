@@ -31,9 +31,21 @@ inline Placement PlanPlacement(const float (&now)[2], const float (&x)[2]) {
     plan.camera = plan.move[0] || plan.move[1];
     return plan;
 }
+// The point the camera follows for a fighter (Actor::GetFollowPoint, x y z w)
+// set where the fighter's TRS bone now is. The game eases that point 30% a
+// frame toward the bone (0x554FF0), and the camera scrolls up to 1/16 a frame
+// toward points that leave the middle of the screen (0x5E1460) before the
+// screen clamp (0x5436E0) keeps every fighter within 2.5 of the camera. A
+// placement that left the point where the fighter stood before would make the
+// camera scroll after it and drag a fighter placed in the corner off the wall.
+// w 1: the point is live, as the game leaves it after its first frame.
+inline void FollowAt(float* point, const float* bone) {
+    point[0] = bone[0]; point[1] = bone[1]; point[2] = bone[2]; point[3] = 1;
+}
 // Where the stage's walls stop a fighter: the scroll limit (5, at 0xaa720c)
 // plus the screen's half width (2.5, at 0xaa7210), each side of x 0, as
-// clampToStageWalls (0x5436e0) holds them.
+// clampToStageWalls (0x5436e0) holds them. The same on every stage: only
+// 0x5DB2F0 and its initializers write them, from those two constants.
 constexpr float StageWall = 7.5f;
 // A Corner: both fighters at the wall (1 the right, -1 the left), the
 // cornered side with its back to it and the other in front at the gap they
