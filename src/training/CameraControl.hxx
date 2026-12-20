@@ -140,6 +140,9 @@ public:
     // The video editor is open over a replay Ember plays (the panel's editor view, shown): the playback snapshots only then.
     void SetEditing(bool editing) { editing_ = editing; }
     bool Editing() const { return editing_; }
+    // The panel's Replay tab is open over a replay and takes the pad: the replay controls' own pad stands down.
+    void SetPadTaken(bool taken) { padTaken_ = taken; }
+    bool PadTaken() const { return padTaken_; }
     // The frames of the replay's round now playing (0 outside a replay).
     void SetTotal(int frames) { total_ = frames; }
     int Total() const { return total_; }
@@ -165,7 +168,7 @@ private:
         }
         settings_.gliding = false;
     }
-    std::atomic<bool> offered_{false}, inUse_{false}, editing_{false};
+    std::atomic<bool> offered_{false}, inUse_{false}, editing_{false}, padTaken_{false};
     std::atomic<bool> renderAsked_{false}, cancelAsked_{false};
     std::atomic<int> render_{0};
     std::atomic<int> frame_{-1}, total_{0}, seek_{0}, seekFrame_{0}, floor_{0};

@@ -6430,12 +6430,6 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "Inputs"
-
-msgid "replays.controls.meter"
-msgstr "Meter"
-
 msgid "replays.controls.round"
 msgstr "Round {0}"
 
@@ -6480,6 +6474,51 @@ msgstr "Round over"
 
 msgid "replays.controls.unavailable"
 msgstr "Controls work during the fight"
+
+msgid "replays.hint.take"
+msgstr "Take over P1 / P2"
+
+msgid "replays.hint.options"
+msgstr "Replay options"
+
+msgid "replays.options.tab"
+msgstr "Replay"
+
+msgid "replays.options.lanes"
+msgstr "Input lanes"
+
+msgid "replays.options.meter"
+msgstr "Frame meter"
+
+msgid "replays.options.other"
+msgstr "Other fighter during takeover"
+
+msgid "replays.options.follow"
+msgstr "Follow replay"
+
+msgid "replays.options.stand"
+msgstr "Stand"
+
+msgid "replays.options.block"
+msgstr "Block"
+
+msgid "replays.options.low"
+msgstr "Low block"
+
+msgid "replays.options.bar"
+msgstr "Replay bar"
+
+msgid "replays.options.shown"
+msgstr "Shown"
+
+msgid "replays.options.hidden"
+msgstr "Hidden"
+
+msgid "replays.options.keys"
+msgstr "{0} changes, {1} adjusts, {2} closes. The mouse and the arrow keys work too."
+
+msgid "replays.options.takeover"
+msgstr "During a takeover the pad and the keys play your fighter: use the mouse here."
 
 msgid "camera.bar.start"
 msgstr "Go to the start"

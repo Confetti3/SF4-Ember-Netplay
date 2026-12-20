@@ -8,9 +8,9 @@
 #include <string>
 #include <vector>
 
-// The F12 panel's own parts, shared by its two files: CameraPanel.cxx (the side panel and the frame) and
-// CameraTimeline.cxx (the video editor's replay bar, its timeline and the editor's keys). Nothing else
-// includes this.
+// The panel's own parts, shared by its files: CameraPanel.cxx (the side panel and the frame),
+// CameraReplayTab.cxx (the Replay tab) and CameraTimeline.cxx (the video editor's replay bar, its timeline and
+// the editor's keys). Nothing else includes this.
 namespace sf4e { namespace ui { namespace camerapanel {
 namespace camera = sf4e::training::camera;
 // The panel's sizes are design pixels: times the panel's unit they are the screen's (CameraPanel.cxx: FitUnit).
@@ -48,6 +48,12 @@ void RemoveKey(const camera::Settings& s);
 // The key that opens and closes the panel, as the preferences name it (PanelKeyName order); the video
 // editor leaves it to the panel.
 ImGuiKey PanelImGuiKey();
+// The Replay tab's rows: the speed, the input lanes, the frame meter, what the other fighter does in a takeover and
+// the replay bar, each set by the mouse, and with `keys` (the game window has the keyboard) by the pad and the arrow
+// keys: Up and Down choose a row, Left and Right adjust it, A changes it. True when B asks to close the panel.
+bool ReplayTab(const ReplayBar& bar, bool keys);
+// The panel opens on the Replay tab: its first row (the speed) is the pad's.
+void ReplayTabOpened();
 // The timeline shrunk to its first row.
 extern bool barMin;
 

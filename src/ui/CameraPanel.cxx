@@ -34,9 +34,9 @@ float s_opacity = 0.9f;
 float s_reserve = 0;
 // The video editor is open over the replay this frame, shown or hidden by H (camerapanel::EditorHidden).
 bool s_editorOpen = false;
-// The views this frame offers and the one the player is on (PanelViews.hxx). Over a replay the camera is either the
-// video editor (timeline, shot keys, the replay controls inside) or just the camera beside the plain replay controls'
-// strip.
+// The views this frame offers and the one the player is on (PanelViews.hxx). Over a replay the panel is the Replay tab
+// (the replay's options), the camera beside the replay controls' strip, or the video editor (timeline, shot keys, the
+// replay controls inside).
 PanelViews s_offered;
 // The view last chosen is kept apart from the one shown, so a place that
 // offers only the music section (the menus) leaves Training's camera chosen.
@@ -65,7 +65,7 @@ void ShutSettings() {
     if (std::exchange(s_backToShell, false) && s_shell) s_shell->Open("the music settings closed");
 }
 bool Editing() { return s_view == PanelView::Editor; }
-// The one way the view changes: the camera's Video editor and Replay controls buttons.
+// The one way the view changes: the tabs over a replay, the panel's key opening it there, and the strip's hint.
 void Show(PanelView view) { if (Offers(s_offered, view)) s_view = s_chosen = view; }
 }  // namespace
 namespace camerapanel {
@@ -327,11 +327,14 @@ bool TitleRow(const camera::Settings& s, float unit) {
     const float gap = ImGui::GetStyle().ItemSpacing.x, opacity = 84 * unit;
     const char* shrink = s_panelMin ? "+##pmin" : "-##pmin";
     const float shrinkAt = RowEnd() - ButtonWidth(shrink);
-    ImGui::PushStyleColor(ImGuiCol_Text, c.accent); ImGui::TextUnformatted("CAMERA"); ImGui::PopStyleColor();
-    ImGui::SameLine();
-    ImGui::PushStyleColor(ImGuiCol_Text, c.muted);
-    ImGui::TextUnformatted(s.gliding ? "GLIDE" : s.free ? "FREE" : "LIVE");
-    ImGui::PopStyleColor();
+    // The Replay tab is no camera: its row has only the see-through slider and the shrink button.
+    if (s_view != PanelView::Replay) {
+        ImGui::PushStyleColor(ImGuiCol_Text, c.accent); ImGui::TextUnformatted("CAMERA"); ImGui::PopStyleColor();
+        ImGui::SameLine();
+        ImGui::PushStyleColor(ImGuiCol_Text, c.muted);
+        ImGui::TextUnformatted(s.gliding ? "GLIDE" : s.free ? "FREE" : "LIVE");
+        ImGui::PopStyleColor();
+    }
     // See-through: the whole panel and the timeline fade, so the picture shows behind them.
     ImGui::SameLine(shrinkAt - gap - opacity);
     ImGui::SetNextItemWidth(opacity);
@@ -342,17 +345,12 @@ bool TitleRow(const camera::Settings& s, float unit) {
     if (ImGui::SmallButton(shrink)) s_panelMin = !s_panelMin;
     return !s_panelMin;
 }
-// Over a replay: the video editor (timeline, keys, the replay controls inside) or the plain replay controls, the
-// accent on the one this frame began on. Inside the editor, the replay controls: what the strip has, with the same keys.
-void ReplaySection(const ReplayBar& bar) {
-    const bool editor = Editing();
-    DrawFlow({{"Video editor", nullptr, [] { Show(PanelView::Editor); }, editor}, {"Replay controls", nullptr, [] { Show(PanelView::Camera); }, !editor}});
-    if (!Editing() || !Header("Playback", ImGuiTreeNodeFlags_DefaultOpen)) return;
-    static const char* const speeds[] = {"Speed 1x  F3 F4", "Speed 1/2  F3 F4", "Speed 1/4  F3 F4"};
-    Button inputs = Toggle(bar.lanes, "Inputs on  F9", "Inputs off  F9", Send(bar, replaytransport::Command::Inputs));
-    inputs.off = !bar.lanesKnown;
-    DrawFlow({{speeds[bar.divisor == 4 ? 2 : bar.divisor == 2 ? 1 : 0], Widest({speeds[0], speeds[1], speeds[2]}), Send(bar, replaytransport::Command::CycleSpeed)}, inputs,
-        Toggle(bar.meter, "Meter on  F5", "Meter off  F5", Send(bar, replaytransport::Command::Meter))});
+// Over a replay, the tabs: the Replay tab first, then the camera and the video editor (timeline, keys, the replay
+// controls inside), the accent on the one this frame began on.
+void Tabs() {
+    const PanelView at = s_view;
+    DrawFlow({{loc::T("replays.options.tab"), nullptr, [] { Show(PanelView::Replay); }, at == PanelView::Replay},
+        {"Camera##tab", nullptr, [] { Show(PanelView::Camera); }, at == PanelView::Camera}, {"Video editor", nullptr, [] { Show(PanelView::Editor); }, at == PanelView::Editor}});
 }
 // The camera's offsets as sliders (a drag is a hand on the camera), and its switches.
 void CameraSection(const camera::Settings& s) {
@@ -404,9 +402,14 @@ void HelpSection() {
 void DrawWindow(const camera::Settings& s, const ReplayBar& bar, float unit, float timeline, const PanelMusic& music) {
     if (BeginSideWindow("##camerapanel", unit, timeline) && TitleRow(s, unit)) {
         ImGui::Spacing();
+        if (Offers(s_offered, PanelView::Replay)) { Tabs(); ImGui::Separator(); }
+        if (s_view == PanelView::Replay) {
+            if (ReplayTab(bar, s_focused)) s_open = false;
+            EndPanelWindow();
+            return;
+        }
         MusicSection(music);
         ImGui::Separator();
-        if (bar.on) ReplaySection(bar);
         if (Header("Camera", ImGuiTreeNodeFlags_DefaultOpen)) CameraSection(s);
         if (bar.on && Editing() && Header("Shot keys", ImGuiTreeNodeFlags_DefaultOpen)) KeyRows(s);
         if (Header("Saved views  (1-4)###views")) ViewsSection(s, unit);
@@ -418,6 +421,7 @@ void DrawWindow(const camera::Settings& s, const ReplayBar& bar, float unit, flo
 }  // namespace
 
 bool CameraPanelOpen() { return s_open; }
+void OpenReplayOptions() { s_open = true; Show(PanelView::Replay); ReplayTabOpened(); }
 bool CameraEditorShown() { return s_editorOpen; }
 
 void SetPanelKey(int key) { s_panelKey = netplay::ValidPanelKey(key) ? key : netplay::DefaultPanelKey; }
@@ -452,7 +456,13 @@ void ShowMusicSettings(const char* why) {
 void DrawCameraPanel(const PanelFrame& frame, const std::filesystem::path& views, const ReplayBar& replay, const PanelMusic& music) {
     if (!s_fileSet) { camera::Phone().SetFile(views); s_fileSet = true; }
     s_reserve = 0;
-    if (s_focused && !ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(PanelImGuiKey(), false) && !frame.offered.empty()) s_open = !s_open;
+    // Over a replay the key opens the panel on its Replay tab.
+    if (s_focused && !ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(PanelImGuiKey(), false) && !frame.offered.empty()) {
+        s_open = !s_open;
+        if (s_open) { Show(PanelView::Replay); ReplayTabOpened(); }
+    }
+    // The Replay tab takes the pad (the replay controls' own pad stands down), but not from a takeover's fighter.
+    camera::Phone().SetPadTaken(!frame.settings && frame.shown == PanelView::Replay && replay.takeover == takeover::Phase::Off);
     // The video editor is drawn: the one fact the playback and this panel both read (Music settings takes the frame from it).
     const bool editor = replay.on && !frame.settings && frame.shown == PanelView::Editor;
     camera::Phone().SetEditing(editor);
@@ -464,7 +474,8 @@ void DrawCameraPanel(const PanelFrame& frame, const std::filesystem::path& views
     const float side = (PanelWidth + 2 * PanelMargin) * Scale();
     if (*frame.shown == PanelView::Music) { DrawMusicWindow(music, FitUnit(side)); return; }
     const auto settings = camera::Phone().Get();
-    Keys(settings);
+    // The camera's keys with the camera's tabs: the Replay tab is a list of its own.
+    if (*frame.shown != PanelView::Replay) Keys(settings);
     if (!editor) { DrawWindow(settings, replay, FitUnit(side), 0, music); return; }
     // The editor's keys first: the replay bar acts.
     EditorInput(settings, replay, s_focused);
@@ -483,6 +494,7 @@ void DrawCameraPanel(const PanelFrame& frame, const std::filesystem::path& direc
     bar.on = replayOn && replays.playback.armed;
     bar.paused = replays.playback.paused; bar.divisor = replays.playback.divisor; bar.lanes = replays.playback.lanes;
     bar.meter = replays.meterShown; bar.lanesKnown = replays.lanes != nullptr; bar.send = std::move(send);
+    bar.barHidden = replays.playback.barHidden; bar.takeover = replays.playback.takeover; bar.other = replays.playback.plan.other;
     bar.round = replays.playback.round;
     for (int round = 0; round < replaytransport::kRounds; ++round) bar.roundFrames[round] = static_cast<int>(replays.playback.roundFrames[round]);
     DrawCameraPanel(frame, directory / "camera-views.json", bar, music);

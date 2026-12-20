@@ -8,6 +8,7 @@
 #include <cstring>
 #include <initializer_list>
 #include <utility>
+#include <vector>
 
 #include "test_support.hxx"
 
@@ -374,8 +375,8 @@ void TestSessionQueue() {
 }
 
 // The bar as SF6 lays out its replay controls: A pause or play, Left and Right a frame back or on (held, again at
-// the menus' pace), LT the start, LB the previous round, RB the next, RT the end, RS hides the bar; Y the speed, B
-// the input lanes, Up what the other fighter does. Back (the game's Select), Start and A ask for nothing.
+// the menus' pace), LT the start, LB the previous round, RB the next, RT the end, RS hides the bar; Y the speed.
+// Back (the game's Select), Start, X, B and Up ask for nothing: the lanes and the other fighter are the Replay tab's.
 void TestPad() {
 	using sf4e::input::PhysicalLeft; using sf4e::input::PhysicalRight; using sf4e::input::PhysicalUp; using sf4e::input::PhysicalDown;
 	ReplayPad pad;
@@ -384,11 +385,12 @@ void TestPad() {
 	const auto sample = [&](std::uint32_t physical) { now += 1.0 / 60; return pad.Sample(physical, now, PadMode::Transport, out); };
 	CHECK(sample(xinput::Start | xinput::View | xinput::X | PhysicalDown) == 0);
 	CHECK(sample(0) == 0);
+	CHECK(sample(xinput::B) == 0 && sample(0) == 0 && sample(PhysicalUp) == 0 && sample(0) == 0);
 	// Presses, not holds.
 	CHECK(sample(xinput::A) == 1 && out[0] == Command::TogglePause);
 	CHECK(sample(xinput::A) == 0 && sample(0) == 0);
 	const std::pair<std::uint32_t, Command> buttons[] = {{xinput::LT, Command::ToStart}, {xinput::LB, Command::PreviousRound}, {xinput::RB, Command::NextRound},
-		{xinput::RT, Command::ToEnd}, {xinput::RS, Command::HideBar}, {xinput::Y, Command::CycleSpeed}, {xinput::B, Command::Inputs}, {PhysicalUp, Command::TakeoverOther}};
+		{xinput::RT, Command::ToEnd}, {xinput::RS, Command::HideBar}, {xinput::Y, Command::CycleSpeed}};
 	for (const auto& [button, command] : buttons) {
 		CHECK(sample(button) == 1 && out[0] == command);
 		for (int i = 0; i < 60; i++) CHECK(sample(button) == 0);
@@ -508,7 +510,8 @@ void TestTakeoverPad() {
 }
 
 // The pad's mode: the pause menu blocks it, then a takeover in any phase owns
-// it, then the video editor blocks it (its replay bar reads the pad).
+// it, then Ember's panel blocks it: the video editor (mouse and keys only) or the Replay tab, which reads the pad itself.
+// A takeover's fighter keeps the pad over either.
 void TestPadMode() {
 	using sf4e::takeover::Phase;
 	CHECK(PadModeOf(false, Phase::Off, false) == PadMode::Transport);
@@ -632,7 +635,7 @@ void TestPickerCommands() {
 }
 
 // The pad while the picker is open: Left and Right choose, A takes, B shuts,
-// L3 and R3 take at once, Up changes the other fighter; Back is the game's.
+// L3 and R3 take at once; Back is the game's, and Up asks for nothing.
 void TestPickerPad() {
 	ReplayPad pad;
 	Command out[kMostPadCommands];
@@ -645,12 +648,12 @@ void TestPickerPad() {
 	CHECK(sample(xinput::B) == 1 && out[0] == Command::PickerClose);
 	CHECK(sample(xinput::LS) == 1 && out[0] == Command::TakeoverPrimary);
 	CHECK(sample(xinput::RS) == 1 && out[0] == Command::TakeoverSecondary);
-	CHECK(sample(sf4e::input::PhysicalUp) == 1 && out[0] == Command::TakeoverOther);
+	CHECK(sample(sf4e::input::PhysicalUp) == 0);
 	// The bar's buttons, Back and Start ask for nothing here.
 	CHECK(sample(0) == 0 && sample(xinput::RB | xinput::RT | xinput::LB | xinput::LT | xinput::X | xinput::Y | xinput::View | xinput::Start) == 0);
 	// Every control at once fits.
 	CHECK(sample(0) == 0);
-	CHECK(sample(sf4e::input::PhysicalLeft | sf4e::input::PhysicalRight | sf4e::input::PhysicalUp | xinput::A | xinput::B | xinput::LS | xinput::RS) == 7);
+	CHECK(sample(sf4e::input::PhysicalLeft | sf4e::input::PhysicalRight | sf4e::input::PhysicalUp | xinput::A | xinput::B | xinput::LS | xinput::RS) == 6);
 	// A press held as the picker opens is no press in it: A held from the replay, where it paused, does not take a side.
 	pad.Reset();
 	CHECK(pad.Sample(xinput::A, 0, PadMode::Transport, out) == 1 && sample(xinput::A) == 0);
@@ -658,16 +661,39 @@ void TestPickerPad() {
 }
 
 void TestKeys() {
-	for (unsigned key : {kKeyF1, kKeyF2, kKeyF3, kKeyF4, kKeyF5, kKeyF6, kKeyF7, kKeyF8, kKeyF9}) {
+	for (unsigned key : {kKeyF1, kKeyF2, kKeyF6, kKeyF7}) {
 		CHECK(KeepsKey(true, kKeyDown, key) && KeepsKey(true, kKeyUp, key));
 		// Only while a replay plays.
 		CHECK(!KeepsKey(false, kKeyDown, key));
 		// With Alt they are system keys and reach the game: Alt+F4 closes it.
 		CHECK(!KeepsKey(true, 0x104, key) && !KeepsKey(true, 0x105, key));
 	}
-	// F6 to F8 are takeover's here (Training's are off in a replay), F10 the
-	// shell's, F11 and F12 nobody's.
-	for (unsigned key : {0x79u, 0x7Au, 0x7Bu, 0x41u, 0x0Du}) CHECK(!KeepsKey(true, kKeyDown, key));
+	// F6 and F7 are takeover's here (Training's are off in a replay), F10 the
+	// shell's; F3 to F5, F8, F9, F11 and F12 are nobody's (the speed, the meter,
+	// the lanes and the other fighter are the Replay tab's).
+	for (unsigned key : {0x72u, 0x73u, 0x74u, 0x77u, 0x78u, 0x79u, 0x7Au, 0x7Bu, 0x41u, 0x0Du}) CHECK(!KeepsKey(true, kKeyDown, key));
+}
+
+// The Replay tab's rows ask for the commands the strip and the keys did: the speed slower to the left, faster to the
+// right and round on A; the other fighter through its four, back to the left (three on); the rest switch whatever
+// the step.
+void TestReplayOptions() {
+	using V = std::vector<Command>;
+	CHECK(OptionCommands(ReplayOption::Speed, -1) == V{Command::Slower} && OptionCommands(ReplayOption::Speed, 1) == V{Command::Faster} &&
+		OptionCommands(ReplayOption::Speed, 0) == V{Command::CycleSpeed});
+	for (int step : {-1, 0, 1}) {
+		CHECK(OptionCommands(ReplayOption::Lanes, step) == V{Command::Inputs});
+		CHECK(OptionCommands(ReplayOption::Meter, step) == V{Command::Meter});
+		CHECK(OptionCommands(ReplayOption::Bar, step) == V{Command::HideBar});
+	}
+	CHECK(OptionCommands(ReplayOption::Other, 1) == V{Command::TakeoverOther} && OptionCommands(ReplayOption::Other, 0) == V{Command::TakeoverOther});
+	const V back = OptionCommands(ReplayOption::Other, -1);
+	sf4e::takeover::Other other = sf4e::takeover::Other::Stand;
+	for (Command command : back) { CHECK(command == Command::TakeoverOther); other = sf4e::takeover::NextOther(other); }
+	CHECK(other == sf4e::takeover::Other::FollowReplay);
+	// Every row asks for something, and the layers' are taken at any point of the playback.
+	for (int row = 0; row < kReplayOptions; ++row) CHECK(!OptionCommands(static_cast<ReplayOption>(row), 1).empty());
+	CHECK(KindOf(Command::HideBar) == Kind::Layer && KindOf(Command::Inputs) == Kind::Layer && KindOf(Command::Meter) == Kind::Layer);
 }
 
 void TestStrip() {
@@ -711,6 +737,7 @@ int main() {
 	TestPickerCommands();
 	TestPickerPad();
 	TestKeys();
+	TestReplayOptions();
 	TestStrip();
 	return 0;
 }

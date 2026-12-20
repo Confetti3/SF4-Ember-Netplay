@@ -1,11 +1,13 @@
 #pragma once
 #include <cstdint>
+#include <initializer_list>
 #include <optional>
 #include <string>
 #include <vector>
 #include "../common/ReplayInputLane.hxx"
 #include "../common/ReplayTakeover.hxx"
 #include "../common/ReplayTransport.hxx"
+#include "../netplay/PanelKeyPreference.hxx"
 #include "ReplayBarDraw.hxx"
 
 namespace sf4e { namespace ui {
@@ -27,8 +29,10 @@ struct ReplayHudView {
     int roundFrames[replaytransport::kRounds] = {};
     // The legend's glyphs: the pad's when its last control came from one.
     bool pad = false;
-    // The replay's inputs are known, so the legend offers the lanes.
+    // The replay's inputs are known (the lanes can show).
     bool inputsKnown = false;
+    // The key that opens the panel (PanelKeyPreference.hxx), which the hint line names for the Replay options.
+    int panelKey = netplay::DefaultPanelKey;
     // The strip's opacity (ReplayTransport.hxx: StripAlpha); 0 hides it, as RS does while the replay plays.
     float stripAlpha = 0;
     // A control was pressed outside the fight: "Controls work during the fight".
@@ -68,18 +72,27 @@ struct BarControl {
     replaytransport::Command command;
 };
 // One of the strip's other buttons: its pad and keyboard keys, what it does, whether
-// that is on (lit), whether its words are dimmed (Speed and Take outside the
-// fight), and the command a click on it sends, as its keys do.
+// that is on (lit), whether its words are dimmed (outside the fight), and the
+// command a click on it sends, as its keys do.
 struct StripControl {
     std::string keys, label;
     bool lit = false, dimmed = false;
     replaytransport::Command command = replaytransport::Command::TogglePause;
 };
+// One item of the hint line under the bar while the replay plays: its key, what it does, and what a click does: the
+// command it sends, or with none it opens the panel's Replay tab.
+struct StripHint {
+    std::string keys, label;
+    bool lit = false, dimmed = false;
+    std::optional<replaytransport::Command> command;
+};
 // What the mouse did on the replay's controls this frame: the command of the
-// strip button or picker side clicked, and whether the pointer is over one, so
-// the overlay keeps the click from the game.
+// strip button or picker side clicked, whether the hint for the Replay options
+// was clicked, and whether the pointer is over one, so the overlay keeps the
+// click from the game.
 struct ReplayHudInput {
     std::optional<replaytransport::Command> clicked;
+    bool options = false;
     bool pointer = false;
 };
 // The unit the replay's controls are sized in, the strip and the panel alike: the game's picture's (its
@@ -90,15 +103,19 @@ float ReplayHudScale();
 // controls: the start (LT), the previous round (LB), a frame back (Left),
 // play or pause (X), a frame on (Right), the next round (RB), the end (RT).
 std::vector<BarControl> BarControls(const ReplayHudView& view);
-// The strip's other buttons: while the replay plays Speed (Y), Inputs (B)
-// when they are known, Meter, Take (Back) and Other (Up), and Hide (RS) after a
-// pad press; while the player has a fighter the takeover's Retry, lit once the
+// The strip's other buttons: while the replay plays Hide (RS) after a pad
+// press; while the player has a fighter the takeover's Retry, lit once the
 // round is over, Back and Other.
 std::vector<StripControl> StripControls(const ReplayHudView& view);
+// The hint line under the bar while the replay plays (none in a takeover): Take over (Select, or F6 F7), the Replay
+// options (the panel's key, so the player learns it) and the speed (Y on the pad), lit when slower.
+std::vector<StripHint> StripHints(const ReplayHudView& view);
+// Pad buttons by their glyph ids, named as the player's pad names them (MenuGlyphs.hxx: BrandGlyph), one space apart.
+std::string PadButtonNames(std::initializer_list<const char*> ids);
 // The strip at the bottom centre. While the replay plays: the rounds with the
-// playhead over a row of the bar's seven, the other buttons and the place in
-// the round. While the player has a fighter: the takeover's buttons and the
-// place.
+// playhead over a row of the bar's seven, Hide and the place in the round,
+// and the hint line under them. While the player has a fighter: the
+// takeover's buttons and the place.
 // Over it, while it is open, the side picker: Player 1 and Player 2, the
 // chosen one lit, each with its keys, and the picker's own keys below. A
 // click on a strip button or a side sends its command.

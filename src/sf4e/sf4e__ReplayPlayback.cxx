@@ -489,8 +489,10 @@ void sf4e::replayplayback::Tick(int deviceType, int deviceIndex, bool connected)
 		// Under the game's pause menu the pad asks for nothing, so no press
 		// made there waits to act once the menu closes. While the player has a
 		// fighter its buttons are the fighter's, all but Back; the side picker has its own (ReplayPad).
-		// With the video editor open the pad asks for nothing: the editor takes the mouse and the keyboard.
-		const transport::PadMode mode = transport::PadModeOf(battlePause.Paused(), sf4e::replaytakeover::GetPhase(), s_view.picker, camera::Phone().Editing());
+		// With the video editor open the pad asks for nothing (the editor takes the mouse and the keyboard), nor with the
+		// panel's Replay tab open, which takes the pad itself.
+		const transport::PadMode mode = transport::PadModeOf(battlePause.Paused(), sf4e::replaytakeover::GetPhase(), s_view.picker,
+			camera::Phone().Editing() || camera::Phone().PadTaken());
 		const int count = s_pad.Sample(physical, Now(), mode, commands);
 		for (int i = 0; i < count; i++) Submit(commands[i], Device::Pad, s_view.session);
 	}

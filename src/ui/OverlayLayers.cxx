@@ -43,7 +43,7 @@ OverlayLayersInput DrawOverlayLayers(const OverlayLayersView& view, const traini
     if (!view.matchActive && (passive || view.exporting) && view.replay.meter && training.watching) DrawMatchMeter(training);
     if (passive && view.replay.shown) {
         const ReplayHudInput clicked = DrawReplayStrip(view.replay);
-        hud.replay = clicked.clicked; hud.pointer = hud.pointer || clicked.pointer;
+        hud.replay = clicked.clicked; hud.replayOptions = clicked.options; hud.pointer = hud.pointer || clicked.pointer;
         if (view.replay.lanes) DrawReplayLanes(view.replay);
     }
     if (view.matchActive) {

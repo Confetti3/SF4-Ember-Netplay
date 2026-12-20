@@ -334,33 +334,33 @@ inline float StripAlpha(bool paused, int divisor, double since) {
 //     A pause or play; Left and Right (the D-pad or the left stick) a frame
 //     back or on, held again at the menus' pace (DirectionRepeat); LT the
 //     replay's start, LB the previous round, RB the next round, RT the end;
-//     RS hides the bar or shows it again. Y the next speed, B the input lanes,
-//     Up changes what the other fighter would do. Start and Back stay the
-//     game's: Back is its Select, which opens the side picker
-//     (Transport::SelectPressed).
+//     RS hides the bar or shows it again, Y the next speed. Start and Back stay
+//     the game's: Back is its Select, which opens the side picker
+//     (Transport::SelectPressed). The rest (the input lanes, the meter, what
+//     the other fighter does) is the panel's Replay tab (ReplayOption).
 //   Picker: the side picker is open. Left and Right choose a side, A takes
-//     it, B shuts the picker; L3 and R3 take a side at once and Up changes
-//     what the other fighter does. Back is still the game's Select, which
-//     shuts it.
+//     it, B shuts the picker; L3 and R3 take a side at once. Back is still the
+//     game's Select, which shuts it.
 //   Takeover: the player has a fighter, whose buttons they all are but Back:
 //     a tap retries and a hold goes back to the replay, timed as Training's
 //     Back resets and saves (TrainingPadGesture).
 //   Blocked: the game's pause menu is open, whose input the buttons are, or
-//     the video editor is (ui/CameraPanel.hxx), which takes the mouse and the
-//     keyboard only; the pad asks for nothing.
+//     Ember's panel is (ui/CameraPanel.hxx): the video editor, which takes the
+//     mouse and the keyboard only, or the Replay tab, which takes the pad
+//     itself; the pad asks for nothing.
 // A change of mode starts the pad over: what is held then counts as already
 // pressed, so neither a press made in one mode nor a held direction or Back
 // acts in the next; each needs a fresh press.
 // The most commands one sample asks for: every Transport or Picker control at
 // once. Takeover asks for one at most.
-constexpr int kMostPadCommands = 11;
+constexpr int kMostPadCommands = 9;
 enum class PadMode : std::uint8_t { Blocked, Transport, Takeover, Picker };
 // The mode the pad is in: the pause menu blocks it, then a takeover owns it,
-// then the video editor (`editor`) blocks it, then the side picker while it is open.
-inline PadMode PadModeOf(bool pauseMenu, takeover::Phase phase, bool picker, bool editor = false) {
+// then Ember's panel (`panel`: the video editor or the Replay tab) blocks it, then the side picker while it is open.
+inline PadMode PadModeOf(bool pauseMenu, takeover::Phase phase, bool picker, bool panel = false) {
 	if (pauseMenu) return PadMode::Blocked;
 	if (phase != takeover::Phase::Off) return PadMode::Takeover;
-	if (editor) return PadMode::Blocked;
+	if (panel) return PadMode::Blocked;
 	return picker ? PadMode::Picker : PadMode::Transport;
 }
 // One of the bar's buttons on the pad and what it asks for, in the order the bar
@@ -370,8 +370,7 @@ constexpr PadBinding kBarButtons[] = {{input::xinput::LT, Command::ToStart, "LT"
 	{input::PhysicalLeft, Command::StepBack, "left"}, {input::xinput::A, Command::TogglePause, "A"}, {input::PhysicalRight, Command::Step, "right"},
 	{input::xinput::RB, Command::NextRound, "RB"}, {input::xinput::RT, Command::ToEnd, "RT"}};
 // The rest of the Transport mode's buttons.
-constexpr PadBinding kOtherButtons[] = {{input::xinput::RS, Command::HideBar, "RS"}, {input::xinput::Y, Command::CycleSpeed, "Y"},
-	{input::xinput::B, Command::Inputs, "B"}, {input::PhysicalUp, Command::TakeoverOther, "up"}};
+constexpr PadBinding kOtherButtons[] = {{input::xinput::RS, Command::HideBar, "RS"}, {input::xinput::Y, Command::CycleSpeed, "Y"}};
 class ReplayPad {
 public:
 	// Writes what this sample asks for to `out` (room for kMostPadCommands); the
@@ -396,7 +395,7 @@ private:
 	static constexpr std::uint32_t kSteps = input::PhysicalLeft | input::PhysicalRight;
 	int Controls(std::uint32_t physical, std::uint32_t down, double now, Command* out) {
 		int count = 0;
-		// Only Left and Right step: Up is a press of its own, and a diagonal still steps.
+		// Only Left and Right step, a diagonal too.
 		const std::uint32_t step = repeat_.Step(physical & kSteps, now);
 		for (const PadBinding& b : kBarButtons) if (((b.button & kSteps) ? step : down) & b.button) out[count++] = b.command;
 		for (const PadBinding& b : kOtherButtons) if (down & b.button) out[count++] = b.command;
@@ -407,7 +406,6 @@ private:
 		int count = 0;
 		if (down & input::PhysicalLeft) out[count++] = Command::PickerLeft;
 		if (down & input::PhysicalRight) out[count++] = Command::PickerRight;
-		if (down & input::PhysicalUp) out[count++] = Command::TakeoverOther;
 		if (down & xinput::A) out[count++] = Command::PickerConfirm;
 		if (down & xinput::B) out[count++] = Command::PickerClose;
 		if (down & xinput::LS) out[count++] = Command::TakeoverPrimary;
@@ -426,6 +424,25 @@ private:
 	input::DirectionRepeat repeat_;
 	input::TrainingPadGesture gesture_;
 };
+
+// The panel's Replay tab (ui/CameraPanel.hxx): its rows, top to bottom, and the
+// commands a change asks for, the same the strip's and the keys' were. `step`
+// is -1 (Left), 1 (Right) or 0 (A or a click on the value): the speed goes
+// slower to the left, faster to the right and round on A; the other fighter
+// goes through its four (Follow replay, Stand, Block, Low block), back to the
+// left; the rest switch on or off whatever the step.
+enum class ReplayOption : std::uint8_t { Speed, Lanes, Meter, Other, Bar };
+constexpr int kReplayOptions = 5;
+inline std::vector<Command> OptionCommands(ReplayOption option, int step) {
+	switch (option) {
+	case ReplayOption::Speed: return {step < 0 ? Command::Slower : step > 0 ? Command::Faster : Command::CycleSpeed};
+	case ReplayOption::Lanes: return {Command::Inputs};
+	case ReplayOption::Meter: return {Command::Meter};
+	case ReplayOption::Other: return std::vector<Command>(step < 0 ? takeover::OtherCount - 1 : 1, Command::TakeoverOther);
+	case ReplayOption::Bar: return {Command::HideBar};
+	}
+	return {};
+}
 
 // Where a jump along the replay goes (Jump): a round's frame, as the battle
 // counts it (its frames simulated), and whether the replay plays on there or
@@ -495,11 +512,11 @@ inline bool SnapshotWanted(bool editing, bool roundHasNone, bool paused, int div
 }
 
 // The keyboard's controls during playback: F1 pause or play, F2 a frame on
-// and Shift+F2 a frame back, F3 slower, F4 faster, F5 the frame meter, F9 the
-// input lanes; the bar's other buttons take a click. Virtual key codes.
-constexpr unsigned kKeyF1 = 0x70, kKeyF2 = 0x71, kKeyF3 = 0x72, kKeyF4 = 0x73, kKeyF5 = 0x74, kKeyF6 = 0x75, kKeyF7 = 0x76, kKeyF8 = 0x77, kKeyF9 = 0x78;
-// F1 to F5 and F9 the transport's, F6 to F8 takeover's.
-inline bool PlaybackKey(unsigned key) { return (key >= kKeyF1 && key <= kKeyF8) || key == kKeyF9; }
+// and Shift+F2 a frame back, F6 and F7 take Player 1 or Player 2 (a
+// takeover's Retry and Back); the bar's other buttons take a click, and the
+// rest is the panel's Replay tab. Virtual key codes.
+constexpr unsigned kKeyF1 = 0x70, kKeyF2 = 0x71, kKeyF6 = 0x75, kKeyF7 = 0x76;
+inline bool PlaybackKey(unsigned key) { return key == kKeyF1 || key == kKeyF2 || key == kKeyF6 || key == kKeyF7; }
 // Whether the window procedure keeps a key message from the game: the
 // playback keys as plain key presses and releases while a replay plays.
 // With Alt they are system keys and reach the game, so Alt+F4 still closes it.
@@ -525,8 +542,8 @@ struct View {
 	int round = 0;
 	std::uint32_t cursor = 0;
 	std::uint32_t roundFrames[kRounds] = {};
-	bool meter = false;      // the frame meter is shown (the request, or F5)
-	bool lanes = false;      // the input lanes are asked for (F9, LT)
+	bool meter = false;      // the frame meter is shown (the request, or the Replay tab)
+	bool lanes = false;      // the input lanes are asked for (the Replay tab)
 	Device device = Device::Keyboard;  // where the last command came from
 	// RS (or a click) hid the controls' bar; the strip stays hidden until it is shown again.
 	bool barHidden = false;

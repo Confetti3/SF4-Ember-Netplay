@@ -10,7 +10,7 @@ While the game's Battle Log plays a replay, the player can take one fighter and 
 | Choose a side in the picker / take it | (click a side) | Left, Right / A |
 | Shut the picker | the game's Select | B, or Back |
 | Take Player 1 / Player 2 | F6 / F7 (in the picker or not) | L3 / R3 (in the picker; RS hides the replay bar outside it) |
-| What the other fighter does (replay, stands, blocks, blocks low) | F8 | Up |
+| What the other fighter does (replay, stands, blocks, blocks low) | the panel's Replay tab (panel key), or a click on the strip's Other while taking over | the Replay tab (Up, Down, Left, Right, A) outside a takeover |
 | Retry (taking over) | F6 | Back, tapped |
 | Back to the replay (taking over) | F7 | Back, held half a second |
 
@@ -47,7 +47,7 @@ The commands are the replay controls' own (`replaytransport::Command`). The keys
 ## Files
 
 - `common/ReplayTakeover.hxx`: the model. It covers phases, plans, steps, `Recording` and `OtherWord`.
-- `common/ReplayTransport.hxx`: the commands and their kinds, `StepOf`, `Meaning` (Select in a takeover is Retry), the `Takeover` route, `FateOf`, `Transport::SelectPressed`, the side `Picker`, `ReplayPad` and its `PadMode`, and the F6 to F8 keys.
+- `common/ReplayTransport.hxx`: the commands and their kinds, `StepOf`, `Meaning` (Select in a takeover is Retry), the `Takeover` route, `FateOf`, `Transport::SelectPressed`, the side `Picker`, `ReplayPad` and its `PadMode`, and the F6 and F7 keys.
 - `common/ReplayInputs.hxx`: `ReadStream` and `PadWord`, the record format both ways.
 - `sf4e/sf4e__ReplayTakeover.cxx`: the save, the recorder, the round's end and the words the battle reads.
 - `sf4e/sf4e__Pad.cxx`: `ReadButtons` reads each side's first override (GGPO playback, then Training's, then the takeover's), else its native pad.
@@ -66,5 +66,5 @@ Tests: `ReplayTakeoverTest`, `ReplayTransportTest`, and the in-game `-Test takeo
 
 ## Open points
 
-- The replay's pad controls read XInput pads only (`replayplayback::Tick`), so a DirectInput pad takes over by keyboard. The physical bits themselves (`PadKind.hxx`: `PhysicalUp`, `PhysicalBack`) are the same on both.
+- The replay's pad controls read XInput pads only (`replayplayback::Tick`), so a DirectInput pad takes over by keyboard. The physical bits themselves (`PadKind.hxx`: `PhysicalBack`) are the same on both.
 - Dummy recording slots (the Training dummy's saved recordings) are not offered yet. They need Training's recording banks moved out of `TrainingRuntime.cxx`.
