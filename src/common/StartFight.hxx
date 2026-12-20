@@ -37,9 +37,14 @@ struct StartFightSides { bool clear[2] = {false, false}; int pauseSide = -1; };
 // The chord pauses only where the gate gives the game Start this update (its
 // menu-table 0x1000, not withheld: behind another window and under Ember's
 // menu every button is), and not in offline Training, where that chord is
-// Training's.
-inline StartFightSides StartFightPlan(const bool (&fights)[2], const bool (&assigned)[2], const bool (&chords)[2], const PadGate& gate, MenuContext context, bool drives) {
+// Training's. trainingHold: the side whose pad holds Start to the game's pause
+// in Training (TrainingPadEvents::startHold, -1 for none), true for the one
+// update it fires in: the press the gesture kept from the game reaches that
+// side as one rising Start, unless the gate blocks every button. It is the
+// pad's own, so it needs no drives.
+inline StartFightSides StartFightPlan(const bool (&fights)[2], const bool (&assigned)[2], const bool (&chords)[2], const PadGate& gate, MenuContext context, bool drives, int trainingHold = -1) {
     StartFightSides sides;
+    if (context == MenuContext::OfflineTraining && (trainingHold == 0 || trainingHold == 1) && !gate.blocked) sides.pauseSide = trainingHold;
     if (!drives) return sides;
     const bool anyClears = (assigned[0] && fights[0]) || (assigned[1] && fights[1]);
     const bool given = (gate.withheld & NativePause) == 0 && context != MenuContext::OfflineTraining;
