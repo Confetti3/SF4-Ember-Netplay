@@ -5,6 +5,7 @@
 #include "MenuPresentation.hxx"
 #include "MenuProbes.hxx"
 #include "Theme.hxx"
+#include "V2.hxx"
 #include "../common/Localization.hxx"
 #include <imgui.h>
 #include <algorithm>
@@ -18,24 +19,10 @@
 // every measure here is in design units of a 1280 x 800 screen, times u.
 namespace sf4e { namespace ui { namespace training_look {
 namespace {
-// The colours the mockups name beside the theme's: the value colour of a
-// changed or focused value, a greyed row's, the scroll bar's track and the
-// small captions'.
-constexpr ImU32 ValueColor = IM_COL32(255, 177, 92, 255), DimColor = IM_COL32(110, 101, 91, 255);
-constexpr ImU32 TrackColor = IM_COL32(58, 51, 44, 255), CaptionColor = IM_COL32(138, 128, 116, 255);
-constexpr ImU32 PanelColor = IM_COL32(33, 30, 27, 230);
-// `a` over `b` by `t` (0 to 1), opaque.
-ImU32 Mix(ImU32 a, ImU32 b, float t) {
-    const auto channel = [&](int shift) {
-        const float x = static_cast<float>((a >> shift) & 0xFF), y = static_cast<float>((b >> shift) & 0xFF);
-        return static_cast<ImU32>(x * t + y * (1 - t) + .5f) << shift;
-    };
-    return channel(IM_COL32_R_SHIFT) | channel(IM_COL32_G_SHIFT) | channel(IM_COL32_B_SHIFT) | IM_COL32_A_MASK;
-}
-ImU32 Fade(ImU32 color, float alpha) {
-    const float a = static_cast<float>((color >> IM_COL32_A_SHIFT) & 0xFF) * alpha;
-    return (color & ~IM_COL32_A_MASK) | (static_cast<ImU32>(a + .5f) << IM_COL32_A_SHIFT);
-}
+// The colours the mockups name beside the theme's (palette::look).
+namespace look = palette::look;
+using v2::color::Fade;
+using v2::color::Mix;
 bool Inside(const v2::Box& b, ImVec2 p) { return b.W() > 0 && p.x >= b.min.x && p.x <= b.max.x && p.y >= b.min.y && p.y <= b.max.y; }
 bool PointerMoved() { const auto mouse = ImGui::GetIO().MouseDelta; return mouse.x != 0 || mouse.y != 0; }
 bool StartsWith(const std::string& text, const char* start) { return text.compare(0, std::strlen(start), start) == 0; }
@@ -76,13 +63,13 @@ void DoubleChevron(ImDrawList* d, ImVec2 c, float size, bool left, ImU32 color) 
 }
 // A greyed row's sign: a circle with a slash, 20 design units.
 void NoEntry(ImDrawList* d, ImVec2 c, float u) {
-    d->AddCircle(c, 7.5f * u, DimColor, 0, 2 * u);
-    d->AddLine(ImVec2(c.x - 5.2f * u, c.y - 5.2f * u), ImVec2(c.x + 5.2f * u, c.y + 5.2f * u), DimColor, 2 * u);
+    d->AddCircle(c, 7.5f * u, look::Dim, 0, 2 * u);
+    d->AddLine(ImVec2(c.x - 5.2f * u, c.y - 5.2f * u), ImVec2(c.x + 5.2f * u, c.y + 5.2f * u), look::Dim, 2 * u);
 }
 // The pointer under the current tab or a page's title.
 void Pointer(ImDrawList* d, ImVec2 tip, float u) {
     const ImVec2 left(tip.x - 14 * u, tip.y - 13 * u), right(tip.x + 14 * u, tip.y - 13 * u);
-    d->AddTriangleFilled(left, tip, right, PanelColor);
+    d->AddTriangleFilled(left, tip, right, look::Panel);
     const std::array<ImVec2, 3> edge{left, tip, right};
     d->AddPolyline(edge.data(), 3, v2::Colors().accent, 0, 2.2f * u);
 }
@@ -97,7 +84,7 @@ void Rule(ImDrawList* d, ImVec2 from, float width, float u, ImU32 color) {
 // The focused row: a bar of the accent bright at its ends, its border and a glow.
 void FocusBar(ImDrawList* d, v2::Box b, float u) {
     const ImU32 accent = v2::Colors().accent;
-    const ImU32 edge = Mix(accent, IM_COL32(20, 8, 4, 255), .78f), middle = Mix(accent, IM_COL32(28, 12, 5, 255), .26f), end = Mix(accent, IM_COL32(20, 8, 4, 255), .68f);
+    const ImU32 edge = Mix(look::FocusEdge, accent, .78f), middle = Mix(look::FocusMiddle, accent, .26f), end = Mix(look::FocusEdge, accent, .68f);
     const float a = b.min.x + b.W() * .2f, c = b.min.x + b.W() * .7f;
     v2::Glow(d, b.min, b.max, accent, .3f, 14 * u);
     d->AddRectFilledMultiColor(b.min, ImVec2(a, b.max.y), edge, middle, middle, edge);
@@ -116,7 +103,7 @@ float ChipWidth(const std::string& name, float u) { return (std::max)(26 * u, Wi
 // A key chip: its name in a thin rounded frame (or on FUNC's own ground).
 float KeyChip(ImDrawList* d, ImVec2 at, float h, const std::string& name, float u, bool func = false) {
     const float w = func ? Width(ImGui::GetFont(), 11 * u, name) + 12 * u : ChipWidth(name, u);
-    if (func) d->AddRectFilled(at, ImVec2(at.x + w, at.y + h), IM_COL32(58, 51, 44, 255), 3 * u);
+    if (func) d->AddRectFilled(at, ImVec2(at.x + w, at.y + h), look::Track, 3 * u);
     d->AddRect(at, ImVec2(at.x + w, at.y + h), func ? palette::Ivory : palette::Muted, func ? 3 * u : 4 * u, 0, 1.5f * u);
     Words(d, ImVec2(at.x, at.y + (h - 12 * u) * .5f), w, name, (func ? 11 : 12) * u, func ? palette::Ivory : palette::Muted, nullptr, .5f);
     return w;
@@ -230,15 +217,15 @@ float DrawKeys(ImDrawList* d, const std::string& keys, float right, float mid, f
 void DrawValue(ImDrawList* d, const MenuEntry& e, const Columns& c, v2::Box row, float u, bool focused) {
     const float mid = (row.min.y + row.max.y) * .5f, size = 19 * u;
     const bool on = e.enabled;
-    const ImU32 color = !on ? DimColor : focused || e.valueHighlighted ? ValueColor : palette::Ivory;
+    const ImU32 color = !on ? look::Dim : focused || e.valueHighlighted ? look::Value : palette::Ivory;
     const v2::Box value{ImVec2(c.valueX, row.min.y), ImVec2(c.valueX + c.valueW, row.max.y)};
     if (!e.segments.empty()) { DrawMenuValue(d, e, value, on, color); return; }
     const bool arrows = MenuSteps(e);
     if (arrows) {
-        const ImU32 arrow = !on ? DimColor : focused ? palette::Ivory : palette::Muted;
+        const ImU32 arrow = !on ? look::Dim : focused ? palette::Ivory : palette::Muted;
         Arrow(d, ImVec2(c.leftArrow + 12 * u, mid), u, true, focused && on, arrow);
         Arrow(d, ImVec2(c.rightArrow + 12 * u, mid), u, false, focused && on, arrow);
-    } else if (e.opens && !e.info) v2::Chevron(d, ImVec2(c.rightArrow + 12 * u, mid), 6 * u, on ? palette::Muted : DimColor);
+    } else if (e.opens && !e.info) v2::Chevron(d, ImVec2(c.rightArrow + 12 * u, mid), 6 * u, on ? palette::Muted : look::Dim);
     Words(d, ImVec2(c.valueX, mid - size * .5f), c.valueW, e.value, size, color, nullptr, .5f);
 }
 std::map<std::string, float>& Scrolls() { static std::map<std::string, float> scrolls; return scrolls; }
@@ -300,7 +287,7 @@ GameMenu::Body Body(GameMenu& menu, Page page) {
         for (const auto& e : rows) if (e.id == nav.Focus()) focused = &e;
 
         // The fight darkened, the top and the foot darker still for the strip and the hints.
-        d->AddRectFilled(vp.min, vp.max, IM_COL32(10, 9, 8, 158));
+        d->AddRectFilled(vp.min, vp.max, look::Shade);
         const float fadeTop = vp.min.y + 63 * u, fadeFoot = vp.max.y - 88 * u;
         d->AddRectFilled(vp.min, ImVec2(vp.max.x, fadeTop), Fade(ink, .97f));
         d->AddRectFilledMultiColor(ImVec2(vp.min.x, fadeTop), ImVec2(vp.max.x, fadeTop + 21 * u), Fade(ink, .97f), Fade(ink, .97f), Fade(ink, 0), Fade(ink, 0));
@@ -315,7 +302,7 @@ GameMenu::Body Body(GameMenu& menu, Page page) {
             if (MenuProbesActive()) ReportMenuCard("tabs", l.strip.min, l.strip.max);
             for (int i = 0; i < count; ++i) {
                 const ImVec2 dot(mid + (i - (count - 1) * .5f) * 16 * u, l.strip.min.y + 8 * u);
-                d->AddCircleFilled(dot, 3.5f * u, Fade(i == page.tab ? accent : DimColor, alpha));
+                d->AddCircleFilled(dot, 3.5f * u, Fade(i == page.tab ? accent : look::Dim, alpha));
             }
             for (const auto& spot : TabSpots(l, count, page.tab)) {
                 const auto& label = page.tabs[static_cast<std::size_t>(spot.tab)].second;
@@ -363,7 +350,7 @@ GameMenu::Body Body(GameMenu& menu, Page page) {
         if (MenuProbesActive()) ReportMenuCard("training-panel", panel.min, panel.max);
         v2::Glow(d, panel.min, panel.max, accent, .35f, 28 * u, 3 * u);
         d->AddRect(ImVec2(panel.min.x - 2 * u, panel.min.y - 2 * u), ImVec2(panel.max.x + 2 * u, panel.max.y + 2 * u), Fade(accent, .1f), 3 * u, 0, 4 * u);
-        d->AddRectFilled(panel.min, panel.max, PanelColor, 3 * u);
+        d->AddRectFilled(panel.min, panel.max, look::Panel, 3 * u);
         for (int ring = 1; ring <= 4; ++ring) {
             const float in = ring * 10 * u;
             d->AddRect(ImVec2(panel.min.x + in - 10 * u, panel.min.y + in - 10 * u), ImVec2(panel.max.x - in + 10 * u, panel.max.y - in + 10 * u), Fade(accent, .025f * (5 - ring)), 3 * u, 0, 10 * u);
@@ -397,9 +384,9 @@ GameMenu::Body Body(GameMenu& menu, Page page) {
             const float top = panel.min.y + item.y * u - scroll;
             if (item.divider) {
                 const float dy = top - (item.caption ? 34 : 6) * u, w = (std::min)(1000 * u, panel.W() - 2 * inset);
-                d->AddRectFilledMultiColor(ImVec2(mid - w * .5f, dy), ImVec2(mid, dy + u), Fade(IM_COL32(90, 78, 66, 255), 0), IM_COL32(90, 78, 66, 255), IM_COL32(90, 78, 66, 255), Fade(IM_COL32(90, 78, 66, 255), 0));
-                d->AddRectFilledMultiColor(ImVec2(mid, dy), ImVec2(mid + w * .5f, dy + u), IM_COL32(90, 78, 66, 255), Fade(IM_COL32(90, 78, 66, 255), 0), Fade(IM_COL32(90, 78, 66, 255), 0), IM_COL32(90, 78, 66, 255));
-                if (item.caption) Words(d, ImVec2(panel.min.x, dy + 10 * u), panel.W(), loc::T("training.menu.rev.shared"), (std::max)(12 * u, 12.f), CaptionColor, HeadingFont(), .5f);
+                d->AddRectFilledMultiColor(ImVec2(mid - w * .5f, dy), ImVec2(mid, dy + u), Fade(look::Rule, 0), look::Rule, look::Rule, Fade(look::Rule, 0));
+                d->AddRectFilledMultiColor(ImVec2(mid, dy), ImVec2(mid + w * .5f, dy + u), look::Rule, Fade(look::Rule, 0), Fade(look::Rule, 0), look::Rule);
+                if (item.caption) Words(d, ImVec2(panel.min.x, dy + 10 * u), panel.W(), loc::T("training.menu.rev.shared"), (std::max)(12 * u, 12.f), look::Caption, HeadingFont(), .5f);
             }
             v2::Box row{ImVec2(panel.min.x + inset, top), ImVec2(rowsRight, top + item.h * u)};
             if (item.shape == Shape::Slot) {
@@ -419,8 +406,8 @@ GameMenu::Body Body(GameMenu& menu, Page page) {
                 const v2::Box band{ImVec2(row.min.x, top), ImVec2(row.max.x, top + 44 * u)};
                 const float gap = (std::min)(200 * u, band.W() * .3f);
                 if (isFocus) FocusBar(d, band, u);
-                DoubleChevron(d, ImVec2(mid - gap, band.min.y + 22 * u), 28 * u, true, enabled ? accent : DimColor);
-                DoubleChevron(d, ImVec2(mid + gap, band.min.y + 22 * u), 28 * u, false, enabled ? accent : DimColor);
+                DoubleChevron(d, ImVec2(mid - gap, band.min.y + 22 * u), 28 * u, true, enabled ? accent : look::Dim);
+                DoubleChevron(d, ImVec2(mid + gap, band.min.y + 22 * u), 28 * u, false, enabled ? accent : look::Dim);
                 Words(d, ImVec2(mid - gap + 24 * u, band.min.y + 11 * u), 2 * gap - 48 * u, e.value, 22 * u, palette::Ivory, HeadingFont(), .5f);
                 const float small = (std::max)(13 * u, 12.f);
                 float total = -18 * u;
@@ -428,7 +415,7 @@ GameMenu::Body Body(GameMenu& menu, Page page) {
                 float x = mid - total * .5f;
                 for (const auto& mode : e.choices) {
                     const float w = Width(ImGui::GetFont(), small, mode.label);
-                    d->AddText(ImGui::GetFont(), small, ImVec2(x, band.max.y + 6 * u), mode.label == e.value ? palette::Ivory : CaptionColor, mode.label.c_str());
+                    d->AddText(ImGui::GetFont(), small, ImVec2(x, band.max.y + 6 * u), mode.label == e.value ? palette::Ivory : look::Caption, mode.label.c_str());
                     x += w + 18 * u;
                 }
                 pointer.value = {mid - gap - 24 * u, band.min.y, mid + gap + 24 * u, band.max.y};
@@ -447,15 +434,15 @@ GameMenu::Body Body(GameMenu& menu, Page page) {
                 d->AddRectFilled(row.min, row.max, Fade(palette::Ivory, item.shape == Shape::Slot ? .05f : .04f));
                 if (item.shape == Shape::Shortcut) d->AddRect(row.min, row.max, Fade(palette::Ivory, .07f), 0, 0, u);
             } else if (hit.hovered) d->AddRectFilled(row.min, row.max, Fade(palette::Ivory, .05f));
-            const ImU32 label = enabled ? palette::Ivory : DimColor;
+            const ImU32 label = enabled ? palette::Ivory : look::Dim;
             if (item.shape == Shape::Slot) {
                 const float k = row.W() / (860 * u);
                 if (!enabled) NoEntry(d, ImVec2(row.min.x + 18 * u, rowMid), u);
                 Words(d, ImVec2(row.min.x, rowMid - 9 * u), 300 * u * k, e.label, 18 * u, label, nullptr, .5f);
                 const bool target = StartsWith(e.value, loc::T("training.menu.rec.slot.target"));
-                const ImU32 value = !enabled ? DimColor : target || isFocus ? ValueColor : e.value == loc::T("training.slot.empty") ? palette::Muted : palette::Ivory;
+                const ImU32 value = !enabled ? look::Dim : target || isFocus ? look::Value : e.value == loc::T("training.slot.empty") ? palette::Muted : palette::Ivory;
                 const float vx = row.min.x + 300 * u * k, vw = row.W() - 300 * u * k - 20 * u;
-                if (target && enabled) d->AddCircleFilled(ImVec2(vx - 6 * u, rowMid), 4 * u, ValueColor);
+                if (target && enabled) d->AddCircleFilled(ImVec2(vx - 6 * u, rowMid), 4 * u, look::Value);
                 Words(d, ImVec2(vx, rowMid - 9 * u), vw, e.value, 18 * u, value, nullptr, .5f);
                 pointer.value = {vx, row.min.y, vx + vw, row.max.y};
             } else if (item.shape == Shape::Shortcut) {
@@ -466,8 +453,8 @@ GameMenu::Body Body(GameMenu& menu, Page page) {
                 if (toggle) {
                     const bool on = e.toggle == MenuSwitch::On;
                     const ImVec2 a(pillX, pillY), b(pillX + 64 * u, pillY + 30 * u);
-                    if (on) d->AddRectFilled(a, b, enabled ? accent : DimColor);
-                    else { d->AddRectFilled(a, b, IM_COL32(42, 38, 34, 255)); d->AddRect(a, b, v2::Colors().border, 0, 0, u); }
+                    if (on) d->AddRectFilled(a, b, enabled ? accent : look::Dim);
+                    else { d->AddRectFilled(a, b, look::Off); d->AddRect(a, b, v2::Colors().border, 0, 0, u); }
                     Words(d, ImVec2(a.x, rowMid - 7.5f * u), 64 * u, e.value, 15 * u, on ? ink : palette::Muted, HeadingFont(), .5f);
                     pointer.value = {a.x, row.min.y, b.x, row.max.y};
                 } else if (func) KeyChip(d, ImVec2(pillX + 8 * u, rowMid - 13 * u), 26 * u, "FUNC", u, true);
@@ -500,7 +487,7 @@ GameMenu::Body Body(GameMenu& menu, Page page) {
         // The scroll bar, its thumb in the accent.
         if (most > 0) {
             const float x = tile ? panel.min.x + 806 * u : panel.max.x - inset - 6 * u, top = panel.min.y + 24 * u, h = panel.H() - 48 * u;
-            d->AddRectFilled(ImVec2(x, top), ImVec2(x + 4 * u, top + h), TrackColor, 2 * u);
+            d->AddRectFilled(ImVec2(x, top), ImVec2(x + 4 * u, top + h), look::Track, 2 * u);
             const float thumb = (std::max)(24 * u, h * view / (end * u)), at = top + (h - thumb) * scroll / most;
             d->AddRectFilled(ImVec2(x, at), ImVec2(x + 4 * u, at + thumb), accent, 2 * u);
         }

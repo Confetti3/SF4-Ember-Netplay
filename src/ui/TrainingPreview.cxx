@@ -7,6 +7,7 @@
 #include "Theme.hxx"
 #include "../common/Localization.hxx"
 #include <algorithm>
+#include "../training/HitBoxes.hxx"
 #include <array>
 #include <cfloat>
 #include <cstring>
@@ -16,7 +17,10 @@ namespace sf4e { namespace ui { namespace training_look {
 namespace {
 using namespace meter_parts;
 using training::MeterOptions;
-constexpr ImU32 CaptionColor = IM_COL32(138, 128, 116, 255);
+constexpr ImU32 CaptionColor = palette::look::Caption;
+using v2::color::Fade;
+// The hitbox palette's places (palette::hitbox) for the kinds the sample draws.
+constexpr int HurtBox = static_cast<int>(training::BoxKind::Hurt), ThrowableBox = static_cast<int>(training::BoxKind::Throwable), HitBox = static_cast<int>(training::BoxKind::Hit);
 // `text` in `width`: a long one shrinks to 82% (never under 12 px), then is cut. Each is also in the description.
 void Line(ImDrawList* d, ImVec2 at, float width, const std::string& text, float size, ImU32 color, float align = 0) {
     if (text.empty() || width <= 0) return;
@@ -29,10 +33,6 @@ void Line(ImDrawList* d, ImVec2 at, float width, const std::string& text, float 
     d->AddText(font, drawn, ImVec2(at.x + (width - w) * align, at.y), color, shown.c_str());
 }
 float Text(float design, float u) { return (std::max)(design * u, 12.f); }
-ImU32 Fade(ImU32 color, float alpha) {
-    const float a = static_cast<float>((color >> IM_COL32_A_SHIFT) & 0xFF) * alpha;
-    return (color & ~IM_COL32_A_MASK) | (static_cast<ImU32>(a + .5f) << IM_COL32_A_SHIFT);
-}
 // A run of cells of one kind in a bar: angled bars lean, the others stand.
 struct Run { training::MeterKind kind; training::Phase phase; int frames; };
 void Bar(ImDrawList* d, ImVec2 at, float width, float height, const std::vector<Run>& runs, bool angled, float alpha) {
@@ -49,8 +49,8 @@ void Bar(ImDrawList* d, ImVec2 at, float width, float height, const std::vector<
     }
 }
 void Screen(ImDrawList* d, v2::Box b, float u) {
-    d->AddRectFilled(b.min, b.max, IM_COL32(24, 30, 44, 255), 3 * u);
-    d->AddRectFilled(ImVec2(b.min.x, b.min.y + b.H() * .8f), b.max, IM_COL32(40, 36, 32, 255), 3 * u, ImDrawFlags_RoundCornersBottom);
+    d->AddRectFilled(b.min, b.max, palette::look::Sky, 3 * u);
+    d->AddRectFilled(ImVec2(b.min.x, b.min.y + b.H() * .8f), b.max, palette::look::Floor, 3 * u, ImDrawFlags_RoundCornersBottom);
     d->AddRect(b.min, b.max, v2::Colors().border, 3 * u, 0, u);
 }
 void Swatch(ImDrawList* d, ImVec2 at, float size, ImU32 color) { d->AddRectFilled(at, ImVec2(at.x + size, at.y + size), color); }
@@ -87,15 +87,15 @@ void BoxSample(ImDrawList* d, v2::Box s, float u, const MeterOptions& o, float& 
     const auto quad = [&](ImVec2 a, ImVec2 b, ImU32 line, ImU32 fill) {
         d->AddRectFilled(a, b, Fade(fill, k)); d->AddRect(a, b, Fade(line, k), 0, 0, 2 * u);
     };
-    if (o.throwBoxes) quad(ImVec2(cx - w * .9f, foot - h * .78f), ImVec2(cx + w * .9f, foot), IM_COL32(240, 220, 60, 230), IM_COL32(240, 220, 60, 70));
+    if (o.throwBoxes) quad(ImVec2(cx - w * .9f, foot - h * .78f), ImVec2(cx + w * .9f, foot), palette::hitbox::Line[ThrowableBox], palette::hitbox::Fill[ThrowableBox]);
     if (o.hurtBoxes) {
-        quad(ImVec2(cx - w * .5f, foot - h), ImVec2(cx + w * .5f, foot - h * .78f), IM_COL32(60, 220, 90, 230), IM_COL32(60, 220, 90, 90));
-        quad(ImVec2(cx - w * .6f, foot - h * .78f), ImVec2(cx + w * .6f, foot - h * .34f), IM_COL32(60, 220, 90, 230), IM_COL32(60, 220, 90, 90));
-        quad(ImVec2(cx - w * .5f, foot - h * .34f), ImVec2(cx + w * .5f, foot), IM_COL32(60, 220, 90, 230), IM_COL32(60, 220, 90, 90));
+        quad(ImVec2(cx - w * .5f, foot - h), ImVec2(cx + w * .5f, foot - h * .78f), palette::hitbox::Line[HurtBox], palette::hitbox::Fill[HurtBox]);
+        quad(ImVec2(cx - w * .6f, foot - h * .78f), ImVec2(cx + w * .6f, foot - h * .34f), palette::hitbox::Line[HurtBox], palette::hitbox::Fill[HurtBox]);
+        quad(ImVec2(cx - w * .5f, foot - h * .34f), ImVec2(cx + w * .5f, foot), palette::hitbox::Line[HurtBox], palette::hitbox::Fill[HurtBox]);
     }
-    quad(ImVec2(cx + w * .9f, foot - h * .72f), ImVec2(cx + w * 1.9f, foot - h * .56f), IM_COL32(255, 60, 60, 230), IM_COL32(255, 60, 60, 110));
+    quad(ImVec2(cx + w * .9f, foot - h * .72f), ImVec2(cx + w * 1.9f, foot - h * .56f), palette::hitbox::Line[HitBox], palette::hitbox::Fill[HitBox]);
     if (o.skeleton) {
-        const ImU32 white = Fade(IM_COL32(255, 255, 255, 220), k);
+        const ImU32 white = Fade(palette::hitbox::Skeleton, k);
         const ImVec2 head(cx, foot - h * .9f), hip(cx, foot - h * .38f), hand(cx + w * 1.4f, foot - h * .64f), knee(cx - w * .2f, foot - h * .18f);
         d->AddLine(head, hip, white, 2 * u); d->AddLine(hip, knee, white, 2 * u); d->AddLine(ImVec2(cx, foot - h * .68f), hand, white, 2 * u);
         for (const ImVec2 p : {head, hip, hand, knee}) d->AddCircleFilled(p, 3 * u, white);
@@ -139,7 +139,8 @@ void DataSample(ImDrawList* d, v2::Box s, float u, const MeterOptions& o, float&
     Screen(d, s, u);
     const bool both = o.dataFighters == training::DataFighter::Both;
     const float inset = 14 * u, line = Text(16, u) + 2 * u;
-    const ImU32 ground = IM_COL32(20, 18, 16, static_cast<int>(255 * o.dataOpacity / 100.f));
+    // The Data panel's own window ground at its opacity.
+    const ImU32 ground = v2::color::Alpha(v2::Colors().ink, o.dataOpacity / 100.f);
     d->AddRectFilled(ImVec2(s.min.x + 8 * u, s.min.y + 8 * u), ImVec2(s.max.x - 8 * u, s.max.y - 8 * u), ground, 3 * u);
     const float columns = both ? 2.f : 1.f, colW = (s.W() - 2 * inset - 16 * u) / columns;
     const char* const names[] = {"P1", "P2"};
@@ -170,7 +171,7 @@ void HudSample(ImDrawList* d, v2::Box s, float u, const MeterOptions& o, float& 
     if (o.numbers) { Line(d, ImVec2(s.min.x + 14 * u, y), s.W() - 28 * u, "12  +3  -4", line, palette::Ivory); y += line * 1.3f; }
     if (o.bars) { Bar(d, ImVec2(s.min.x + 14 * u, y), s.W() - 28 * u, 10 * u * scale, {{training::MeterKind::Startup, training::Phase::Attack, 5}, {training::MeterKind::Active, training::Phase::Attack, 3}, {training::MeterKind::Recovery, training::Phase::Attack, 8}}, true, 1); y += 18 * u * scale; }
     if (o.state) { Line(d, ImVec2(s.min.x + 14 * u, y), s.W() - 28 * u, "0 / 0", Text(14, u) * scale, CaptionColor); y += 20 * u * scale; }
-    if (o.status) { d->AddCircleFilled(ImVec2(s.min.x + 22 * u, y + 8 * u), 5 * u, IM_COL32(232, 91, 103, 255)); Line(d, ImVec2(s.min.x + 34 * u, y), s.W() - 48 * u, "REC 01", Text(14, u), palette::Ivory); }
+    if (o.status) { d->AddCircleFilled(ImVec2(s.min.x + 22 * u, y + 8 * u), 5 * u, v2::Colors().live); Line(d, ImVec2(s.min.x + 34 * u, y), s.W() - 48 * u, "REC 01", Text(14, u), palette::Ivory); }
     if (o.shortcuts) Line(d, ImVec2(s.min.x + 14 * u, s.max.y - Text(14, u) - 8 * u), s.W() - 28 * u, "F5  F6  F7  F8", Text(14, u), CaptionColor);
     legendFrom = s.max.y + 10 * u;
 }
@@ -213,7 +214,7 @@ void DrawPreviewTile(ImDrawList* d, v2::Box tile, float u, const std::string& fo
             }
         } else if (sample == Sample::Boxes) {
             struct Named { ImU32 color; const char* label; };
-            const std::array<Named, 3> named{{{IM_COL32(60, 220, 90, 255), loc::T("training.hitboxes.hurt")}, {IM_COL32(240, 220, 60, 255), loc::T("training.hitboxes.throw")}, {IM_COL32(255, 255, 255, 255), loc::T("training.hitboxes.skeleton")}}};
+            const std::array<Named, 3> named{{{v2::color::Alpha(palette::hitbox::Line[HurtBox], 1), loc::T("training.hitboxes.hurt")}, {v2::color::Alpha(palette::hitbox::Line[ThrowableBox], 1), loc::T("training.hitboxes.throw")}, {v2::color::Alpha(palette::hitbox::Skeleton, 1), loc::T("training.hitboxes.skeleton")}}};
             for (const auto& entry : named) { Entry(d, ImVec2(tile.min.x, legend), width, step, entry.color, entry.label, u); legend += step; }
         }
         Line(d, ImVec2(tile.min.x, legend + 2 * u), width, explain, Text(14, u), CaptionColor);

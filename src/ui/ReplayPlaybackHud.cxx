@@ -62,10 +62,6 @@ constexpr float CountInRadius = 40;
 // The bar's rounds and the gap under them, its buttons and the prompt on each; the hint line's text and the room it takes.
 constexpr float RoundsHeight = 12, RoundsGap = 4, BarButtonWidth = 62, BarPrompt = 22, HintText = 12, HintHeight = 18, HintGlyph = 15, ControlGlyph = 16;
 float HeightOf(const ReplayHudView& view) { return view.takeover == takeover::Phase::Off ? StripHeight : TakeoverStripHeight; }
-ImU32 Faded(ImU32 color, float alpha) {
-    const float a = static_cast<float>((color >> IM_COL32_A_SHIFT) & 0xFF) * alpha;
-    return (color & ~IM_COL32_A_MASK) | (static_cast<ImU32>(a) << IM_COL32_A_SHIFT);
-}
 float TextWidth(float size, const std::string& text) { return ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0, text.c_str()).x; }
 // A button of the passive strip or picker under the pointer: the pointer is the
 // overlay's there, and a left click on it is a press. The windows take no input
@@ -170,8 +166,8 @@ float DrawStrip(const ReplayHudView& view, float alpha, const std::string& place
     if (ImGui::Begin("###Replay strip", nullptr, Passive)) {
         auto* d = ImGui::GetWindowDrawList();
         const ImVec2 p = ImGui::GetWindowPos();
-        d->AddRectFilled(p, ImVec2(p.x + width, p.y + height), Faded(v2::color::Alpha(c.ink, .92f), alpha), 4 * s);
-        d->AddRect(p, ImVec2(p.x + width, p.y + height), Faded(v2::color::Alpha(c.accent, .45f), alpha), 4 * s, 0, s);
+        d->AddRectFilled(p, ImVec2(p.x + width, p.y + height), v2::color::Fade(v2::color::Alpha(c.ink, .92f), alpha), 4 * s);
+        d->AddRect(p, ImVec2(p.x + width, p.y + height), v2::color::Fade(v2::color::Alpha(c.accent, .45f), alpha), 4 * s, 0, s);
         float x = p.x + 8 * s;
         float rowTop = p.y + 8 * s;
         const float bottom = p.y + height - (hints.empty() ? 8 : 4 + HintHeight) * s;
@@ -184,11 +180,11 @@ float DrawStrip(const ReplayHudView& view, float alpha, const std::string& place
                 const bool hovered = alpha >= .5f && ImGui::IsMouseHoveringRect(from, to, false);
                 if (alpha >= .5f && Pressed(from, to, input)) input.clicked = b.command;
                 const bool lit = b.icon == replaybar::Icon::PlayPause && !view.paused;
-                d->AddRectFilled(from, to, Faded(lit ? c.header : hovered ? c.hover : c.button, alpha), 3 * s);
+                d->AddRectFilled(from, to, v2::color::Fade(lit ? c.header : hovered ? c.hover : c.button, alpha), 3 * s);
                 const float cy = (from.y + to.y) * .5f;
                 const bool prompt = view.pad || !b.key.empty();
-                replaybar::DrawIcon(d, b.icon, ImVec2(x + (prompt ? 18 : BarButtonWidth * .5f) * s, cy), 8 * s, view.paused, Faded(c.text, alpha));
-                if (prompt) replaybar::DrawPrompt(d, view.pad, b.glyph, b.key.c_str(), ImVec2(x + 32 * s, cy - BarPrompt * s * .5f), BarPrompt * s, Faded(c.muted, alpha));
+                replaybar::DrawIcon(d, b.icon, ImVec2(x + (prompt ? 18 : BarButtonWidth * .5f) * s, cy), 8 * s, view.paused, v2::color::Fade(c.text, alpha));
+                if (prompt) replaybar::DrawPrompt(d, view.pad, b.glyph, b.key.c_str(), ImVec2(x + 32 * s, cy - BarPrompt * s * .5f), BarPrompt * s, v2::color::Fade(c.muted, alpha));
                 if (hovered) ImGui::SetTooltip("%s", b.label.c_str());
                 x += (BarButtonWidth + 4) * s;
             }
@@ -198,19 +194,19 @@ float DrawStrip(const ReplayHudView& view, float alpha, const std::string& place
             const float w = controlWidth(control, s);
             const bool hovered = alpha >= .5f && ImGui::IsMouseHoveringRect(ImVec2(x, rowTop), ImVec2(x + w, bottom), false);
             if (alpha >= .5f && Pressed(ImVec2(x, rowTop), ImVec2(x + w, bottom), input)) input.clicked = control.command;
-            d->AddRectFilled(ImVec2(x, rowTop), ImVec2(x + w, bottom), Faded(control.lit ? c.header : hovered ? c.hover : c.button, alpha), 4 * s);
-            d->AddRect(ImVec2(x, rowTop), ImVec2(x + w, bottom), Faded(control.lit || hovered ? c.accent : c.border, alpha), 4 * s, 0, (control.lit ? 2 : 1) * s);
+            d->AddRectFilled(ImVec2(x, rowTop), ImVec2(x + w, bottom), v2::color::Fade(control.lit ? c.header : hovered ? c.hover : c.button, alpha), 4 * s);
+            d->AddRect(ImVec2(x, rowTop), ImVec2(x + w, bottom), v2::color::Fade(control.lit || hovered ? c.accent : c.border, alpha), 4 * s, 0, (control.lit ? 2 : 1) * s);
             const float mid = x + w * .5f, cy = (rowTop + bottom) * .5f;
             float kx = mid - keysWidth(control, s) * .5f;
             if (control.glyph) {
                 DrawPromptGlyph(d, control.glyph, ImVec2(kx, cy - 17 * s), ControlGlyph * s, MenuArt(), ControlGlyph * s / 32, 0, MenuPromptBrand(), alpha);
                 kx += (ControlGlyph + 4) * s;
             }
-            d->AddText(ImGui::GetFont(), 11 * s, ImVec2(kx, cy - 13 * s), Faded(c.muted, alpha), control.keys.c_str());
-            d->AddText(ImGui::GetFont(), 16 * s, ImVec2(mid - TextWidth(16 * s, control.label) * .5f, cy - 1 * s), Faded(control.dimmed ? c.muted : c.text, alpha), control.label.c_str());
+            d->AddText(ImGui::GetFont(), 11 * s, ImVec2(kx, cy - 13 * s), v2::color::Fade(c.muted, alpha), control.keys.c_str());
+            d->AddText(ImGui::GetFont(), 16 * s, ImVec2(mid - TextWidth(16 * s, control.label) * .5f, cy - 1 * s), v2::color::Fade(control.dimmed ? c.muted : c.text, alpha), control.label.c_str());
             x += w + 6 * s;
         }
-        d->AddText(ImGui::GetFont(), 14 * s, ImVec2(x + 10 * s, (rowTop + bottom - 14 * s) * .5f), Faded(c.muted, alpha), place.c_str());
+        d->AddText(ImGui::GetFont(), 14 * s, ImVec2(x + 10 * s, (rowTop + bottom - 14 * s) * .5f), v2::color::Fade(c.muted, alpha), place.c_str());
         if (!hints.empty()) {
             float line = -24 * s;
             for (const auto& hint : hints) line += hintWidth(hint, s) + 24 * s;
@@ -221,14 +217,14 @@ float DrawStrip(const ReplayHudView& view, float alpha, const std::string& place
                 const ImVec2 from(hx - 6 * s, bottom + 2 * s), to(hx + w + 6 * s, bottom + HintHeight * s);
                 const bool hovered = alpha >= .5f && ImGui::IsMouseHoveringRect(from, to, false);
                 if (alpha >= .5f && Pressed(from, to, input)) { if (hint.command) input.clicked = hint.command; else input.options = true; }
-                if (hovered || hint.lit) d->AddRectFilled(from, to, Faded(hint.lit ? c.header : c.hover, alpha), 3 * s);
+                if (hovered || hint.lit) d->AddRectFilled(from, to, v2::color::Fade(hint.lit ? c.header : c.hover, alpha), 3 * s);
                 float kx = hx;
                 if (hint.glyph) {
                     DrawPromptGlyph(d, hint.glyph, ImVec2(kx, hy - (HintGlyph - HintText) * .5f * s), HintGlyph * s, MenuArt(), HintGlyph * s / 32, 0, MenuPromptBrand(), hint.dimmed ? alpha * .6f : alpha);
                     kx += (HintGlyph + 4) * s;
                 }
-                d->AddText(ImGui::GetFont(), HintText * s, ImVec2(kx, hy), Faded(hint.dimmed ? c.muted : c.text, alpha), hint.keys.c_str());
-                d->AddText(ImGui::GetFont(), HintText * s, ImVec2(hx + keyWidth(hint, s), hy), Faded(c.muted, alpha), hint.label.c_str());
+                d->AddText(ImGui::GetFont(), HintText * s, ImVec2(kx, hy), v2::color::Fade(hint.dimmed ? c.muted : c.text, alpha), hint.keys.c_str());
+                d->AddText(ImGui::GetFont(), HintText * s, ImVec2(hx + keyWidth(hint, s), hy), v2::color::Fade(c.muted, alpha), hint.label.c_str());
                 hx += w + 24 * s;
             }
         }

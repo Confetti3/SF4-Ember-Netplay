@@ -1,5 +1,6 @@
 #include "TrainingPanel.hxx"
 #include "Theme.hxx"
+#include "V2.hxx"
 #include "TextPill.hxx"
 #include "GameMenu.hxx"
 #include "MenuDialogs.hxx"
@@ -138,9 +139,9 @@ void DrawCap(const Piece& piece, const Layout& layout) {
     auto* draw = ImGui::GetWindowDrawList();
     if (pill) DrawButtonPill(draw, piece.text.c_str(), at, w, h, unit);
     else {
-        draw->AddRect(ImVec2(at.x + .5f, at.y + .5f), ImVec2(at.x + w - .5f, at.y + h - .5f), IM_COL32(243, 235, 221, 130),
+        draw->AddRect(ImVec2(at.x + .5f, at.y + .5f), ImVec2(at.x + w - .5f, at.y + h - .5f), v2::color::Fade(palette::Ivory, 130 / 255.f),
             3 * unit, 0, (std::max)(1.f, unit));
-        draw->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(at.x + CapPadding * unit, at.y), IM_COL32(243, 235, 221, 215), piece.text.c_str());
+        draw->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(at.x + CapPadding * unit, at.y), v2::color::Fade(palette::Ivory, 215 / 255.f), piece.text.c_str());
     }
     ImGui::Dummy(ImVec2(w, h));
 }
@@ -215,9 +216,9 @@ bool DrawTrainingHoldIndicator(double held) {
     const char* label = loc::T("training.hint.hold_game_menu");
     const ImVec2 text = ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0, label);
     const float pad = 6 * u;
-    draw->AddRectFilled(ImVec2(at.x - pad, at.y - text.y - 2 * pad), ImVec2(at.x + w + pad, at.y + h + pad), IM_COL32(20, 19, 18, 214), 3 * u);
-    draw->AddText(ImGui::GetFont(), size, ImVec2(at.x + (w - text.x) / 2, at.y - text.y - pad), IM_COL32(243, 235, 221, 255), label);
-    draw->AddRectFilled(at, ImVec2(at.x + w, at.y + h), IM_COL32(58, 51, 44, 255), h / 2);
+    draw->AddRectFilled(ImVec2(at.x - pad, at.y - text.y - 2 * pad), ImVec2(at.x + w + pad, at.y + h + pad), palette::look::Plate, 3 * u);
+    draw->AddText(ImGui::GetFont(), size, ImVec2(at.x + (w - text.x) / 2, at.y - text.y - pad), palette::Ivory, label);
+    draw->AddRectFilled(at, ImVec2(at.x + w, at.y + h), palette::look::Track, h / 2);
     const float fill = input::StartHoldFill(held);
     if (fill > 0) draw->AddRectFilled(at, ImVec2(at.x + w * fill, at.y + h), palette::Ember, h / 2);
     ReportMenuCard("training-hold", at, ImVec2(at.x + w * fill, at.y + h));
