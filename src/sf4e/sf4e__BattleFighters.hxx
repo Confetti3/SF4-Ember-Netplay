@@ -22,4 +22,13 @@ training::BoxView ReadBoxes(Dimps::Game::Battle::System* system);
 // does; neither moves when either is not in the battle. Writing the root x
 // alone is undone by the next frame's push and screen clamp.
 bool PlaceFighters(Dimps::Game::Battle::System* system, const float (&x)[2]);
+// The camera as the battle holds it: the targets the screen clamp keeps the
+// fighters near (System::SetCameraX, 16 floats), each fighter's follow point
+// (Actor::GetFollowPoint) and the view the fight is drawn through. Game
+// thread, in a fight; invalid outside one.
+struct Camera {
+	bool valid = false;
+	float targets[16] = {}, follow[2][4] = {}, view[16] = {};
+};
+Camera ReadCamera(Dimps::Game::Battle::System* system);
 } }
