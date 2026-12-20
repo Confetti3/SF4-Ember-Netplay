@@ -10,12 +10,8 @@ namespace sf4e {
 // while playing kept its tasks suspended, with nothing left to resume them
 // until the next pause: the fight was simulated but the fighters and the HUD
 // were not drawn on, so a takeover's Retry showed the frame played last
-// through its count-in (12-20). An offline load puts back the value saved
-// with it (HeldTasks), so the pause state resumes what the save held.
+// through its count-in (12-20). SaveState saves the record with the tasks and
+// every load puts it back (d.tasksHeld), so the pause state resumes what the
+// save held.
 constexpr unsigned NativeTaskHoldFlags = 0xd;
-struct HeldTasks {
-    unsigned long saved = 0;
-    void Save(unsigned long live) { saved = live; }
-    void Load(unsigned long& live) const { live = saved; }
-};
 }

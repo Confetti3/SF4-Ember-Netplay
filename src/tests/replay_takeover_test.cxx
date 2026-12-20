@@ -233,7 +233,8 @@ void TestPictureThumb() {
 }
 
 // The game's pause state as 0x5DBAA0 runs it after the cadence (TaskHold.hxx): the update core's tasks suspended or
-// running, and its record of what it last did. A save keeps the tasks; HeldTasks keeps the record with them.
+// running, and its record of what it last did. A save keeps the tasks, and SaveState keeps the record with them
+// (d.tasksHeld): a load puts both back.
 struct PauseState {
 	bool suspended = false;
 	unsigned long record = 0;
@@ -242,22 +243,21 @@ struct PauseState {
 		if (hold != record) { suspended = hold != 0; record = hold; }
 	}
 };
-void TestHeldTasks() {
+void TestTasksHeldRecord() {
 	constexpr unsigned freeze = 0x8;
 	PauseState game;
 	// Paused (the replay's freeze), a take saves the battle with its tasks held.
 	game.Update(freeze);
 	CHECK(game.suspended && game.record == 1);
 	const bool savedSuspended = game.suspended;
-	sf4e::HeldTasks held;
-	held.Save(game.record);
+	const unsigned long savedRecord = game.record;
 	// The opening clears the freeze and the tasks run; the count-in holds them, and play runs them again.
 	game.Update(0); CHECK(!game.suspended);
 	game.Update(freeze); game.Update(0);
 	CHECK(!game.suspended && game.record == 0);
 	// Retry while playing loads the tasks as saved, held, and with them the record: the opening runs them.
 	game.suspended = savedSuspended;
-	held.Load(game.record);
+	game.record = savedRecord;
 	game.Update(0);
 	CHECK(!game.suspended && game.record == 0);
 	// Without the record the opening and the count-in leave them held (12-20: the Retry's count-in showed the frame
@@ -270,10 +270,8 @@ void TestHeldTasks() {
 	// A save made while playing, loaded while paused: its tasks run, and the record says so.
 	PauseState paused;
 	paused.Update(freeze);
-	sf4e::HeldTasks playing;
-	playing.Save(0);
 	paused.suspended = false;
-	playing.Load(paused.record);
+	paused.record = 0;
 	paused.Update(freeze);
 	CHECK(paused.suspended && paused.record == 1);
 }
@@ -310,7 +308,7 @@ int main() {
 	TestCountIn();
 	TestOpening();
 	TestPictureThumb();
-	TestHeldTasks();
+	TestTasksHeldRecord();
 	TestResume();
 	return 0;
 }
