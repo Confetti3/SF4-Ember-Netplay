@@ -14,10 +14,10 @@
 // navigation, the value panel and the dialogs.
 namespace sf4e { namespace ui { namespace training_look {
 // Design units (the boards' 1280 x 800 screen) to pixels on a viewport
-// `width` x `height` at the player's Interface size `interface`. The smallest
+// `width` x `height` at the player's Interface size `scale`. The smallest
 // words (16 design units) never draw under 12 pixels: below that the layout
 // stops shrinking and the rows scroll.
-float Unit(float width, float height, float interface);
+float Unit(float width, float height, float scale);
 // Where the look's parts stand on a viewport, in pixels.
 struct Layout {
     float u = 1;
@@ -28,7 +28,7 @@ struct Layout {
     // Under about 900 design units of width the strip shows only the current tab and the dots.
     bool narrow = false;
 };
-Layout LayOut(v2::Box viewport, float interface, bool subpage);
+Layout LayOut(v2::Box viewport, float scale, bool subpage);
 // The tab strip's names: the current one and its neighbours, each with the
 // box it is drawn and clicked in (narrow: the current one alone).
 struct TabSpot { int tab; v2::Box box; bool current; };
