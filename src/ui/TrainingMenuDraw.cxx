@@ -243,14 +243,14 @@ void DrawValue(ImDrawList* d, const MenuEntry& e, const Columns& c, v2::Box row,
 std::map<std::string, float>& Scrolls() { static std::map<std::string, float> scrolls; return scrolls; }
 }
 
-float Unit(float width, float height, float interface) {
-    const float f = interface > 0 ? interface : 1;
+float Unit(float width, float height, float scale) {
+    const float f = scale > 0 ? scale : 1;
     return (std::max)((std::min)(width / 1280.f, height / 800.f) * f, .75f);
 }
 
-Layout LayOut(v2::Box vp, float interface, bool subpage) {
+Layout LayOut(v2::Box vp, float scale, bool subpage) {
     Layout l;
-    const float u = l.u = Unit(vp.W(), vp.H(), interface), cw = vp.W() / u, ch = vp.H() / u;
+    const float u = l.u = Unit(vp.W(), vp.H(), scale), cw = vp.W() / u, ch = vp.H() / u;
     const auto at = [&](float x, float y) { return ImVec2(vp.min.x + x * u, vp.min.y + y * u); };
     l.narrow = cw < 900;
     const float side = l.narrow ? 16.f : 40.f;

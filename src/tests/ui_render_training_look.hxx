@@ -9,6 +9,7 @@
 #include "../ui/TrainingMenuDraw.hxx"
 #include "../ui/TrainingPanel.hxx"
 #include "../ui/TrainingRows.hxx"
+#include "../ui/TrainingLab.hxx"
 #include "../ui/MenuProbes.hxx"
 #include <imgui.h>
 #include <cfloat>
@@ -56,7 +57,8 @@ void ShootTrainingLook(sf4e::training::View& training,sf4e::training::Command& c
     Require(nav.Focus()=="dummy.guard"&&cards.count("dummy.guard")&&within(cards.at("dummy.guard"),cards.at("training-panel")),"The focused row is not in the panel");
     Require(row("dummy.action")&&row("dummy.action")->valueHighlighted&&row("dummy.quick")&&!row("dummy.quick")->valueHighlighted,
         "A changed value and one left as it starts are not told apart");
-    // A greyed row stays focusable and its description says why.
+    // A greyed row stays focusable and its description says why: Block count, with no On block reversal.
+    training_lab::State().plans={};
     nav.Focus("dummy.block-count",rows);draw("training-look-greyed");
     const auto* count=row("dummy.block-count");
     Require(count&&!count->enabled&&nav.Focus()=="dummy.block-count"&&count->detail==loc::T("training.menu.why.needs_block"),"The greyed Block count row lost its focus or its reason");
