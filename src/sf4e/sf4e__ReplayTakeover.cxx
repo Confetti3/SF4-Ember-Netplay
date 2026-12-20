@@ -10,6 +10,9 @@
 #include "../Dimps/Dimps__Pad.hxx"
 #include "../common/PadBindingRecords.hxx"
 #include "../common/ReplayRecorder.hxx"
+#include "../common/ReplayTransport.hxx"
+#include "../training/CameraControl.hxx"
+#include "../ui/TrainingPanel.hxx"
 #include "sf4e__BattleFighters.hxx"
 #include "sf4e__Game__Battle__System.hxx"
 #include "sf4e__ReplayPlayback.hxx"
@@ -40,8 +43,16 @@ struct Takeover {
 	unsigned otherWord = 0;
 	std::vector<Step> asked;
 	sf4e::gamepads::FightMappingLoan mapping;
+	// The update that settles the battle on the frame taken over (Opening), then the count-in before the player's
+	// fighter moves, and whether the update under way is held by it.
+	takeover::Opening opening;
+	takeover::CountIn countIn;
+	bool holding = false;
 	Takeover() { save.stake = sf4e::memento::Stake::Optional; }
 } s_takeover;
+// The self-test's own count-in length, or -1 for the player's (the Replay tab's Takeover countdown).
+int s_countInOverride = -1;
+int CountInSeconds() { return s_countInOverride >= 0 ? s_countInOverride : sf4e::ui::TakeoverCountdown(); }
 
 int Simulated(rSystem* system) { return rSystem::GetNumFramesSimulated_FixedPoint(system)->integral; }
 
@@ -75,7 +86,7 @@ void MapForPhase() {
 	rPad* pad = rPad::staticMethods.GetSingleton ? rPad::staticMethods.GetSingleton() : nullptr;
 	if (!pad) return;
 	int& mapping = *rPad::GetActiveButtonMapping(pad);
-	if (s_takeover.phase == Phase::Playing) s_takeover.mapping.Hold(mapping);
+	if (s_takeover.phase == Phase::Playing && !s_takeover.opening.Settling()) s_takeover.mapping.Hold(mapping);
 	else s_takeover.mapping.Return(mapping);
 }
 void Enter(Phase phase) {
@@ -92,13 +103,10 @@ void GiveBack(bool engineAlive) {
 // The takeover ends: its save is given back and the replay is the recorder's again.
 void Finish(bool engineAlive) {
 	GiveBack(engineAlive);
+	s_takeover.opening.Cancel();
+	s_takeover.countIn.Cancel();
+	s_takeover.holding = false;
 	Enter(Phase::Off);
-}
-
-// The recorder stops playing, so what the battle reads is the takeover's from the next update.
-void Stop(sf4e::replay::Recorder& recorder) {
-	recorder.mode = sf4e::replay::RecorderStopped;
-	Enter(Phase::Playing);
 }
 
 // A save that does not load leaves the battle, as a replay's jump back does.
@@ -112,7 +120,8 @@ bool Load(rSystem* system) {
 
 // Only in the fight, with a round to follow: the cadence takes a takeover's
 // command only under Ember's controls, and the fight may end before it acts.
-// False when it cannot begin.
+// False when it cannot begin. The recorder plays on for the update that
+// settles the battle (takeover::Opening), and stops after it.
 bool Begin(rSystem* system, sf4e::replay::Recorder& recorder, int side) {
 	if (!(system->*rSystem::publicMethods.IsFight)()) return false;
 	takeover::Recording recording;
@@ -123,7 +132,7 @@ bool Begin(rSystem* system, sf4e::replay::Recorder& recorder, int side) {
 	s_takeover.cursor = recorder.cursor;
 	s_takeover.simulated = Simulated(system);
 	s_takeover.recording = std::move(recording);
-	Stop(recorder);
+	Enter(Phase::Playing);
 	spdlog::info("Takeover: player {} taken at frame {} of round {} ({} recorded)", side + 1, recorder.cursor, recorder.round + 1, s_takeover.recording.Frames());
 	return true;
 }
@@ -133,8 +142,14 @@ bool Act(rSystem* system, sf4e::replay::Recorder& recorder, Step step) {
 	switch (step) {
 	case Step::TakePlayer1: return Begin(system, recorder, 0);
 	case Step::TakePlayer2: return Begin(system, recorder, 1);
-	case Step::Retry: if (Load(system)) Stop(recorder); return true;
-	case Step::BackToReplay: if (Load(system)) Finish(true); return true;
+	// The save holds the recorder playing: it plays the update that settles the battle (takeover::Opening), and stops after it.
+	case Step::Retry: if (Load(system)) Enter(Phase::Playing); return true;
+	// During a count-in the battle stands on the frame the opening settled, with the recorder stopped at its cursor:
+	// the replay plays on from there.
+	case Step::BackToReplay:
+		if (s_takeover.countIn.Active()) { recorder.mode = sf4e::replay::RecorderPlaying; Finish(true); }
+		else if (Load(system)) Finish(true);
+		return true;
 	case Step::CycleOther: s_takeover.plan.other = takeover::NextOther(s_takeover.plan.other); return true;
 	}
 	return true;
@@ -148,8 +163,17 @@ std::uint32_t sf4e::replaytakeover::BeforeUpdate(rSystem* system) {
 	const auto asked = std::exchange(s_takeover.asked, {});
 	// A step acts on a replay the recorder plays, or on the takeover holding one.
 	if (!recorder || (s_takeover.phase == Phase::Off && recorder->mode != sf4e::replay::RecorderPlaying)) return 0;
+	// The update that settled the battle is over: what the battle reads is the takeover's from this one.
+	if (s_takeover.opening.TakeStop()) recorder->mode = sf4e::replay::RecorderStopped;
 	std::uint32_t refused = 0;
-	for (const Step step : asked) if (takeover::Applies(step, s_takeover.phase) && !Act(system, *recorder, step)) ++refused;
+	for (const Step step : asked) {
+		if (!takeover::Applies(step, s_takeover.phase)) continue;
+		if (!Act(system, *recorder, step)) { ++refused; continue; }
+		// A take and a Retry settle the battle, then count in (a Retry during one starts it over); Back to the replay has none.
+		if (s_takeover.phase == Phase::Off) continue;
+		s_takeover.opening.After(step);
+		s_takeover.countIn.After(step, CountInSeconds());
+	}
 	const Phase was = s_takeover.phase;
 	const Phase next = takeover::PhaseBefore(was, (system->*rSystem::publicMethods.IsFight)(), static_cast<int>(*rSystem::staticVars.CurrentBattleFlow));
 	if (next != was) {
@@ -165,7 +189,27 @@ std::uint32_t sf4e::replaytakeover::BeforeUpdate(rSystem* system) {
 		spdlog::info("Takeover: the round is over at frame {}", sf4e::replaytakeover::Cursor(*recorder, Simulated(system)));
 	}
 	if (s_takeover.phase != Phase::Playing) return refused;
+	DWORD* const flags = rSystem::GetSimulationFlags(system);
+	if (s_takeover.opening.Settle()) {
+		// This update plays the frame taken over as the replay did, so the battle is drawn there before the count-in
+		// holds it. The freeze bit a Retry's load or the round's end left is cleared for it.
+		MapForPhase();
+		s_takeover.holding = false;
+		const DWORD before = *flags;
+		*flags &= ~static_cast<DWORD>(sf4e::replaytransport::kReplayFreeze);
+		s_takeover.frame = sf4e::replaytakeover::Cursor(*recorder, Simulated(system));
+		spdlog::info("Takeover: opening at frame {} (flags {:#x}, tasks held {:#x})", s_takeover.frame, before, *reinterpret_cast<DWORD*>(reinterpret_cast<char*>(system) + 0x145c));
+		return refused;
+	}
 	MapForPhase();
+	// The count-in holds the battle on the frame taken over with the freeze bit, as the round's end is held: no frame
+	// is simulated, so the replay's frame (Cursor) stays where it was taken. The pause menu or the panel stops the count.
+	// The cadence keeps the bit while it holds (CountingIn); set here too, as the cadence's own write acts from the update after.
+	const bool covered = (*flags & sf4e::replaytransport::kPauseOrHold) != 0 || sf4e::training::camera::Phone().PanelShown();
+	const bool held = s_takeover.holding;
+	s_takeover.holding = s_takeover.countIn.Tick(covered);
+	if (s_takeover.holding) *flags |= sf4e::replaytransport::kReplayFreeze;
+	else if (held) *flags &= ~static_cast<DWORD>(sf4e::replaytransport::kReplayFreeze);
 	const int side = s_takeover.plan.side;
 	const std::uint32_t frame = sf4e::replaytakeover::Cursor(*recorder, Simulated(system));
 	takeover::FrameFeed feed;
@@ -180,10 +224,15 @@ std::uint32_t sf4e::replaytakeover::BeforeUpdate(rSystem* system) {
 
 std::optional<sf4e::Pad::SideRead> sf4e::replaytakeover::ReadFor(int side, sf4e::Pad::System& pad) {
 	if (s_takeover.phase == Phase::Off || side < 0 || side > 1) return std::nullopt;
+	// The update that settles the battle reads the native pads, which the recorder's words land over.
+	if (s_takeover.opening.Settling()) return std::nullopt;
 	if (side != s_takeover.plan.side) return sf4e::Pad::SideRead{s_takeover.otherWord, s_takeover.otherWord};
 	// Both words on every read, mapped first: NativeButtons keeps a menu capture for each.
 	sf4e::Pad::SideRead player{pad.NativeButtons(0, false), pad.NativeButtons(0, true)};
 	sf4e::selftest::MatchInput(side, player.mapped, player.raw);
+	// Nothing reaches the fighter during the count-in: what the player holds at its end is read on the first frame played,
+	// as a start buffered before a round's call.
+	if (s_takeover.holding) player = {0, 0};
 	return player;
 }
 
@@ -197,6 +246,11 @@ std::uint32_t sf4e::replaytakeover::Cursor(const sf4e::replay::Recorder& recorde
 }
 
 std::uint32_t sf4e::replaytakeover::Frame() { return s_takeover.frame; }
+
+bool sf4e::replaytakeover::CountingIn() { return s_takeover.holding; }
+int sf4e::replaytakeover::CountInLeft() { return s_takeover.countIn.Left(); }
+int sf4e::replaytakeover::CountInTotal() { return s_takeover.countIn.Total(); }
+void sf4e::replaytakeover::OverrideCountIn(int seconds) { s_countInOverride = seconds; }
 
 void sf4e::replaytakeover::End(bool engineAlive) {
 	Finish(engineAlive);

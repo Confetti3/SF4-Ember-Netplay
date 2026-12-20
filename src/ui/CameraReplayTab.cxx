@@ -1,5 +1,6 @@
 #include "CameraPanelParts.hxx"
 #include "ReplayPlaybackHud.hxx"
+#include "TrainingPanel.hxx"
 #include "V2.hxx"
 #include "../common/Localization.hxx"
 #include <imgui.h>
@@ -10,7 +11,8 @@
 
 // The panel's Replay tab (CameraPanelParts.hxx: ReplayTab): the replay's options as a list, driven by the pad, the
 // arrow keys and the mouse. Each change is the transport's command (ReplayTransport.hxx: OptionCommands), the one the
-// strip's buttons and keys sent before, so the playback keeps the only state.
+// strip's buttons and keys sent before, so the playback keeps the only state. The one exception is the Takeover
+// countdown, the player's own choice kept in training.json (TrainingPanel.hxx: TakeoverCountdown).
 namespace sf4e { namespace ui { namespace camerapanel {
 namespace {
 using replaytransport::ReplayOption;
@@ -36,6 +38,9 @@ const char* OtherWord(takeover::Other other) {
     }
     return loc::T("replays.options.follow");
 }
+std::string CountdownWord(int seconds) {
+    return seconds == 0 ? std::string(loc::T("common.off")) : loc::Tf("replays.options.seconds", seconds);
+}
 std::vector<OptionRow> RowsOf(const ReplayBar& bar) {
     const std::string on = loc::T("common.on"), off = loc::T("common.off");
     std::vector<OptionRow> rows;
@@ -46,11 +51,15 @@ std::vector<OptionRow> RowsOf(const ReplayBar& bar) {
     std::vector<std::string> others;
     for (int o = 0; o < takeover::OtherCount; ++o) others.push_back(OtherWord(static_cast<takeover::Other>(o)));
     rows.push_back({ReplayOption::Other, loc::T("replays.options.other"), OtherWord(bar.other), others});
+    std::vector<std::string> lengths;
+    for (const int seconds : takeover::kCountInChoices) lengths.push_back(CountdownWord(seconds));
+    rows.push_back({ReplayOption::Countdown, loc::T("replays.options.countdown"), CountdownWord(TakeoverCountdown()), lengths});
     const std::string shown = loc::T("replays.options.shown"), hidden = loc::T("replays.options.hidden");
     rows.push_back({ReplayOption::Bar, loc::T("replays.options.bar"), bar.barHidden ? hidden : shown, {shown, hidden}});
     return rows;
 }
 void Change(const ReplayBar& bar, ReplayOption option, int step) {
+    if (option == ReplayOption::Countdown) { SetTakeoverCountdown(takeover::StepCountIn(TakeoverCountdown(), step)); return; }
     if (!bar.send) return;
     for (const auto command : replaytransport::OptionCommands(option, step)) bar.send(command);
 }

@@ -7211,6 +7211,12 @@ msgstr "ガード"
 msgid "replays.options.low"
 msgstr "しゃがみガード"
 
+msgid "replays.options.countdown"
+msgstr "操作開始までのカウント"
+
+msgid "replays.options.seconds"
+msgstr "{0}秒"
+
 msgid "replays.options.bar"
 msgstr "リプレイバー"
 

@@ -143,6 +143,9 @@ public:
     // The panel's Replay tab is open over a replay and takes the pad: the replay controls' own pad stands down.
     void SetPadTaken(bool taken) { padTaken_ = taken; }
     bool PadTaken() const { return padTaken_; }
+    // The panel (or Music settings' window) is shown over the game: a takeover's count-in waits while it is.
+    void SetPanelShown(bool shown) { panelShown_ = shown; }
+    bool PanelShown() const { return panelShown_; }
     // The frames of the replay's round now playing (0 outside a replay).
     void SetTotal(int frames) { total_ = frames; }
     int Total() const { return total_; }
@@ -168,7 +171,7 @@ private:
         }
         settings_.gliding = false;
     }
-    std::atomic<bool> offered_{false}, inUse_{false}, editing_{false}, padTaken_{false};
+    std::atomic<bool> offered_{false}, inUse_{false}, editing_{false}, padTaken_{false}, panelShown_{false};
     std::atomic<bool> renderAsked_{false}, cancelAsked_{false};
     std::atomic<int> render_{0};
     std::atomic<int> frame_{-1}, total_{0}, seek_{0}, seekFrame_{0}, floor_{0};

@@ -11,8 +11,12 @@
 #include "../ui/ReplaysView.hxx"
 #include <imgui.h>
 #include <algorithm>
+#include <cmath>
+#include <chrono>
+#include <cstdio>
 #include <cstring>
 #include <memory>
+#include <thread>
 namespace {
 template<class Draw>
 void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersView& layers,int& mode,int h,const Draw& draw) {
@@ -32,16 +36,32 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
         Require(strip->Pos.x>=vp->Pos.x&&strip->Pos.x+strip->Size.x<=vp->Pos.x+vp->Size.x&&strip->Pos.y+strip->Size.y<=vp->Pos.y+vp->Size.y,"Replay strip left the screen");
         Require(!ImGui::GetIO().WantCaptureKeyboard&&!ImGui::GetIO().WantCaptureMouse,"Replay strip captured gameplay input");
     };
+    // The pad's glyphs the strip drew: its draw commands with a texture of their own (the prompt art), not the font's.
+    const auto stripImages=[&]{
+        const auto* strip=FindWindow("Replay strip");
+        int images=0;
+        if(strip)for(const auto& cmd:strip->DrawList->CmdBuffer)images+=cmd.ElemCount&&cmd.GetTexID()!=ImGui::GetIO().Fonts->TexID;
+        return images;
+    };
     const auto savedBrand=MenuPromptBrand();
     replay.pad=true;
-    for(const auto brand:{gamepads::PromptBrand{gamepads::Brand::PlayStation,gamepads::PlayStationArt::PS5},
+    for(const auto brand:{gamepads::PromptBrand{gamepads::Brand::Xbox},gamepads::PromptBrand{gamepads::Brand::PlayStation,gamepads::PlayStationArt::PS5},
                           gamepads::PromptBrand{gamepads::Brand::Nintendo},gamepads::PromptBrand{gamepads::Brand::Stick}}) {
         SetMenuPromptBrand(brand);
-        draw(brand.brand==gamepads::Brand::PlayStation?"replay-prompts-ps5":brand.brand==gamepads::Brand::Nintendo?"replay-prompts-nintendo":"replay-prompts-stick");
+        draw(brand.brand==gamepads::Brand::Xbox?"replay-prompts-xbox":brand.brand==gamepads::Brand::PlayStation?"replay-prompts-ps5":
+            brand.brand==gamepads::Brand::Nintendo?"replay-prompts-nintendo":"replay-prompts-stick");
         checkStrip("Branded replay strip missing");
+        // A glyph for each of the bar's seven buttons, RS (Hide), and Select and Y on the hint line. The art cache may
+        // have let a prompt go since it was loaded; it comes back over a few frames.
+        for(int frame=0;frame<200&&stripImages()!=10;++frame){std::this_thread::sleep_for(std::chrono::milliseconds(5));draw(nullptr);}
+        const int images=stripImages();
+        if(images!=10)std::fprintf(stderr,"replay strip prompt images: %d for brand %d\n",images,static_cast<int>(brand.brand));
+        Require(images==10,"The pad's strip did not draw a glyph for each bar button, Hide, Select and Y");
     }
     SetMenuPromptBrand(savedBrand);
     replay.pad=false;draw("replay-strip-keyboard");checkStrip("Replay strip missing at 1x");
+    if(stripImages()!=0)std::fprintf(stderr,"replay strip prompt images with the keys: %d\n",stripImages());
+    Require(stripImages()==0,"The keyboard's strip drew pad glyphs");
     // The hint line names the player's own panel key.
     replay.panelKey=3;draw("replay-strip-panel-key");checkStrip("Replay strip missing with another panel key");replay.panelKey=netplay::DefaultPanelKey;
     replay.paused=true;draw("replay-strip-paused");checkStrip("Replay strip missing while paused");
@@ -77,6 +97,28 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
     replay.meter=false;training.watching=false;
     replay.takeover=takeover::Phase::Playing;replay.plan.side=0;replay.plan.other=takeover::Other::Block;
     draw("replay-strip-takeover");checkStrip("Replay strip missing during a takeover");
+    // The count-in: a circle over the fight, above the strip and inside the screen, its ring filling as the seconds
+    // run (3 left of 3, 2 left, the last); gone once play starts, and never outside a takeover.
+    {
+        const auto* vp=ImGui::GetMainViewport();
+        replay.countInTotal=180;
+        for(const int left:{180,100,20}){
+            replay.countInLeft=left;draw(left==100?"replay-takeover-countin":nullptr);
+            Require(WindowDrawn("Takeover count-in"),"The takeover's count-in circle was not drawn");
+            const auto* circle=FindWindow("Takeover count-in");const auto* strip=FindWindow("Replay strip");
+            Require(circle->Pos.x>=vp->Pos.x&&circle->Pos.x+circle->Size.x<=vp->Pos.x+vp->Size.x&&circle->Pos.y>=vp->Pos.y&&
+                circle->Pos.y+circle->Size.y<=strip->Pos.y,"The count-in circle left the screen or met the strip");
+            Require(std::fabs(circle->Pos.x+circle->Size.x*.5f-(vp->Pos.x+vp->Size.x*.5f))<1&&circle->Pos.y+circle->Size.y*.5f<vp->Pos.y+vp->Size.y*.5f,
+                "The count-in circle was not centred above the fighters");
+            Require(!ImGui::GetIO().WantCaptureKeyboard&&!ImGui::GetIO().WantCaptureMouse,"The count-in circle took input from the fighter");
+        }
+        Require(takeover::SecondsLeft(180)==3&&takeover::SecondsLeft(100)==2&&takeover::SecondsLeft(20)==1,"The count-in's seconds were not 3, 2, 1");
+        replay.countInLeft=0;draw();
+        Require(!WindowDrawn("Takeover count-in"),"The count-in circle stayed once play started");
+        replay.countInLeft=60;replay.countInTotal=60;replay.takeover=takeover::Phase::Off;draw();
+        Require(!WindowDrawn("Takeover count-in"),"The count-in circle was drawn outside a takeover");
+        replay.countInLeft=replay.countInTotal=0;replay.takeover=takeover::Phase::Playing;
+    }
     replay.takeover=takeover::Phase::RoundOver;replay.plan.side=1;replay.plan.other=takeover::Other::FollowReplay;replay.pad=true;
     draw("replay-strip-takeover-round-over-pad");checkStrip("Replay strip missing at a takeover's round end");
     replay.takeover=takeover::Phase::Off;replay.plan={};replay.pad=false;
@@ -122,7 +164,9 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
         Require(hints[1].keys=="F12"&&hints[0].lit&&hints[2].lit,"The hint line did not name the player's panel key, or light Take and a slower speed");
         view.panelKey=netplay::DefaultPanelKey;view.picker=false;view.divisor=1;
         view.pad=true;
-        Require(StripHints(view)[0].keys!="F6 F7"&&!StripHints(view)[2].keys.empty(),"The pad's hint line did not name Select and Y");
+        Require(StripHints(view)[0].glyph&&!std::strcmp(StripHints(view)[0].glyph,"View")&&StripHints(view)[2].glyph&&!std::strcmp(StripHints(view)[2].glyph,"Y")&&
+            StripHints(view)[0].keys.empty(),"The pad's hint line did not show Select and Y as the pad's glyphs");
+        Require(StripControls(view)[0].glyph&&!std::strcmp(StripControls(view)[0].glyph,"RS"),"The pad's Hide did not show RS as the pad's glyph");
         view.pad=false;
         view.takeover=takeover::Phase::Playing;view.plan.other=takeover::Other::Block;
         Require(BarControls(view).empty()&&StripHints(view).empty(),"A takeover drew the replay bar or its hint line");

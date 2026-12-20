@@ -463,6 +463,7 @@ void DrawCameraPanel(const PanelFrame& frame, const std::filesystem::path& views
     }
     // The Replay tab takes the pad (the replay controls' own pad stands down), but not from a takeover's fighter.
     camera::Phone().SetPadTaken(!frame.settings && frame.shown == PanelView::Replay && replay.takeover == takeover::Phase::Off);
+    camera::Phone().SetPanelShown(frame.settings || frame.shown.has_value());
     // The video editor is drawn: the one fact the playback and this panel both read (Music settings takes the frame from it).
     const bool editor = replay.on && !frame.settings && frame.shown == PanelView::Editor;
     camera::Phone().SetEditing(editor);

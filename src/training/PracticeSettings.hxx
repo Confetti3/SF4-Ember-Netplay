@@ -4,6 +4,7 @@
 #include "../common/TrainingShortcutFlags.hxx"
 #include "RecordingStart.hxx"
 #include "ReplyPlans.hxx"
+#include "../common/ReplayTakeover.hxx"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -52,6 +53,14 @@ inline input::ShortcutFlags ReadShortcutFlags(const nlohmann::json& shortcuts, c
 inline nlohmann::json ShortcutFlagsJson(const input::ShortcutFlags& flags) {
     return {{"menu_tap", flags.menuTap}, {"game_menu", flags.gameMenu}, {"pad_back", flags.padBack}, {"corner_dummy", flags.cornerDummy}, {"corner_you", flags.cornerYou},
             {"record", flags.record}, {"play", flags.play}, {"hud", flags.hud}};
+}
+// The Replay tab's Takeover countdown from training.json's "replay" object, in
+// seconds: a file from before it, or a length not offered, counts in for the default.
+inline int ReadTakeoverCountdown(const nlohmann::json& practice) {
+    const auto replay = practice.is_object() ? practice.value("replay", nlohmann::json()) : nlohmann::json();
+    const auto seconds = replay.is_object() ? replay.value("takeover_countdown", nlohmann::json()) : nlohmann::json();
+    return seconds.is_number_integer() && !(seconds.is_number_unsigned() && seconds.get<std::uint64_t>() > 60) && seconds.get<std::int64_t>() >= 0
+        ? takeover::CountInOrDefault(static_cast<int>(seconds.get<std::int64_t>())) : takeover::kCountInDefault;
 }
 // A part of the HUD: its name in training.json, which is its row on the HUD
 // page too, and that row's label.

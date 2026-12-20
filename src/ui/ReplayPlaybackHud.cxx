@@ -30,6 +30,7 @@ void ReplayHudFeed::Fill(ReplayHudView& view, const ReplaysView& replays, bool k
     view.meter = replays.meterShown;
     view.armed = playback.armed; view.paused = playback.paused; view.divisor = playback.divisor;
     view.takeover = playback.takeover; view.plan = playback.plan;
+    view.countInLeft = playback.countInLeft; view.countInTotal = playback.countInTotal;
     view.picker = playback.picker; view.pickerSide = playback.pickerSide;
     view.round = playback.round; view.cursor = playback.cursor;
     for (int r = 0; r < replaytransport::kRounds; ++r) view.roundFrames[r] = static_cast<int>(playback.roundFrames[r]);
@@ -56,8 +57,10 @@ constexpr ImGuiWindowFlags Passive = ImGuiWindowFlags_NoDecoration | ImGuiWindow
 // ReplayHudScale 1. The hint line fits in the height the strip had without it,
 // so the chip under it still has room in a 720p window.
 constexpr float StripHeight = 82, TakeoverStripHeight = 68, StripLift = 64;
+// The takeover count-in circle's radius at ReplayHudScale 1.
+constexpr float CountInRadius = 40;
 // The bar's rounds and the gap under them, its buttons and the prompt on each; the hint line's text and the room it takes.
-constexpr float RoundsHeight = 12, RoundsGap = 4, BarButtonWidth = 62, BarPrompt = 22, HintText = 12, HintHeight = 18;
+constexpr float RoundsHeight = 12, RoundsGap = 4, BarButtonWidth = 62, BarPrompt = 22, HintText = 12, HintHeight = 18, HintGlyph = 15, ControlGlyph = 16;
 float HeightOf(const ReplayHudView& view) { return view.takeover == takeover::Phase::Off ? StripHeight : TakeoverStripHeight; }
 float TextWidth(float size, const std::string& text) { return ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0, text.c_str()).x; }
 // A button of the passive strip or picker under the pointer: the pointer is the
@@ -96,7 +99,7 @@ const char* OtherWord(takeover::Other other) {
 // Replay tab has it), so it shows after a pad press only.
 std::vector<StripControl> PlaybackControls(const ReplayHudView& view) {
     if (!view.pad) return {};
-    return {{PadButtonNames({"RS"}), loc::T("camera.bar.hide"), false, false, replaytransport::Command::HideBar}};
+    return {{std::string(), loc::T("camera.bar.hide"), false, false, replaytransport::Command::HideBar, "RS"}};
 }
 // The strip's controls while the player has a fighter: every pad button but
 // Back is the fighter's (ReplayTransport.hxx: ReplayPad in PadMode::Takeover).
@@ -105,8 +108,8 @@ std::vector<StripControl> TakeoverControls(const ReplayHudView& view) {
     const std::string backName = *back.name ? back.name : "View";
     using replaytransport::Command;
     return {
-        {backName + " \xC2\xB7 F6", loc::T("replays.takeover.retry"), view.takeover == takeover::Phase::RoundOver, false, Command::TakeoverPrimary},
-        {loc::Tf("replays.takeover.hold", backName) + " \xC2\xB7 F7", loc::T("replays.takeover.back"), false, false, Command::TakeoverSecondary},
+        {backName + " \xC2\xB7 F6", loc::T("replays.takeover.retry"), view.takeover == takeover::Phase::RoundOver, false, Command::TakeoverPrimary, view.pad ? "View" : nullptr},
+        {loc::Tf("replays.takeover.hold", backName) + " \xC2\xB7 F7", loc::T("replays.takeover.back"), false, false, Command::TakeoverSecondary, view.pad ? "View" : nullptr},
         // A click; the Replay tab has it too.
         {{}, loc::T(OtherWord(view.plan.other)), view.plan.other != takeover::Other::FollowReplay, false, Command::TakeoverOther}};
 }
@@ -124,14 +127,20 @@ float DrawStrip(const ReplayHudView& view, float alpha, const std::string& place
     const std::vector<BarControl> bar = BarControls(view);
     const std::vector<StripHint> hints = StripHints(view);
     // An item's key, then what it does; the speed has no key on the keyboard.
-    const auto keyWidth = [](const StripHint& hint, float k) { return hint.keys.empty() ? 0.f : TextWidth(HintText * k, hint.keys) + 6 * k; };
+    const auto keyWidth = [](const StripHint& hint, float k) {
+        return (hint.glyph ? (HintGlyph + 4) * k : 0.f) + (hint.keys.empty() ? 0.f : TextWidth(HintText * k, hint.keys) + 6 * k);
+    };
     const auto hintWidth = [&keyWidth](const StripHint& hint, float k) { return keyWidth(hint, k) + TextWidth(HintText * k, hint.label); };
     // The place changes every frame; the strip is measured on it with every digit as the widest, or it would
     // breathe in width (and shift, being centred) as the clock ticks.
     std::string stable = place;
     for (char& ch : stable) if (ch >= '0' && ch <= '9') ch = '8';
-    const auto controlWidth = [](const StripControl& control, float k) {
-        return (std::max)(92 * k, (std::max)(TextWidth(11 * k, control.keys), TextWidth(16 * k, control.label)) + 20 * k);
+    // A control's keys line: its pad glyph, then its keys.
+    const auto keysWidth = [](const StripControl& control, float k) {
+        return (control.glyph ? (ControlGlyph + (control.keys.empty() ? 0 : 4)) * k : 0.f) + TextWidth(11 * k, control.keys);
+    };
+    const auto controlWidth = [&keysWidth](const StripControl& control, float k) {
+        return (std::max)(92 * k, (std::max)(keysWidth(control, k), TextWidth(16 * k, control.label)) + 20 * k);
     };
     // The board's sizes, shrunk to fit a narrow window.
     float s = ReplayHudScale();
@@ -187,7 +196,12 @@ float DrawStrip(const ReplayHudView& view, float alpha, const std::string& place
             d->AddRectFilled(ImVec2(x, rowTop), ImVec2(x + w, bottom), v2::color::Fade(control.lit ? c.header : hovered ? c.hover : c.button, alpha), 4 * s);
             d->AddRect(ImVec2(x, rowTop), ImVec2(x + w, bottom), v2::color::Fade(control.lit || hovered ? c.accent : c.border, alpha), 4 * s, 0, (control.lit ? 2 : 1) * s);
             const float mid = x + w * .5f, cy = (rowTop + bottom) * .5f;
-            d->AddText(ImGui::GetFont(), 11 * s, ImVec2(mid - TextWidth(11 * s, control.keys) * .5f, cy - 13 * s), v2::color::Fade(c.muted, alpha), control.keys.c_str());
+            float kx = mid - keysWidth(control, s) * .5f;
+            if (control.glyph) {
+                DrawPromptGlyph(d, control.glyph, ImVec2(kx, cy - 17 * s), ControlGlyph * s, MenuArt(), ControlGlyph * s / 32, 0, MenuPromptBrand(), alpha);
+                kx += (ControlGlyph + 4) * s;
+            }
+            d->AddText(ImGui::GetFont(), 11 * s, ImVec2(kx, cy - 13 * s), v2::color::Fade(c.muted, alpha), control.keys.c_str());
             d->AddText(ImGui::GetFont(), 16 * s, ImVec2(mid - TextWidth(16 * s, control.label) * .5f, cy - 1 * s), v2::color::Fade(control.dimmed ? c.muted : c.text, alpha), control.label.c_str());
             x += w + 6 * s;
         }
@@ -203,7 +217,12 @@ float DrawStrip(const ReplayHudView& view, float alpha, const std::string& place
                 const bool hovered = alpha >= .5f && ImGui::IsMouseHoveringRect(from, to, false);
                 if (alpha >= .5f && Pressed(from, to, input)) { if (hint.command) input.clicked = hint.command; else input.options = true; }
                 if (hovered || hint.lit) d->AddRectFilled(from, to, v2::color::Fade(hint.lit ? c.header : c.hover, alpha), 3 * s);
-                d->AddText(ImGui::GetFont(), HintText * s, ImVec2(hx, hy), v2::color::Fade(hint.dimmed ? c.muted : c.text, alpha), hint.keys.c_str());
+                float kx = hx;
+                if (hint.glyph) {
+                    DrawPromptGlyph(d, hint.glyph, ImVec2(kx, hy - (HintGlyph - HintText) * .5f * s), HintGlyph * s, MenuArt(), HintGlyph * s / 32, 0, MenuPromptBrand(), hint.dimmed ? alpha * .6f : alpha);
+                    kx += (HintGlyph + 4) * s;
+                }
+                d->AddText(ImGui::GetFont(), HintText * s, ImVec2(kx, hy), v2::color::Fade(hint.dimmed ? c.muted : c.text, alpha), hint.keys.c_str());
                 d->AddText(ImGui::GetFont(), HintText * s, ImVec2(hx + keyWidth(hint, s), hy), v2::color::Fade(c.muted, alpha), hint.label.c_str());
                 hx += w + 24 * s;
             }
@@ -352,10 +371,11 @@ std::vector<StripHint> StripHints(const ReplayHudView& view) {
     using replaytransport::Command;
     // Select opens the side picker (lit while it is open); F6 and F7 take a side at once. Take and the speed are
     // dimmed where the game's own pace runs (the knockout, the round's end).
-    std::vector<StripHint> hints{{view.pad ? PadButtonNames({"View"}) : std::string("F6 F7"), loc::T("replays.hint.take"), view.picker, !view.armed, Command::Select},
+    // With the pad, Select and Y are its glyphs (StripHint::glyph); the keyboard names its keys.
+    std::vector<StripHint> hints{{view.pad ? std::string() : std::string("F6 F7"), loc::T("replays.hint.take"), view.picker, !view.armed, Command::Select, view.pad ? "View" : nullptr},
         {netplay::PanelKeyName(view.panelKey), loc::T("replays.hint.options"), false, false, std::nullopt}};
     const std::string speed = loc::T("replays.controls.speed") + std::string(" ") + SpeedWord(view.divisor);
-    hints.push_back({view.pad ? PadButtonNames({"Y"}) : std::string(), speed, view.divisor != 1, !view.armed, Command::CycleSpeed});
+    hints.push_back({std::string(), speed, view.divisor != 1, !view.armed, Command::CycleSpeed, view.pad ? "Y" : nullptr});
     return hints;
 }
 
@@ -388,6 +408,38 @@ ReplayHudInput DrawReplayStrip(const ReplayHudView& view) {
     return input;
 }
 
+void DrawTakeoverCountIn(const ReplayHudView& view) {
+    if (view.countInLeft <= 0 || view.takeover == takeover::Phase::Off) return;
+    const auto* vp = ImGui::GetMainViewport();
+    const auto& c = v2::Colors();
+    const float s = ReplayHudScale(), radius = CountInRadius * s, side = 2 * (radius + 4 * s);
+    // Over the fight, a little above the fighters' heads, where the eyes already are.
+    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * .5f, vp->Pos.y + vp->Size.y * .38f), ImGuiCond_Always, ImVec2(.5f, .5f));
+    ImGui::SetNextWindowSize(ImVec2(side, side), ImGuiCond_Always);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1, 1));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, 0);
+    if (ImGui::Begin("###Takeover count-in", nullptr, Passive)) {
+        auto* d = ImGui::GetWindowDrawList();
+        const ImVec2 p = ImGui::GetWindowPos(), centre(p.x + side * .5f, p.y + side * .5f);
+        // An ink disc with an ivory ring, which the accent fills clockwise from the top as the seconds run.
+        d->AddCircleFilled(centre, radius, v2::color::Alpha(c.ink, .72f), 48);
+        d->AddCircle(centre, radius - 3 * s, v2::color::Alpha(c.text, .9f), 48, 2 * s);
+        const float filled = takeover::CountInFilled(view.countInLeft, view.countInTotal);
+        if (filled > 0) {
+            constexpr float top = -1.5707964f, turn = 6.2831855f;
+            d->PathArcTo(centre, radius - 3 * s, top, top + turn * filled, 48);
+            d->PathStroke(c.accent, 0, 5 * s);
+        }
+        const std::string seconds = std::to_string(takeover::SecondsLeft(view.countInLeft));
+        const float size = radius * .95f;
+        d->AddText(ImGui::GetFont(), size, ImVec2(centre.x - TextWidth(size, seconds) * .5f, centre.y - size * .5f), c.text, seconds.c_str());
+    }
+    ImGui::End();
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar(3);
+}
 void DrawReplayLanes(const ReplayHudView& view) {
     const auto* vp = ImGui::GetMainViewport();
     // The game's HUD on the window, as the match HUD measures it.

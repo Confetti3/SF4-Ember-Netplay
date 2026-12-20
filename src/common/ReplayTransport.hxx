@@ -71,8 +71,12 @@ inline takeover::Step StepOf(Command command, takeover::Phase phase) {
 	if (phase == takeover::Phase::Off) return primary ? Step::TakePlayer1 : Step::TakePlayer2;
 	return primary ? Step::Retry : Step::BackToReplay;
 }
-// Where a command came from, for the glyphs the strip shows.
-enum class Device : std::uint8_t { Keyboard, Pad };
+// Where a command came from, for the glyphs the strip shows: the keys, the pad,
+// or a click on the strip or the panel (Pointer), which says nothing of the
+// player's device: the strip keeps the glyphs it showed (the panel's Replay tab
+// is driven by the pad as often as by the mouse).
+enum class Device : std::uint8_t { Keyboard, Pad, Pointer };
+inline Device ShownDevice(Device shown, Device from) { return from == Device::Pointer ? shown : from; }
 
 // What the cadence call sees. Read only what is needed: nothing but
 // `netplay` and `recorderMode` is read outside a replay's playback.
@@ -430,9 +434,11 @@ private:
 // is -1 (Left), 1 (Right) or 0 (A or a click on the value): the speed goes
 // slower to the left, faster to the right and round on A; the other fighter
 // goes through its four (Follow replay, Stand, Block, Low block), back to the
-// left; the rest switch on or off whatever the step.
-enum class ReplayOption : std::uint8_t { Speed, Lanes, Meter, Other, Bar };
-constexpr int kReplayOptions = 5;
+// left; the rest switch on or off whatever the step. The Takeover countdown
+// is the player's saved choice, not the playback's: it asks for no command,
+// and the tab keeps it itself (ui/TrainingPanel.hxx: SetTakeoverCountdown).
+enum class ReplayOption : std::uint8_t { Speed, Lanes, Meter, Other, Countdown, Bar };
+constexpr int kReplayOptions = 6;
 inline std::vector<Command> OptionCommands(ReplayOption option, int step) {
 	switch (option) {
 	case ReplayOption::Speed: return {step < 0 ? Command::Slower : step > 0 ? Command::Faster : Command::CycleSpeed};
@@ -440,6 +446,7 @@ inline std::vector<Command> OptionCommands(ReplayOption option, int step) {
 	case ReplayOption::Meter: return {Command::Meter};
 	case ReplayOption::Other: return std::vector<Command>(step < 0 ? takeover::OtherCount - 1 : 1, Command::TakeoverOther);
 	case ReplayOption::Bar: return {Command::HideBar};
+	case ReplayOption::Countdown: break;
 	}
 	return {};
 }
@@ -498,6 +505,13 @@ inline bool Jump(Command command, const JumpFrom& from, JumpGoal& goal) {
 	default: return false;
 	}
 }
+// The simulation flags as a jump lands, before the next battle update. The
+// cadence's freeze bit acts from the update after the call that writes it,
+// and the jump's updates ran with it clear, so a jump that waits at its goal
+// sets it itself: otherwise the next update plays one frame more, and a frame
+// back ends on the frame it began from (the in-game log of 12-20 showed each
+// press jumping to the same frame). One that plays on leaves it.
+inline unsigned LandedFlags(unsigned flags, bool play) { return play ? flags : flags | kReplayFreeze; }
 // Whether the playback takes a snapshot of the replay this update (one is due
 // by its spacing): the jumps back need them, and the game shows its save icon at
 // each one, so not always. While the video editor is open; once at the start of
@@ -550,6 +564,8 @@ struct View {
 	// The takeover as the last battle update left it.
 	takeover::Phase takeover = takeover::Phase::Off;
 	takeover::Plan plan;
+	// The takeover's count-in (ReplayTakeover.hxx: CountIn), its frames left and in all; none left once play starts.
+	int countInLeft = 0, countInTotal = 0;
 	// The side picker is open (Picker), and the side it has chosen.
 	bool picker = false;
 	int pickerSide = 0;

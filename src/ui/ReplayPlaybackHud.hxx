@@ -47,6 +47,8 @@ struct ReplayHudView {
     // replay plays, and shows its own controls while the player has a fighter.
     takeover::Phase takeover = takeover::Phase::Off;
     takeover::Plan plan;
+    // The takeover's count-in (ReplayTakeover.hxx: CountIn): its frames left and in all; none once play starts.
+    int countInLeft = 0, countInTotal = 0;
     // The side picker Select opened, and the side it has chosen (ReplayTransport.hxx: Picker).
     bool picker = false;
     int pickerSide = 0;
@@ -78,6 +80,8 @@ struct StripControl {
     std::string keys, label;
     bool lit = false, dimmed = false;
     replaytransport::Command command = replaytransport::Command::TogglePause;
+    // With the pad: its button's glyph id (MenuGlyphs.hxx: BrandGlyph), drawn as the pad's art over what it does.
+    const char* glyph = nullptr;
 };
 // One item of the hint line under the bar while the replay plays: its key, what it does, and what a click does: the
 // command it sends, or with none it opens the panel's Replay tab.
@@ -85,6 +89,8 @@ struct StripHint {
     std::string keys, label;
     bool lit = false, dimmed = false;
     std::optional<replaytransport::Command> command;
+    // With the pad: its button's glyph id, drawn as the pad's art in place of the keys.
+    const char* glyph = nullptr;
 };
 // What the mouse did on the replay's controls this frame: the command of the
 // strip button or picker side clicked, whether the hint for the Replay options
@@ -123,4 +129,7 @@ ReplayHudInput DrawReplayStrip(const ReplayHudView& view);
 // Two narrow columns below the life bars, player 1 at the left edge of the
 // game's picture and player 2 at the right.
 void DrawReplayLanes(const ReplayHudView& view);
+// The takeover's count-in over the fight while it runs: an ink disc whose ivory
+// ring the accent fills clockwise, with the seconds left in it.
+void DrawTakeoverCountIn(const ReplayHudView& view);
 } }

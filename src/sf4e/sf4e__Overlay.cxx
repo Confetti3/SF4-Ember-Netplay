@@ -815,7 +815,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
             if(sf4e::ui::TakeForwardedMenuAction().kind==sf4e::ui::MenuAction::Close) s_trainingControls.Close();
         }
     }
-    sf4e::ui::DrawCameraPanel(panel, sf4e::netplay::SettingsStore::DefaultDirectory(), replayKeys, snapshot.replays, [&playback](sf4e::replaytransport::Command command) { sf4e::replayplayback::Submit(command, sf4e::replaytransport::Device::Keyboard, playback.session); }, music);
+    sf4e::ui::DrawCameraPanel(panel, sf4e::netplay::SettingsStore::DefaultDirectory(), replayKeys, snapshot.replays, [&playback](sf4e::replaytransport::Command command) { sf4e::replayplayback::Submit(command, sf4e::replaytransport::Device::Pointer, playback.session); }, music);
     sf4e::ui::DrawGameThemesFloat(focused, !training.available && snapshot.session.match == sf4e::netplay::MatchState::None && !presentation.Visible());
     sf4e::ui::OverlayLayersView layers;
     layers.shellVisible = presentation.Visible(); layers.shellAvailable = presentation.Available(); layers.exporting = exporting;
@@ -847,7 +847,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         sf4e::ui::PassiveOverlayShown(layers.shellVisible, layers.trainingControlsOpen, layers.nativePaused), GetTickCount64() / 1000.0));
     const auto hud = sf4e::ui::DrawOverlayLayers(layers, training);
     if (hud.open && !called) s_trainingControls.Open(focus);
-    if (hud.replay) sf4e::replayplayback::Submit(*hud.replay, sf4e::replaytransport::Device::Keyboard, playback.session);
+    if (hud.replay) sf4e::replayplayback::Submit(*hud.replay, sf4e::replaytransport::Device::Pointer, playback.session);
     // The hint's Replay options: the panel opens on its Replay tab, as its key does over a replay.
     if (hud.replayOptions) sf4e::ui::OpenReplayOptions();
     // Shown survives alt-tab and so do the pads; the cursor and keys are taken only with the focus.

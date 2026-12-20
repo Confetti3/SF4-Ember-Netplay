@@ -7211,6 +7211,12 @@ msgstr "Блокирует"
 msgid "replays.options.low"
 msgstr "Нижний блок"
 
+msgid "replays.options.countdown"
+msgstr "Отсчёт перед перехватом"
+
+msgid "replays.options.seconds"
+msgstr "{0} с"
+
 msgid "replays.options.bar"
 msgstr "Панель повтора"
 

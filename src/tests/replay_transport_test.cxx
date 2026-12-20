@@ -471,6 +471,63 @@ void TestJump() {
 	CHECK(!Jump(Command::TogglePause, from, goal));
 }
 
+// A frame back, played as the game runs it: the flags a battle update starts
+// with decide whether it simulates a frame; the cadence, during the update,
+// writes the freeze bit for the next one (clear while a jump plays); a jump
+// back loads its snapshot and plays to its goal, and lands after the update
+// that reaches it. Each press has to stand one frame further back, paused, and
+// stay there: without LandedFlags the update after the landing played on and
+// every press jumped to the same frame.
+struct FrameBackBattle {
+	Transport transport;
+	unsigned flags = 0;
+	int frame = 0;
+	// One battle update; `seeking` while a jump plays.
+	void Update(bool seeking) {
+		if (!(flags & kReplayFreeze)) ++frame;
+		if (transport.Hold() && !seeking) flags |= kReplayFreeze; else flags &= ~kReplayFreeze;
+	}
+	// A StepBack press, from the snapshot at `snapshot` of the round, and the ticks after it.
+	bool StepBack(int snapshot) {
+		JumpFrom from;
+		from.at = {0, frame}; from.paused = transport.Paused();
+		from.roundFrames[0] = 1000; from.earliest[0] = snapshot;
+		JumpGoal goal;
+		if (!Jump(Command::StepBack, from, goal)) return false;
+		if (!goal.play && !transport.Paused()) transport.Apply(Command::TogglePause);
+		// The update the press is taken in runs as its flags say and clears the bit for the next; then the snapshot loads.
+		Update(true);
+		frame = snapshot; flags = 0;
+		while (frame < goal.to.frame) Update(true);
+		flags = LandedFlags(flags, goal.play);
+		for (int tick = 0; tick < 10; ++tick) Update(false);
+		return true;
+	}
+};
+void TestFrameBackLands() {
+	FrameBackBattle battle;
+	for (int i = 0; i < 300; ++i) battle.Update(false);
+	CHECK(battle.frame == 300 && !battle.transport.Paused());
+	// From a playing replay and then paused: one frame back each press, and it stays there.
+	for (int expect = 299; expect > 290; --expect) {
+		CHECK(battle.StepBack(120));
+		CHECK(battle.frame == expect && battle.transport.Paused());
+	}
+	// The round's first snapshot is as far back as it goes.
+	battle.frame = 121;
+	CHECK(battle.StepBack(120) && battle.frame == 120);
+	CHECK(!battle.StepBack(120) && battle.frame == 120);
+	// A jump that plays on leaves the flags as the cadence wrote them.
+	CHECK(LandedFlags(0, true) == 0 && LandedFlags(kPauseOrHold, true) == kPauseOrHold);
+	CHECK(LandedFlags(0, false) == kReplayFreeze && LandedFlags(kPauseOrHold, false) == (kPauseOrHold | kReplayFreeze));
+}
+
+// The strip shows the glyphs of the device last used: a click on the strip or the panel (Pointer) says nothing of it.
+void TestShownDevice() {
+	CHECK(ShownDevice(Device::Keyboard, Device::Pad) == Device::Pad && ShownDevice(Device::Pad, Device::Keyboard) == Device::Keyboard);
+	CHECK(ShownDevice(Device::Pad, Device::Pointer) == Device::Pad && ShownDevice(Device::Keyboard, Device::Pointer) == Device::Keyboard);
+}
+
 // Snapshots show the game's save icon: taken with the video editor open, at each round's start, while the controls
 // are in use and on a jump's last stretch, and not while the replay only plays.
 void TestSnapshotWanted() {
@@ -691,8 +748,12 @@ void TestReplayOptions() {
 	sf4e::takeover::Other other = sf4e::takeover::Other::Stand;
 	for (Command command : back) { CHECK(command == Command::TakeoverOther); other = sf4e::takeover::NextOther(other); }
 	CHECK(other == sf4e::takeover::Other::FollowReplay);
-	// Every row asks for something, and the layers' are taken at any point of the playback.
-	for (int row = 0; row < kReplayOptions; ++row) CHECK(!OptionCommands(static_cast<ReplayOption>(row), 1).empty());
+	// Every row but the Takeover countdown asks for something, and the layers' are taken at any point of the playback.
+	// The countdown is the player's saved choice, which the tab keeps itself.
+	for (int row = 0; row < kReplayOptions; ++row) {
+		const ReplayOption option = static_cast<ReplayOption>(row);
+		for (int step : {-1, 0, 1}) CHECK(OptionCommands(option, step).empty() == (option == ReplayOption::Countdown));
+	}
 	CHECK(KindOf(Command::HideBar) == Kind::Layer && KindOf(Command::Inputs) == Kind::Layer && KindOf(Command::Meter) == Kind::Layer);
 }
 
@@ -728,6 +789,8 @@ int main() {
 	TestSessionQueue();
 	TestPad();
 	TestJump();
+	TestFrameBackLands();
+	TestShownDevice();
 	TestSnapshotWanted();
 	TestTakeoverPad();
 	TestPadMode();

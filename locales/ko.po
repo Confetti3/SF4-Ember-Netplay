@@ -7211,6 +7211,12 @@ msgstr "가드"
 msgid "replays.options.low"
 msgstr "앉아 가드"
 
+msgid "replays.options.countdown"
+msgstr "조작 전 카운트다운"
+
+msgid "replays.options.seconds"
+msgstr "{0}초"
+
 msgid "replays.options.bar"
 msgstr "리플레이 바"
 

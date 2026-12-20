@@ -465,6 +465,8 @@ void TrainingJourneys() {
  // The game thread's View on the pad is the file's as soon as the folder is known, before anything else reads the lab.
  SetTrainingDirectory(folder.wstring());
  Check(!TrainingPadBackOn(),"View on the pad read its default before the lab was loaded");
+ // A training.json from before the Replay tab's Takeover countdown counts a takeover in for the default, 1 s.
+ Check(ui::TakeoverCountdown()==1,"An older training.json did not count a takeover in for 1 s");
  std::filesystem::create_directory(folder/"recordings");
  for(const char* name:{"First","Second"}){std::ofstream file(folder/"recordings"/(std::string(name)+".json"));
   file<<training::ExportRecording(std::vector<training::Input>(name[0]=='F'?3:7));}
@@ -695,6 +697,21 @@ void TrainingJourneys() {
  Check(commands.empty(),"Editing reply settings submitted an invalid saved reply as an empty typed plan");
  const auto saved=[&]{std::ifstream file(folder/"training.json");nlohmann::json practice;file>>practice;return practice;};
  Check(saved()["reply"]["wake"]["on"]==true&&saved()["reply"]["block"]["on"]==true&&saved()["reply"]["hit"]["on"]==true,"Whenever it recovers did not become all three reversals");
+ // The Takeover countdown is kept in training.json with the rest; a length not offered is refused, and one saved
+ // that is not offered (or not a number) reads as the default.
+ ui::SetTakeoverCountdown(5);
+ Check(saved()["replay"]["takeover_countdown"]==5&&ui::TakeoverCountdown()==5,"The Takeover countdown was not saved");
+ ui::SetTakeoverCountdown(2);
+ Check(ui::TakeoverCountdown()==5&&saved()["replay"]["takeover_countdown"]==5,"A Takeover countdown not offered was taken");
+ ui::SetTakeoverCountdown(0);
+ Check(saved()["replay"]["takeover_countdown"]==0,"Takeover countdown Off was not saved");
+ for(const int seconds:{0,1,3,5})
+  Check(training::ReadTakeoverCountdown({{"replay",{{"takeover_countdown",seconds}}}})==seconds,"A saved Takeover countdown did not load");
+ for(const nlohmann::json& bad:{nlohmann::json(2),nlohmann::json(-3),nlohmann::json("3"),nlohmann::json(1.5),nlohmann::json(18446744073709551615ull)})
+  Check(training::ReadTakeoverCountdown({{"replay",{{"takeover_countdown",bad}}}})==1,"A Takeover countdown not offered did not load as 1 s");
+ Check(training::ReadTakeoverCountdown(nlohmann::json::object())==1&&training::ReadTakeoverCountdown({{"replay",3}})==1,
+  "A training.json without the countdown did not load it as 1 s");
+ ui::SetTakeoverCountdown(1);
  // Combo check's choices are kept in training.json with the rest.
  tabTo("check");reach("check.speed");press(MenuInput::Right);
  Check(saved()["combo_check"]["fast"]==true&&!saved()["combo_check"]["fighters"].empty(),"Combo check's speed was not saved");

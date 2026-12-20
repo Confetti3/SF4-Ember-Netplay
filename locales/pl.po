@@ -7211,6 +7211,12 @@ msgstr "Blokuje"
 msgid "replays.options.low"
 msgstr "Blok nisko"
 
+msgid "replays.options.countdown"
+msgstr "Odliczanie przed przejęciem"
+
+msgid "replays.options.seconds"
+msgstr "{0} s"
+
 msgid "replays.options.bar"
 msgstr "Pasek powtórki"
 
