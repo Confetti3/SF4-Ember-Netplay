@@ -1,4 +1,5 @@
 #include "TrainingRemote.hxx"
+#include "TrainingLab.hxx"
 #include "MenuRows.hxx"
 #include "Theme.hxx"
 #include "../third_party/qrcodegen/qrcodegen.hpp"
@@ -77,7 +78,7 @@ void ServeTrainingPhone(const training::View& view,const TrainingSubmit& submit)
     if(!lab.directory.empty()&&!training::Combos().Ready()) training::Combos().SetDirectory(lab.directory/L"combos");
     auto& phone=remote::Phone();
     remote::Settings now{lab.meter,lab.plans,lab.check,lab.recording};
-    bool changed=false,reply=false;
+    bool changed=false,reply=false,start=false;
     static std::string replyError;
     // Moves typed or picked on the phone go in the first slot, through the
     // same checks as the menu's; none turns every slot off, so the
@@ -96,12 +97,14 @@ void ServeTrainingPhone(const training::View& view,const TrainingSubmit& submit)
             Command command; command.action=Action::ComboStart; command.generation=view.generation; command.check=lab.check;
             if(view.available&&submit) submit(command);
         }
-        else if(remote::WriteLab(now,order.first,order.second)) { changed=true; reply|=remote::FindOption(order.first)->tab==remote::Tab::Reply; }
+        else if(remote::WriteLab(now,order.first,order.second)) {
+            changed=true; reply|=remote::FindOption(order.first)->tab==remote::Tab::Reply; start|=order.first=="recStart"||order.first=="recCountdown";
+        }
     }
     if(changed) {
-        lab.meter=now.meter; lab.plans=now.plans; lab.check=now.check; lab.recording=now.recording; SaveTrainingLab();
-        if(reply) SendTrainingPlan(view,submit);
-        SendTrainingRecordingStart(view,submit);
+        lab.meter=now.meter; lab.plans=now.plans; lab.check=now.check; lab.recording=now.recording; training_lab::Save();
+        if(reply) training_lab::SendPlan(view,submit);
+        if(start) training_lab::SendRecordingStart(view,submit);
     }
     static nlohmann::json shown;
     auto values=remote::ReadLab(now);

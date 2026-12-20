@@ -27,9 +27,4 @@ struct TrainingLabParts {
     training::ReplySlots& slots; const std::filesystem::path& directory;
 };
 TrainingLabParts TrainingLab();
-// Writes training.json; sends the dummy's plan with its reply (false, and said, when it cannot go).
-void SaveTrainingLab();
-// Sends how a recording starts when it is not what the session last took.
-void SendTrainingRecordingStart(const training::View& view, const TrainingSubmit& submit);
-bool SendTrainingPlan(const training::View& view, const TrainingSubmit& submit);
 } }

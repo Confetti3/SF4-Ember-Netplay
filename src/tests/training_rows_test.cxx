@@ -266,6 +266,22 @@ int main() {
         for (const char* id : flagIds) CHECK_MSG(!Entry(marked, id)->valueHighlighted && Entry(marked, id)->toggle == MenuSwitch::On, "%s", id);
     }
 
+    // Every battle gets the plan and how a recording starts again, so a
+    // command a reset dropped reaches the next battle; the same battle once.
+    lab.recording.countdown = 3;
+    for (const std::uint64_t generation : {std::uint64_t(40), std::uint64_t(41)}) {
+        view.generation = generation; sent.clear();
+        TrainingHotkeys(view, submit);
+        const auto count = [&](training::Action action) {
+            return std::count_if(sent.begin(), sent.end(), [&](const training::Command& c) { return c.action == action && c.generation == generation; });
+        };
+        CHECK(count(training::Action::DummyPlans) == 1 && count(training::Action::RecordingStart) == 1);
+        CHECK(std::any_of(sent.begin(), sent.end(), [](const training::Command& c) { return c.action == training::Action::RecordingStart && c.start.countdown == 3; }));
+        sent.clear(); TrainingHotkeys(view, submit);
+        CHECK(sent.empty());
+    }
+    lab.recording = {}; view.generation = 7;
+
     // An id the table does not have is left to its page's own handler.
     CHECK(!Apply(Adjust("reply-order", 1), context) && !Apply(Activate("record"), context));
     ImGui::EndFrame();

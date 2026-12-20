@@ -56,6 +56,12 @@ bool SendPlan(const training::View& view,const TrainingSubmit& submit) {
     if(!sent) Notice(loc::T("training.command_rejected"),true);
     return sent;
 }
+bool SendRecordingStart(const training::View& view,const TrainingSubmit& submit) {
+    Command command; command.action=Action::RecordingStart; command.generation=view.generation; command.start=lab.recording;
+    const bool sent=submit&&submit(command);
+    if(!sent) Notice(loc::T("training.command_rejected"),true);
+    return sent;
+}
 // The dummy's reply and the hotkeys; anything unreadable keeps its default.
 // Not until the directory is known, so a lookup before it is set (the match
 // meter, a test) does not stop the file being read once it is.
@@ -198,10 +204,10 @@ void TrainingHotkeys(const training::View& view,const TrainingSubmit& submit,boo
     TakePositionResult(view);
     if(!view.available||ImGui::GetIO().WantTextInput||ImGui::GetIO().KeyAlt) return;
     Load();
-    // The plan is the player's, so every battle gets it again.
+    // The plan and how a recording starts are the player's, so every battle
+    // gets them again: a command a reset dropped reaches the next battle.
     static std::uint64_t sent=0;
-    if(sent!=view.generation&&SendPlan(view,submit)) sent=view.generation;
-    SendTrainingRecordingStart(view,submit);
+    if(sent!=view.generation&&SendPlan(view,submit)&&SendRecordingStart(view,submit)) sent=view.generation;
     const auto pressed=[](int which) { return lab.keys[which]>=0&&ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_F1+lab.keys[which]),false); };
     if(pressed(ResetKey)) ResetPosition(view,submit);
     if(pressed(SaveKey)) SavePosition(view,submit);
@@ -209,14 +215,6 @@ void TrainingHotkeys(const training::View& view,const TrainingSubmit& submit,boo
     if(backToRoom&&ImGui::IsKeyPressed(ImGuiKey_F10,false)) TrainingBackToRoomPress(view,submit);
 }
 TrainingLabParts TrainingLab() { Load(); return {lab.meter,lab.plans,lab.check,lab.recording,lab.slots,lab.directory}; }
-// The session keeps it from battle to battle, so it goes only when it changed.
-void SendTrainingRecordingStart(const training::View& view,const TrainingSubmit& submit) {
-    if(lab.recording.onFirstInput==lab.recordingSent.onFirstInput&&lab.recording.countdown==lab.recordingSent.countdown) return;
-    training::Command command; command.action=training::Action::RecordingStart; command.generation=view.generation; command.start=lab.recording;
-    if(submit&&submit(command)) lab.recordingSent=lab.recording;
-}
-void SaveTrainingLab() { Save(); }
-bool SendTrainingPlan(const training::View& view,const TrainingSubmit& submit) { return SendPlan(view,submit); }
 training::MeterOptions TrainingMeterOptions() { Load(); return lab.meter; }
 void SetTrainingMeterOptions(const training::MeterOptions& options) { lab.meter=options; }
 void SetTrainingPositionKeys(int reset,int save) { Load(); lab.keys={{reset,save}}; }
