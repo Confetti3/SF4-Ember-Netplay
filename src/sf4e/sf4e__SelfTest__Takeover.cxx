@@ -9,6 +9,8 @@
 //             frame's positions, pauses, and steps back kStepsBack frames as
 //             Shift+F2 does: each press stands one frame further back, stays
 //             paused there, and shows the positions the forward pass had there.
+//             LT then goes back to the round's start, paused, and play goes on
+//             from there, so the passes below start where they always did.
 //   CountIn   then, with a 1 s count-in: P1 taken walking right, the fight
 //             has to stand still on the frame taken over until the circle is
 //             full, the walk held all the while, then play on. Retry counts
@@ -73,7 +75,7 @@ using replaytransport::Command;
 using takeover::Phase;
 
 enum class Stage { Listing, Watch, Watching, Done };
-enum class Pass { Waiting, Forward, Pausing, StepBack, CountIn, CountInRetry, CountInBack, Followed, Taken, Retried, Recorded, Stand, Block, Low, Followed2, Recorded2, Select, Picking, Shut, PickAgain, SelectTaken, SelectRetried,
+enum class Pass { Waiting, Forward, Pausing, StepBack, ToStart, CountIn, CountInRetry, CountInBack, Followed, Taken, Retried, Recorded, Stand, Block, Low, Followed2, Recorded2, Select, Picking, Shut, PickAgain, SelectTaken, SelectRetried,
 	Replay, RoundEnd, Held, Again, Back, Over };
 // What the fighter taken does: nothing, what was recorded, or a walk right then left.
 enum class Own { Nothing, Recording, Walk };
@@ -321,7 +323,16 @@ void Passes(const replaytransport::View& view) {
 			std::to_string(s.stepsLanded) + " of " + std::to_string(kStepsBack) + " presses from frame " + std::to_string(s.stepFrom) + s.stepMissed + s.stepCursors);
 		Say(s.stepsCompared >= kStepsBack / 2 && s.stepsSame == s.stepsCompared, "a frame back shows the positions the replay had there",
 			std::to_string(s.stepsSame) + " of " + std::to_string(s.stepsCompared) + " frames match the forward pass");
-		// Play on; the takeover passes follow.
+		// LT back to the round's start, where the takeover passes begin as they did without this pass.
+		Next(Pass::ToStart, Own::Nothing, {Command::ToStart});
+		break;
+	}
+	case Pass::ToStart: {
+		if (s.passTicks < kSecond / 2) break;
+		const std::uint32_t first = s.frames[Pass::Forward].empty() ? 0 : s.frames[Pass::Forward].begin()->first;
+		Say(view.cursor + 2 >= first && view.cursor <= first + 2 && view.paused, "LT goes back to the round's start and stays paused",
+			"at frame " + std::to_string(view.cursor) + ", the forward pass began at " + std::to_string(first));
+		s.fight = 0;
 		Next(Pass::Waiting, Own::Nothing, {Command::TogglePause});
 		break;
 	}
