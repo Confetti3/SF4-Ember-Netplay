@@ -33,16 +33,27 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
         Require(strip->Pos.x>=vp->Pos.x&&strip->Pos.x+strip->Size.x<=vp->Pos.x+vp->Size.x&&strip->Pos.y+strip->Size.y<=vp->Pos.y+vp->Size.y,"Replay strip left the screen");
         Require(!ImGui::GetIO().WantCaptureKeyboard&&!ImGui::GetIO().WantCaptureMouse,"Replay strip captured gameplay input");
     };
+    // The pad's glyphs the strip drew: its draw commands with a texture of their own (the prompt art), not the font's.
+    const auto stripImages=[&]{
+        const auto* strip=FindWindow("Replay strip");
+        int images=0;
+        if(strip)for(const auto& cmd:strip->DrawList->CmdBuffer)images+=cmd.ElemCount&&cmd.GetTexID()!=ImGui::GetIO().Fonts->TexID;
+        return images;
+    };
     const auto savedBrand=MenuPromptBrand();
     replay.pad=true;
-    for(const auto brand:{gamepads::PromptBrand{gamepads::Brand::PlayStation,gamepads::PlayStationArt::PS5},
+    for(const auto brand:{gamepads::PromptBrand{gamepads::Brand::Xbox},gamepads::PromptBrand{gamepads::Brand::PlayStation,gamepads::PlayStationArt::PS5},
                           gamepads::PromptBrand{gamepads::Brand::Nintendo},gamepads::PromptBrand{gamepads::Brand::Stick}}) {
         SetMenuPromptBrand(brand);
-        draw(brand.brand==gamepads::Brand::PlayStation?"replay-prompts-ps5":brand.brand==gamepads::Brand::Nintendo?"replay-prompts-nintendo":"replay-prompts-stick");
+        draw(brand.brand==gamepads::Brand::Xbox?"replay-prompts-xbox":brand.brand==gamepads::Brand::PlayStation?"replay-prompts-ps5":
+            brand.brand==gamepads::Brand::Nintendo?"replay-prompts-nintendo":"replay-prompts-stick");
         checkStrip("Branded replay strip missing");
+        // A glyph for each of the bar's seven buttons, RS (Hide), and Select and Y on the hint line.
+        Require(stripImages()==10,"The pad's strip did not draw a glyph for each bar button, Hide, Select and Y");
     }
     SetMenuPromptBrand(savedBrand);
     replay.pad=false;draw("replay-strip-keyboard");checkStrip("Replay strip missing at 1x");
+    Require(stripImages()==0,"The keyboard's strip drew pad glyphs");
     // The hint line names the player's own panel key.
     replay.panelKey=3;draw("replay-strip-panel-key");checkStrip("Replay strip missing with another panel key");replay.panelKey=netplay::DefaultPanelKey;
     replay.paused=true;draw("replay-strip-paused");checkStrip("Replay strip missing while paused");
@@ -145,7 +156,9 @@ void ShootReplayControls(sf4e::training::View& training,sf4e::ui::OverlayLayersV
         Require(hints[1].keys=="F12"&&hints[0].lit&&hints[2].lit,"The hint line did not name the player's panel key, or light Take and a slower speed");
         view.panelKey=netplay::DefaultPanelKey;view.picker=false;view.divisor=1;
         view.pad=true;
-        Require(StripHints(view)[0].keys!="F6 F7"&&!StripHints(view)[2].keys.empty(),"The pad's hint line did not name Select and Y");
+        Require(StripHints(view)[0].glyph&&!std::strcmp(StripHints(view)[0].glyph,"View")&&StripHints(view)[2].glyph&&!std::strcmp(StripHints(view)[2].glyph,"Y")&&
+            StripHints(view)[0].keys.empty(),"The pad's hint line did not show Select and Y as the pad's glyphs");
+        Require(StripControls(view)[0].glyph&&!std::strcmp(StripControls(view)[0].glyph,"RS"),"The pad's Hide did not show RS as the pad's glyph");
         view.pad=false;
         view.takeover=takeover::Phase::Playing;view.plan.other=takeover::Other::Block;
         Require(BarControls(view).empty()&&StripHints(view).empty(),"A takeover drew the replay bar or its hint line");
