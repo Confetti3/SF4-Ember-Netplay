@@ -33,8 +33,30 @@ int main() {
         }
         Require(!WriteLab(settings, "shown", 7) && !WriteLab(settings, "nothing", 0), "A value no choice names was taken");
         WriteLab(settings, "shown", 120); WriteLab(settings, "style", 2); WriteLab(settings, "replyChance", 50); WriteLab(settings, "replyTiming", -3); WriteLab(settings, "data_move", 0);
-        Require(settings.meter.shown == 120 && settings.meter.style == MeterStyle::Classic && settings.plan.chance == 50 && settings.plan.timing == -3 && !settings.meter.dataMove, "Settings were not written to their fields");
+        Require(settings.meter.shown == 120 && settings.meter.style == MeterStyle::Classic && settings.plans[Reversal::WakeUp].chance == 50 && settings.plans[Reversal::OnHit].timing == -3 && !settings.meter.dataMove, "Settings were not written to their fields");
         Require(ReadLab(settings)["shown"] == 120, "ReadLab missed a value");
+        // The reply's old options over the three reversals: every old id with
+        // its old choices, the old trigger chosen comes back, the old values
+        // write all three and a reversal's own only its own.
+        {
+            Settings reply;
+            for (const char* id : {"replyWhen", "replyBlocks", "replyChance", "replyTiming", "replyStance"})
+                Require(FindOption(id) && FindOption(id)->tab == Tab::Reply && FindOption(id)->lab, "An old reply option went");
+            Require(FindOption("replyWhen")->choices.size() == ReplyTriggers && FindOption("replyBlocks")->choices.size() == MaxReplyBlocks &&
+                FindOption("replyChance")->choices.size() == 4 && FindOption("replyTiming")->choices.size() == MaxReplyTiming - MinReplyTiming + 1 &&
+                FindOption("replyStance")->Switch(), "An old reply option lost its choices");
+            Require(WriteLab(reply, "replyWhen", 2) && reply.plans[Reversal::OnBlock].when == 2 && !ReversalOn(reply.plans, 0) && !ReversalOn(reply.plans, 2) &&
+                FindOption("replyWhen")->lab(reply, nullptr) == 2, "After blocking did not come back as itself");
+            Require(WriteLab(reply, "replyChance", 75) && reply.plans.by[0].plan.chance == 75 && reply.plans.by[1].plan.chance == 75 && reply.plans.by[2].plan.chance == 75,
+                "The old chance did not write all three");
+            Require(WriteLab(reply, "replyChanceHit", 25) && reply.plans.by[2].plan.chance == 25 && reply.plans.by[0].plan.chance == 75 && reply.plans.by[1].plan.chance == 75,
+                "A reversal's own chance wrote another");
+            Require(WriteLab(reply, "replyWakeOn", 1) && reply.plans[Reversal::WakeUp].when == 3 && ReversalOn(reply.plans, 1) && ValidReplyPlans(reply.plans), "Wake-up did not come on");
+            Require(WriteLab(reply, "replyWithBlock", RecordingsSource) && reply.plans.by[1].source == RecordingsSource, "On block's source was not set");
+            Require(WriteLab(reply, "replyBlocks", 4) && reply.plans[Reversal::OnBlock].blocks == 4, "The old block count did not set On block's");
+            Require(!WriteLab(reply, "replyWithBlock", RecordingsSource + 1) && !WriteLab(reply, "replyChanceWake", 30) && !WriteLab(reply, "replyTimingHit", MaxReplyTiming + 1) &&
+                !WriteLab(reply, "replyWhen", ReplyTriggers), "A value outside the choices was taken");
+        }
         // Game options become the Command the menu would send, setting only their own field.
         View view; view.generation = 7; view.available = view.ready = true; view.dummy.guard = 3;
         remote::Order order; std::string error;

@@ -2847,6 +2847,33 @@ msgstr "반격 순서"
 msgid "training.reply.order.detail"
 msgstr "켜진 슬롯 중 더미가 고르는 방식: 무작위(각 슬롯의 가중치에 따라) 또는 순서대로(하나씩 차례로)."
 
+msgid "training.menu.rev.mode.wake"
+msgstr "기상"
+
+msgid "training.menu.rev.mode.block"
+msgstr "가드 시"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "피격 시"
+
+msgid "training.menu.rev.wake.on"
+msgstr "기상 리버설"
+
+msgid "training.menu.rev.block.on"
+msgstr "가드 리버설"
+
+msgid "training.menu.rev.hit.on"
+msgstr "피격 리버설"
+
+msgid "training.menu.rev.with"
+msgstr "반격 방식"
+
+msgid "training.menu.rev.with.any"
+msgstr "아무 슬롯"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "녹화"
+
 msgid "training.reply.slot"
 msgstr "반격 슬롯 {0}"
 

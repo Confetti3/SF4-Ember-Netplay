@@ -6,18 +6,19 @@
 #include <functional>
 #include <mutex>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 // Every Training option the phone can change, in one table: the dummy, the
-// recording slots, the reply, the HUD and Combo check. The phone page draws
+// recording slots, the reply (its three reversals), the HUD and Combo check. The phone page draws
 // its tiles from this table, so a new option appears there without page work.
 // Pure: no sockets and no game. Options kept in the overlay's saved settings
 // (Lab) are changed on the overlay thread; the game's own (Game) go as Commands.
 namespace sf4e { namespace training { namespace remote {
 enum class Tab { Dummy, Reply, Hud, Tools };
 // The overlay's saved settings an option may change (TrainingPanel.cxx: Lab).
-struct Settings { MeterOptions meter; DummyPlan plan; combo_check::Settings check; };
+struct Settings { MeterOptions meter; ReplyPlans plans; combo_check::Settings check; };
 // value: what is stored and sent. key: the label's catalog id; text is shown when there is none.
 struct Choice { int value; const char* key; std::string text; };
 struct Option {
@@ -104,21 +105,61 @@ inline const std::vector<Option>& Options() {
         for (int slot = 0; slot < SlotCount; ++slot)
             game(("slot" + std::to_string(slot)).c_str(), "training.slot", slot + 1, OffOn(), [slot](const View& v) { return static_cast<int>(v.on[slot]); },
                 [slot](int value, const View& v) { Command c; c.action = Action::SlotOn; c.generation = v.generation; c.slot = slot; c.on = value != 0; return c; });
-        // The reply: when it plays (after how many blocks for a block count), how likely, how early or late, and a different stance.
-        const auto reply = [&](const char* id, const char* label, std::vector<Choice> choices, auto field) {
-            all.push_back(Lab(id, label, Tab::Reply, "training.reply", std::move(choices), Member(&Settings::plan, field)));
+        // The reply. Its old options first, over the three reversals: the one
+        // trigger they stand for (LegacyWhen; choosing one migrates to it), On
+        // block's count, and values that write all three. Then each reversal's own.
+        const auto reply = [&](std::string id, const char* label, const char* section, std::vector<Choice> choices, std::function<int(Settings&, const int*)> access) {
+            all.push_back(Lab(std::move(id), label, Tab::Reply, section, std::move(choices), std::move(access)));
         };
-        reply("replyWhen", "training.reply", {{0, "common.off", {}}, {1, "training.reply.hit", {}}, {2, "training.reply.block", {}}, {3, "training.reply.rise", {}}, {4, "training.reply.any", {}}, {BlockCountReply, "training.reply.block_count", {}}}, &DummyPlan::when);
+        const auto shared = [](auto field) {
+            return [field](Settings& s, const int* set) {
+                if (set) SetReplyValue(s.plans, field, *set);
+                return static_cast<int>(LegacyPlan(s.plans).*field);
+            };
+        };
+        const auto own = [](int reversal, auto field) {
+            return [reversal, field](Settings& s, const int* set) {
+                auto& value = s.plans.by[reversal].plan.*field;
+                if (set) value = static_cast<std::decay_t<decltype(value)>>(*set);
+                return static_cast<int>(value);
+            };
+        };
+        const char* const replySection = "training.reply";
+        reply("replyWhen", "training.reply", replySection, {{0, "common.off", {}}, {1, "training.reply.hit", {}}, {2, "training.reply.block", {}}, {3, "training.reply.rise", {}}, {4, "training.reply.any", {}}, {BlockCountReply, "training.reply.block_count", {}}},
+            [](Settings& s, const int* set) { if (set) s.plans = WithLegacyWhen(s.plans, *set); return LegacyWhen(s.plans); });
         {
             std::vector<Choice> blocks;
             for (int n = 1; n <= MaxReplyBlocks; ++n) blocks.push_back({n, nullptr, std::to_string(n)});
-            reply("replyBlocks", "training.reply.blocks", std::move(blocks), &DummyPlan::blocks);
+            reply("replyBlocks", "training.reply.blocks", replySection, std::move(blocks), own(static_cast<int>(Reversal::OnBlock), &DummyPlan::blocks));
         }
-        reply("replyChance", "training.reply.chance", Numbers({25, 50, 75, 100}, "%"), &DummyPlan::chance);
+        const std::vector<Choice> chance = Numbers({25, 50, 75, 100}, "%");
         std::vector<Choice> timing;
         for (int t = MinReplyTiming; t <= MaxReplyTiming; ++t) timing.push_back({t, nullptr, (t > 0 ? "+" : "") + std::to_string(t) + " f"});
-        reply("replyTiming", "training.reply.timing", std::move(timing), &DummyPlan::timing);
-        reply("replyStance", "training.reply.vary_stance", OffOn(), &DummyPlan::varyStance);
+        reply("replyChance", "training.reply.chance", replySection, chance, shared(&DummyPlan::chance));
+        reply("replyTiming", "training.reply.timing", replySection, timing, shared(&DummyPlan::timing));
+        reply("replyStance", "training.reply.vary_stance", replySection, OffOn(), shared(&DummyPlan::varyStance));
+        // Each reversal, a section of its own: on or off, what it replies with, and its values.
+        struct Named { const char* suffix; const char* section; const char* on; };
+        static const Named named[ReversalCount] = {{"Wake", "training.menu.rev.mode.wake", "training.menu.rev.wake.on"},
+            {"Block", "training.menu.rev.mode.block", "training.menu.rev.block.on"}, {"Hit", "training.menu.rev.mode.hit", "training.menu.rev.hit.on"}};
+        std::vector<Choice> with{{AnySlotSource, "training.menu.rev.with.any", {}}};
+        for (int slot = 0; slot < SlotCount; ++slot) with.push_back({slot, nullptr, std::to_string(slot + 1)});
+        with.push_back({RecordingsSource, "training.menu.rev.with.recordings", {}});
+        for (int i = 0; i < ReversalCount; ++i) {
+            const std::string suffix = named[i].suffix;
+            reply("reply" + suffix + "On", named[i].on, named[i].section, OffOn(), [i](Settings& s, const int* set) {
+                auto& when = s.plans.by[i].plan.when;
+                if (set) when = *set ? ReversalWhen[i] : 0;
+                return when ? 1 : 0;
+            });
+            reply("replyWith" + suffix, "training.menu.rev.with", named[i].section, with, [i](Settings& s, const int* set) {
+                if (set) s.plans.by[i].source = *set;
+                return s.plans.by[i].source;
+            });
+            reply("replyTiming" + suffix, "training.reply.timing", named[i].section, timing, own(i, &DummyPlan::timing));
+            reply("replyChance" + suffix, "training.reply.chance", named[i].section, chance, own(i, &DummyPlan::chance));
+            reply("replyStance" + suffix, "training.reply.vary_stance", named[i].section, OffOn(), own(i, &DummyPlan::varyStance));
+        }
         // The frame meter, then the Data panel and the hitboxes, as the HUD pages group them.
         const char* const frames = "training.frame_data";
         meter("style", "training.meter.style", frames, {{0, "training.meter.style.angled", {}}, {1, "training.meter.style.flat", {}}, {2, "training.meter.style.classic", {}}}, &MeterOptions::style);

@@ -2847,6 +2847,33 @@ msgstr "Orden de respuesta"
 msgid "training.reply.order.detail"
 msgstr "Cómo elige el muñeco entre las ranuras activas: al azar, cada ranura según su peso, o en orden, una tras otra."
 
+msgid "training.menu.rev.mode.wake"
+msgstr "Al levantarse"
+
+msgid "training.menu.rev.mode.block"
+msgstr "Al bloquear"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "Al recibir golpe"
+
+msgid "training.menu.rev.wake.on"
+msgstr "Respuesta al levantarse"
+
+msgid "training.menu.rev.block.on"
+msgstr "Respuesta al bloquear"
+
+msgid "training.menu.rev.hit.on"
+msgstr "Respuesta al recibir golpe"
+
+msgid "training.menu.rev.with"
+msgstr "Responder con"
+
+msgid "training.menu.rev.with.any"
+msgstr "Cualquier ranura"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "Grabaciones"
+
 msgid "training.reply.slot"
 msgstr "Ranura de respuesta {0}"
 

@@ -22,7 +22,7 @@ void HandleTrainingRemote(const MenuAction& action, std::string& error);
 // The lab's side, kept in TrainingPanel.cxx: its settings the phone changes in
 // place (read from training.json first), on the overlay thread only.
 struct TrainingLabParts {
-    training::MeterOptions& meter; training::DummyPlan& plan; training::combo_check::Settings& check;
+    training::MeterOptions& meter; training::ReplyPlans& plans; training::combo_check::Settings& check;
     training::ReplySlots& slots; const std::filesystem::path& directory;
 };
 TrainingLabParts TrainingLab();
