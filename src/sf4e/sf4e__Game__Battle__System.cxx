@@ -673,7 +673,11 @@ void fSystem::SysMain_HandleTrainingModeFeatures() {
 void fSystem::SysMain_UpdatePauseState() {
     if (simGate.LocalControllerOwnsBattle(ggpo != nullptr)) {
         (this->*rSystem::publicMethods.SysMain_UpdatePauseState)();
-        sf4e::battlePause.Publish(sf4e::NativePauseMenuOpen(*rSystem::GetSimulationFlags(this), *rSystem::GetPausingPlayer(this)));
+        const bool paused = sf4e::NativePauseMenuOpen(*rSystem::GetSimulationFlags(this), *rSystem::GetPausingPlayer(this));
+        // Each change, for the log: who opened the game's own pause menu, and when it went.
+        if (paused != sf4e::battlePause.Paused())
+            spdlog::info("Battle: the game's pause menu {}", paused ? "opened by player " + std::to_string(*rSystem::GetPausingPlayer(this) + 1) : std::string("closed"));
+        sf4e::battlePause.Publish(paused);
     } else {
         sf4e::battlePause.Publish(false);
     }
