@@ -171,7 +171,7 @@ inline std::string MigrateReplyMoves(const std::string& text) {
     return line;
 }
 // The reply slots, like the recording slots: each holds one typed move, is on
-// or off, and has a weight for the random draw (DummyPlan::order). The reply
+// or off, and has a weight for the random draw (ReplyPlans::order). The reply
 // plays one of the slots that are on; with none on, a recording that is on.
 struct ReplySlotSetting { std::string moves; bool on = false; int weight = 1; };
 using ReplySlots = std::array<ReplySlotSetting, SlotCount>;
@@ -192,18 +192,18 @@ inline bool BuildReply(const std::string& text, ReplyChoice& result, std::string
     result = ReplyChoice{}; result.moves = std::move(compiled.frames); result.offset = compiled.offset; result.anchor = compiled.anchor; result.hold = compiled.hold;
     return true;
 }
-// The plan for the slots that are on, each made as BuildReply makes one;
-// false with the first slot's error, leaving the output plan alone.
-inline bool BuildSlotPlan(const ReplySlots& slots, const DummyPlan& settings, DummyPlan& result, std::string& error) {
-    DummyPlan plan = settings; plan.choices.clear();
+// The choices for the slots that are on, each made as BuildReply makes one;
+// false with the first slot's error, leaving the output alone.
+inline bool BuildSlotChoices(const ReplySlots& slots, std::vector<ReplyChoice>& result, std::string& error) {
+    std::vector<ReplyChoice> choices;
     for (const auto& slot : slots) {
         if (!slot.on || combo::Clean(slot.moves).empty()) continue;
         ReplyChoice choice;
         if (!BuildReply(slot.moves, choice, error)) return false;
         choice.weight = (std::max)(1, (std::min)(MaxReplyWeight, slot.weight));
-        plan.choices.push_back(std::move(choice));
+        choices.push_back(std::move(choice));
     }
-    result = std::move(plan);
+    result = std::move(choices);
     return true;
 }
 // An integer in training.json, or the fallback when it is missing, not an
@@ -226,8 +226,8 @@ constexpr const char* ReversalKeys[ReversalCount] = {"wake", "block", "hit"};
 // built from the slots, BuildReplyPlans). A file from before them has only
 // the one plan's fields, which are migrated (MigratePlan); a newer one has
 // an object per reversal, each field read on its own, its default when it
-// is missing or wrong. order is shared. A missing count is one block, or two
-// for an old block count, as before.
+// is missing or wrong; order is the three's, On block's count in "block". A
+// missing count is one block, or two for an old block count, as before.
 inline ReplyPlans ReadReplyPlans(const nlohmann::json& reply) {
     DummyPlan old;
     old.when = JsonInt(reply, "when", 0, ReplyTriggers - 1, 0); old.blocks = JsonInt(reply, "blocks", 1, MaxReplyBlocks, old.when == BlockCountReply ? 2 : 1);
@@ -236,17 +236,16 @@ inline ReplyPlans ReadReplyPlans(const nlohmann::json& reply) {
     old.order = static_cast<Order>(JsonInt(reply, "order", 0, 1, 0));
     const bool split = reply.is_object() && std::any_of(std::begin(ReversalKeys), std::end(ReversalKeys), [&](const char* key) { return reply.contains(key); });
     if (!split) return MigratePlan(old);
-    ReplyPlans plans;
+    ReplyPlans plans; plans.order = old.order;
     for (int i = 0; i < ReversalCount; ++i) {
         const auto one = reply.value(ReversalKeys[i], nlohmann::json::object());
         ReversalPlan& reversal = plans.by[i];
-        reversal.plan.order = old.order;
         if (!one.is_object()) continue;
-        reversal.plan.when = one.value("on", nlohmann::json(false)) == true ? ReversalWhen[i] : 0;
+        reversal.on = one.value("on", nlohmann::json(false)) == true;
         reversal.source = JsonInt(one, "with", AnySlotSource, RecordingsSource, AnySlotSource);
-        reversal.plan.chance = JsonInt(one, "chance", 25, 100, 100); reversal.plan.timing = JsonInt(one, "timing", MinReplyTiming, MaxReplyTiming, 0);
-        reversal.plan.varyStance = one.value("vary_stance", nlohmann::json(false)) == true;
-        if (i == static_cast<int>(Reversal::OnBlock)) reversal.plan.blocks = JsonInt(one, "blocks", 1, MaxReplyBlocks, 1);
+        reversal.chance = JsonInt(one, "chance", 25, 100, 100); reversal.timing = JsonInt(one, "timing", MinReplyTiming, MaxReplyTiming, 0);
+        reversal.varyStance = one.value("vary_stance", nlohmann::json(false)) == true;
+        if (i == static_cast<int>(Reversal::OnBlock)) plans.blocks = JsonInt(one, "blocks", 1, MaxReplyBlocks, 1);
     }
     return plans;
 }
@@ -254,12 +253,12 @@ inline ReplyPlans ReadReplyPlans(const nlohmann::json& reply) {
 // share and one object per reversal. The old single plan's fields are not
 // written: a build from before the reversals reads the reply as Off.
 inline nlohmann::json ReplyPlansJson(const ReplyPlans& plans) {
-    nlohmann::json reply{{"order", static_cast<int>(plans.by[0].plan.order)}};
+    nlohmann::json reply{{"order", static_cast<int>(plans.order)}};
     for (int i = 0; i < ReversalCount; ++i) {
         const ReversalPlan& reversal = plans.by[i];
-        nlohmann::json one{{"on", ReversalOn(plans, i)}, {"with", reversal.source}, {"chance", reversal.plan.chance}, {"timing", reversal.plan.timing},
-            {"vary_stance", reversal.plan.varyStance}};
-        if (i == static_cast<int>(Reversal::OnBlock)) one["blocks"] = reversal.plan.blocks;
+        nlohmann::json one{{"on", reversal.on}, {"with", reversal.source}, {"chance", reversal.chance}, {"timing", reversal.timing},
+            {"vary_stance", reversal.varyStance}};
+        if (i == static_cast<int>(Reversal::OnBlock)) one["blocks"] = plans.blocks;
         reply[ReversalKeys[i]] = std::move(one);
     }
     return reply;
@@ -301,14 +300,14 @@ inline nlohmann::json ReplySlotsJson(const ReplySlots& slots) {
 inline bool BuildReplyPlans(const ReplySlots& slots, const ReplyPlans& settings, ReplyPlans& result, std::string& error) {
     ReplyPlans plans = settings;
     for (auto& reversal : plans.by) {
-        reversal.plan.choices.clear();
-        if (!reversal.plan.when || reversal.source == RecordingsSource) continue;
+        reversal.choices.clear();
+        if (!reversal.on || reversal.source == RecordingsSource) continue;
         ReplySlots used = slots;
         if (reversal.source != AnySlotSource) {
             used = ReplySlots{};
             used[reversal.source] = slots[reversal.source]; used[reversal.source].on = true; used[reversal.source].weight = 1;
         }
-        if (!BuildSlotPlan(used, reversal.plan, reversal.plan, error)) return false;
+        if (!BuildSlotChoices(used, reversal.choices, error)) return false;
     }
     result = std::move(plans);
     return true;

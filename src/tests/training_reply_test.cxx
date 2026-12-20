@@ -185,12 +185,9 @@ int main() {
             Require(frame(stun(0, 0, 1), true) && reports == 4 && timing.freed == -2 && timing.sent == 1 && timing.move == 2 &&
                 FramesBetween(timing.freed, timing.move) == "4", "A reply decided past the free frame lost it");
         }
-        DummyPlan plan;
-        Require(!DummyReplies(plan, 1, 0), "A dummy with no plan replied");
-        plan.when = 1; plan.chance = 50;
-        Require(DummyReplies(plan, 1, 49) && !DummyReplies(plan, 1, 50) && !DummyReplies(plan, 2, 0) && !DummyReplies(plan, 0, 0), "Reply chance or cause misjudged");
-        plan.when = 4;
-        Require(DummyReplies(plan, 3, 0) && ValidDummyPlan(plan), "A reply to anything missed a knockdown");
+        // The stun a reply answers: its own kind, or any for "any of them"; none answers no stun.
+        Require(!Answers(0, 1) && Answers(1, 1) && !Answers(1, 2) && !Answers(1, 0), "A reply's cause was misjudged");
+        Require(Answers(4, 3) && Answers(4, 1) && !Answers(4, 0), "A reply to anything missed a knockdown");
         {
             // A reply to getting up lets its move go only in a knockdown, whatever a hit's known length says.
             ReplySchedule wake, any; wake.when = 3;
@@ -202,19 +199,6 @@ int main() {
                 "A reply to getting up was due in a hit, or not in a knockdown");
             Require(ReplyFirstMoveDue(any, hit) && ReplyFirstMoveDue(any, standing), "A reply to any stun was not due in a hit");
         }
-        // Timing 0 is a reversal; a delayed reply waits up to a second past the free frame.
-        plan.timing = 30;
-        Require(ValidDummyPlan(plan) && MaxReplyTiming == 60 && MinReplyTiming == -5, "A delayed reply was refused");
-        plan.timing = MaxReplyTiming + 1;
-        Require(!ValidDummyPlan(plan), "A reply timing beyond its range was accepted");
-        plan.timing = MinReplyTiming - 1;
-        Require(!ValidDummyPlan(plan), "A reply timing before its range was accepted");
-        plan.timing = 0;
-        plan.when = BlockCountReply;
-        for (const int blocks : {0, 1, MaxReplyBlocks, MaxReplyBlocks + 1}) { plan.blocks = blocks; Require(ValidDummyPlan(plan) == (blocks >= 1 && blocks <= MaxReplyBlocks), "A block count out of range was accepted, or one in it refused"); }
-        plan.when = ReplyTriggers;
-        Require(!ValidDummyPlan(plan), "A reply trigger past the last was accepted");
-        plan.when = 4; plan.blocks = 2;
         // A recorded reply names no slot: it may play any slot that is on and
         // presses something (RecordingBank::Replyable), which the bank decides.
         RecordingBank bank;

@@ -52,7 +52,6 @@ int main() {
     const char* notation[] = {"MP+MK", "MP+MK", "LP+MP+MK", "LP+MP+MK", "MP+MK", "[MP+MK]", "[MP+MK]",
         "MP+MK", "[MP+MK]", "[MP+MK]", "LP+MP+MK", "[LP+MP+MK]", "[LP+MP+MK]",
         "LP+MP+MK", "[LP+MP+MK]", "[LP+MP+MK]", "LP+LK", "4LP+LK", "HP+HK", "66", "44", "8", "9", "7"};
-    DummyPlan settings; settings.when = 4; settings.chance = 75;
     std::string error;
     for (std::size_t i = 0; i < sizeof(names) / sizeof(*names); ++i) {
         sf4e::combo::Step step;
@@ -140,16 +139,17 @@ int main() {
         CHECK((mallet == std::vector<std::string>{"Mallet Smash LP 63214LP", "Mallet Smash MP 63214MP", "Mallet Smash HP 63214HP", "EX Mallet Smash 63214PP"}));
     }
     {
-        // The slots that are on make the plan's choices, with their weights and the settings' order.
+        // The slots that are on make the choices, with their weights.
         ReplySlots slots;
         slots[0] = {"]HP[", true, 3}; slots[1] = {"623P", true, 2}; slots[2] = {"44", false, 5}; slots[3] = {"", true, 1};
-        DummyPlan plan; error.clear(); settings.order = Order::InOrder;
-        CHECK(BuildSlotPlan(slots, settings, plan, error) && plan.choices.size() == 2 && plan.choices[0].weight == 3 && plan.choices[1].weight == 2 && plan.order == Order::InOrder && ValidDummyPlan(plan));
+        std::vector<ReplyChoice> choices; error.clear();
+        CHECK(BuildSlotChoices(slots, choices, error) && choices.size() == 2 && choices[0].weight == 3 && choices[1].weight == 2);
+        for (const auto& choice : choices) CHECK(ValidChoice(choice));
         slots[0].on = slots[1].on = false;
-        CHECK(BuildSlotPlan(slots, settings, plan, error) && plan.choices.empty());
+        CHECK(BuildSlotChoices(slots, choices, error) && choices.empty());
         slots[2] = {"not a move", true, 1};
-        plan.choices.clear(); plan.when = 7;
-        CHECK(!BuildSlotPlan(slots, settings, plan, error) && plan.when == 7);
+        choices.resize(3);
+        CHECK(!BuildSlotChoices(slots, choices, error) && choices.size() == 3);
     }
     CHECK(MigrateReplyMoves("throw") == "5LP+LK" && MigrateReplyMoves("dash") == "66");
 
@@ -254,11 +254,12 @@ int main() {
     // The three reversals in training.json's reply object.
     {
         const auto same = [](const ReplyPlans& a, const ReplyPlans& b) {
+            if (a.blocks != b.blocks || a.order != b.order) return false;
             for (int i = 0; i < ReversalCount; ++i)
             {
-                const DummyPlan& x = a.by[i].plan, & y = b.by[i].plan;
-                if (x.when != y.when || x.blocks != y.blocks || x.chance != y.chance || x.timing != y.timing || x.order != y.order ||
-                    x.varyStance != y.varyStance || x.choices.size() != y.choices.size() || a.by[i].source != b.by[i].source) return false;
+                const ReversalPlan& x = a.by[i], & y = b.by[i];
+                if (x.on != y.on || x.chance != y.chance || x.timing != y.timing || x.varyStance != y.varyStance || x.choices.size() != y.choices.size() || x.source != y.source)
+                    return false;
             }
             return true;
         };
@@ -279,20 +280,19 @@ int main() {
         // A newer file: each reversal read on its own, the old fields ignored.
         const ReplyPlans split = ReadReplyPlans(json::parse(R"({"when":1,"chance":25,"order":1,
             "wake":{"on":true,"with":3,"chance":50,"timing":-5,"vary_stance":true},"block":{"on":true,"blocks":4},"hit":{"on":false,"chance":75}})"));
-        CHECK(split[Reversal::WakeUp].when == 3 && split.by[0].source == 3 && split[Reversal::WakeUp].chance == 50 && split[Reversal::WakeUp].timing == -5 && split[Reversal::WakeUp].varyStance);
-        CHECK(split[Reversal::OnBlock].when == 2 && split[Reversal::OnBlock].blocks == 4 && split[Reversal::OnBlock].chance == 100 && split.by[1].source == AnySlotSource);
-        CHECK(split[Reversal::OnHit].when == 0 && split[Reversal::OnHit].chance == 75);
-        for (const auto& reversal : split.by) CHECK(reversal.plan.order == Order::InOrder);
+        CHECK(split[Reversal::WakeUp].on && split.by[0].source == 3 && split[Reversal::WakeUp].chance == 50 && split[Reversal::WakeUp].timing == -5 && split[Reversal::WakeUp].varyStance);
+        CHECK(split[Reversal::OnBlock].on && split.blocks == 4 && split[Reversal::OnBlock].chance == 100 && split.by[1].source == AnySlotSource);
+        CHECK(!split[Reversal::OnHit].on && split[Reversal::OnHit].chance == 75 && split.order == Order::InOrder);
         CHECK(same(reread(split), split) && ValidReplyPlans(split));
         // Wrong types, out of range, strings for numbers and huge numbers fall to defaults.
         const ReplyPlans wrong = ReadReplyPlans(json::parse(R"({"wake":{"on":1,"with":9,"chance":"50","timing":61,"vary_stance":"yes"},
             "block":{"on":true,"blocks":18446744073709551615,"chance":-9223372036854775808,"timing":1.5},"hit":"on"})"));
-        CHECK(wrong[Reversal::WakeUp].when == 0 && wrong.by[0].source == AnySlotSource && wrong[Reversal::WakeUp].chance == 100 &&
+        CHECK(!wrong[Reversal::WakeUp].on && wrong.by[0].source == AnySlotSource && wrong[Reversal::WakeUp].chance == 100 &&
             wrong[Reversal::WakeUp].timing == 0 && !wrong[Reversal::WakeUp].varyStance);
-        CHECK(wrong[Reversal::OnBlock].when == 2 && wrong[Reversal::OnBlock].blocks == 1 && wrong[Reversal::OnBlock].chance == 100 && wrong[Reversal::OnBlock].timing == 0);
-        CHECK(wrong[Reversal::OnHit].when == 0 && ValidReplyPlans(wrong));
-        CHECK(ReadReplyPlans(json::parse(R"({"when":18446744073709551615,"blocks":-1,"chance":101})"))[Reversal::OnBlock].blocks == 1);
-        CHECK(ReadReplyPlans(json::parse(R"({"when":5})"))[Reversal::OnBlock].blocks == 2);
+        CHECK(wrong[Reversal::OnBlock].on && wrong.blocks == 1 && wrong[Reversal::OnBlock].chance == 100 && wrong[Reversal::OnBlock].timing == 0);
+        CHECK(!wrong[Reversal::OnHit].on && ValidReplyPlans(wrong));
+        CHECK(ReadReplyPlans(json::parse(R"({"when":18446744073709551615,"blocks":-1,"chance":101})")).blocks == 1);
+        CHECK(ReadReplyPlans(json::parse(R"({"when":5})")).blocks == 2);
         for (const json& bad : {json(), json(5), json("reply"), json::array(), json::object()}) CHECK(same(ReadReplyPlans(bad), ReplyPlans{}));
         // A file with only the slots keeps them, the reversals off.
         const json slotsOnly = json::parse(R"({"slots":[{"moves":"5LP","on":true,"weight":3},{"moves":"","on":true},"bad",{"moves":"2MK","weight":99},{"moves":"5HP","on":"yes","weight":-4}]})");
@@ -300,26 +300,26 @@ int main() {
         CHECK(slots[0].moves == "5LP" && slots[0].on && slots[0].weight == 3);
         CHECK(!slots[1].on && slots[2].moves.empty() && slots[3].moves == "2MK" && !slots[3].on && slots[3].weight == MaxReplyWeight);
         CHECK(!slots[4].on && slots[4].weight == 1);
-        for (int i = 0; i < ReversalCount; ++i) CHECK(!ReversalOn(ReadReplyPlans(slotsOnly), i));
+        for (const auto& reversal : ReadReplyPlans(slotsOnly).by) CHECK(!reversal.on);
         CHECK(ReplySlotsJson(slots).size() == static_cast<std::size_t>(SlotCount) && ReadReplySlots(json{{"slots", ReplySlotsJson(slots)}})[3].moves == "2MK");
         CHECK(ReadReplySlots(json{{"moves", "focus"}})[0].on && ReadReplySlots(json{{"moves", "focus"}})[0].moves == MigrateReplyMoves("focus"));
         CHECK(ReadReplySlots(json(5))[0].moves.empty());
         // Each reversal's choices from the slots: any slot takes those on,
         // one slot that one alone, recordings none, off none.
         ReplySlots typed; typed[0] = {"5LP", true, 2}; typed[1] = {"2MK", false, 1}; typed[2] = {"", false, 1};
-        ReplyPlans settings; for (int i = 0; i < ReversalCount; ++i) settings.by[i].plan.when = ReversalWhen[i];
+        ReplyPlans settings; for (auto& reversal : settings.by) reversal.on = true;
         settings.by[1].source = 1; settings.by[2].source = RecordingsSource;
         ReplyPlans built; std::string error;
         CHECK(BuildReplyPlans(typed, settings, built, error) && ValidReplyPlans(built));
-        CHECK(built.by[0].plan.choices.size() == 1 && built.by[0].plan.choices[0].weight == 2);
-        CHECK(built.by[1].plan.choices.size() == 1 && built.by[1].plan.choices[0].weight == 1 && built.by[2].plan.choices.empty());
+        CHECK(built.by[0].choices.size() == 1 && built.by[0].choices[0].weight == 2);
+        CHECK(built.by[1].choices.size() == 1 && built.by[1].choices[0].weight == 1 && built.by[2].choices.empty());
         settings.by[1].source = 2;
-        CHECK(BuildReplyPlans(typed, settings, built, error) && built.by[1].plan.choices.empty());
+        CHECK(BuildReplyPlans(typed, settings, built, error) && built.by[1].choices.empty());
         // Text that cannot be read stops a reversal that uses it, not one that is off.
         typed[0].moves = "2MK > nonsense";
-        CHECK(!BuildReplyPlans(typed, settings, built, error) && !error.empty() && built.by[1].plan.choices.empty());
+        CHECK(!BuildReplyPlans(typed, settings, built, error) && !error.empty() && built.by[1].choices.empty());
         ReplyPlans off; ReplyPlans none;
-        CHECK(BuildReplyPlans(typed, off, none, error) && none.by[0].plan.choices.empty());
+        CHECK(BuildReplyPlans(typed, off, none, error) && none.by[0].choices.empty());
     }
     // How a recording starts: after standby with no countdown unless saved,
     // a countdown only of a choice, and a round trip keeps both.

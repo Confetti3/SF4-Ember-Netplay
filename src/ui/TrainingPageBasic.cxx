@@ -126,9 +126,9 @@ std::vector<TrainingRow> DummyRows() {
             for (int n = 1; n <= training::MaxReplyBlocks; ++n) options.push_back({n, std::to_string(n)});
             return options;
         },
-        [](const RowContext&) { return training_lab::State().plans[training::Reversal::OnBlock].blocks; },
-        [](const RowContext& c, int value) { training_lab::State().plans[training::Reversal::OnBlock].blocks = value; CommitPlans(c); });
-    count.why = [](const RowContext&) { return training::ReversalOn(training_lab::State().plans, static_cast<int>(training::Reversal::OnBlock)) ? nullptr : "training.menu.why.needs_block"; };
+        [](const RowContext&) { return training_lab::State().plans.blocks; },
+        [](const RowContext& c, int value) { training_lab::State().plans.blocks = value; CommitPlans(c); });
+    count.why = [](const RowContext&) { return training_lab::State().plans[training::Reversal::OnBlock].on ? nullptr : "training.menu.why.needs_block"; };
     count.phone = "replyBlocks";
     rows.push_back(count);
     auto quick = GameSetting("dummy.quick", "dummy", "training.dummy.quick", "quickStand", &DummyState::quickStand, "training.dummy.detail");

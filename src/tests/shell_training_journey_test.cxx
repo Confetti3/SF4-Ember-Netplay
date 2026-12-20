@@ -442,14 +442,16 @@ void TrainingJourneys() {
  HeadlessImGui imgui;auto& io=imgui.io;
  training::View v;v.available=v.ready=v.checkpoint=true;v.generation=77;v.lengths[0]=20;v.on[0]=true;v.playable=v.replyable=1;
  std::vector<training::Command> commands;
- training::DummyPlan runtimePlan;training::ReplyPlans lastPlans;
+ // The runtime's plans, and the first reversal that is on as it plays: when,
+ // the stun it answers (0 with all off), and its values; order is the three's.
+ struct RuntimePlan{int when=0,timing=0;std::vector<training::ReplyChoice> choices;training::Order order=training::Order::Random;};
+ RuntimePlan runtimePlan;training::ReplyPlans lastPlans;
  bool queueOpen=true;
  const auto submit=[&](training::Command c){
   if(!queueOpen)return false;
-  // The three reversals, and the first that is on as the plan the runtime plays (Wake-up's, off, when none is).
   if(c.action==training::Action::DummyPlans){
-   Check(training::ValidReplyPlans(c.plans),"Reply command failed the runtime validator");lastPlans=c.plans;runtimePlan=c.plans.by[0].plan;
-   for(int i=training::ReversalCount-1;i>=0;--i)if(training::ReversalOn(c.plans,i))runtimePlan=c.plans.by[i].plan;
+   Check(training::ValidReplyPlans(c.plans),"Reply command failed the runtime validator");lastPlans=c.plans;runtimePlan={};runtimePlan.order=c.plans.order;
+   for(int i=training::ReversalCount-1;i>=0;--i)if(c.plans.by[i].on)runtimePlan={training::ReversalWhen[i],c.plans.by[i].timing,c.plans.by[i].choices,c.plans.order};
   }
   commands.push_back(c);return true;
  };
@@ -721,7 +723,7 @@ void TrainingJourneys() {
   Check(ui::training_rows::ReversalMode()==mode,"The carousel did not reach its mode");};
  const char* const onIds[]={"rev.wake.on","rev.block.on","rev.hit.on"};
  for(int t=0;t<3;++t){reversalTo(t);reach(onIds[t]);press(MenuInput::Left);}
- Check(commands.size()==1&&runtimePlan.when==0&&!training::DummyReplies(runtimePlan,1,0)&&
+ Check(commands.size()==1&&runtimePlan.when==0&&
   !saved()["reply"]["wake"]["on"]&&!saved()["reply"]["block"]["on"]&&!saved()["reply"]["hit"]["on"]&&saved()["reply"]["slots"][0]["moves"]=="not a move","Invalid loaded text prevented Reply Off");
  const auto edit=[&](const char* text){reach("rev.slots");press(MenuInput::Select);choose("slots.0");choose("slot.moves");
   Check(TrainingNavigation().Editing(),"Reply editor did not open");TrainingNavigation().Draft(text);
@@ -735,7 +737,7 @@ void TrainingJourneys() {
  // Start with a valid reply on hit, then accept a nonempty line with no
  // moves. Rejection must preserve the editor, file and runtime together.
  edit("623HP");reversalTo(2);reach("rev.hit.on");press(MenuInput::Right);
- Check(runtimePlan.when==1&&!runtimePlan.choices.empty()&&training::DummyReplies(runtimePlan,1,0),"Valid reply did not become active");
+ Check(runtimePlan.when==1&&!runtimePlan.choices.empty(),"Valid reply did not become active");
  const auto active=saved();const auto activeFrames=runtimePlan.choices.size();commands.clear();
  edit("> ,");
  Check(commands.empty()&&saved()==active&&runtimePlan.when==1&&runtimePlan.choices.size()==activeFrames&&
@@ -744,7 +746,7 @@ void TrainingJourneys() {
  Check(TrainingNavigation().Draft()=="623HP","Rejected reply replaced the editor's accepted text");press(MenuInput::Back);press(MenuInput::Back);press(MenuInput::Back);
  reach("rev.hit.on");press(MenuInput::Left);
  Check(commands.size()==1&&runtimePlan.when==0&&runtimePlan.choices.empty()&&
-  !training::DummyReplies(runtimePlan,1,0)&&!saved()["reply"]["wake"]["on"]&&!saved()["reply"]["block"]["on"]&&!saved()["reply"]["hit"]["on"]&&saved()["reply"]["slots"][0]["moves"]=="623HP",
+  !saved()["reply"]["wake"]["on"]&&!saved()["reply"]["block"]["on"]&&!saved()["reply"]["hit"]["on"]&&saved()["reply"]["slots"][0]["moves"]=="623HP",
   "Reply Off disagreed with the saved settings or runtime after a rejected edit");
  // The editor still validates notation while Off; it cannot persist text
  // that would fail the next time replies are enabled.
@@ -760,9 +762,9 @@ void TrainingJourneys() {
   SetMenuEntriesProbe({});
  }
  tabTo("reply");reversalTo(1);reach("rev.block.on");press(MenuInput::Right);
- Check(runtimePlan.when==2&&lastPlans.by[1].plan.blocks==1,"On block did not reach the runtime");
+ Check(runtimePlan.when==2&&lastPlans.blocks==1,"On block did not reach the runtime");
  tabTo("dummy");reach("dummy.block-count");press(MenuInput::Right);
- Check(lastPlans.by[1].plan.blocks==2&&saved()["reply"]["block"]["blocks"]==2,"The number of blocks was not sent or saved");
+ Check(lastPlans.blocks==2&&saved()["reply"]["block"]["blocks"]==2,"The number of blocks was not sent or saved");
  tabTo("reply");reversalTo(1);reach("rev.block.on");press(MenuInput::Left);
  Check(runtimePlan.when==0,"Left on On block did not turn it off");
  // The slots: Select opens one's move list, a pick fills it and turns it
