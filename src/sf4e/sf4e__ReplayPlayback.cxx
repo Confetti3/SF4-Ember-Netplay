@@ -158,7 +158,7 @@ void SeekTo(const sf4e::replay::Recorder& recorder, int now, transport::Place to
 	if (to.round > recorder.round || (to.round == recorder.round && to.frame >= now)) {
 		phone.SetGoal(to.round, to.frame, play); phone.SetSeek(camera::Seek::Forward); s_seekTicks = 0;
 	}
-	else if (const Snap* best = s_snaps.Best(to.round, to.frame)) {
+	else if (const Snap* best = s_snaps.Best(to.round, transport::SnapshotFor(to.frame))) {
 		phone.SetGoal(to.round, to.frame, play); phone.SetSeek(camera::Seek::Back); s_seekTicks = 0;
 		spdlog::info("Camera: jumping back to frame {} of round {} from the snapshot at {} (from frame {})", to.frame, to.round + 1, best->frame, now);
 	}
@@ -176,7 +176,7 @@ void JumpBy(Command command, const sf4e::replay::Recorder& recorder, int now) {
 	for (int r = 0; r < transport::kRounds; ++r) {
 		from.roundFrames[r] = recorder.streams[r].frames;
 		const Snap* first = s_snaps.Earliest(r);
-		from.earliest[r] = first ? first->frame : -1;
+		from.earliest[r] = transport::Reachable(first ? first->frame : -1);
 	}
 	transport::JumpGoal goal;
 	if (!transport::Jump(command, from, goal)) return;
@@ -287,7 +287,7 @@ void Cadence::Run() {
 	// recorder's cursor, which is what a snapshot puts back and what the clock shows. The two drift apart by a frame
 	// where the game holds one but not the other (a pause), so the editor's frame is turned into the replay's here.
 	const int toReplay = recorder ? static_cast<int>(recorder->cursor) - rSystem::GetNumFramesSimulated_FixedPoint(system)->integral : 0;
-	{ const Snap* first = recorder ? s_snaps.Earliest(recorder->round) : nullptr; phone.SetFloor(first ? first->frame - toReplay : 0); }
+	{ const Snap* first = recorder ? s_snaps.Earliest(recorder->round) : nullptr; phone.SetFloor(first ? transport::Reachable(first->frame) - toReplay : 0); }
 	int want = 0; bool play = false;
 	if (route == transport::Route::Transport && !context.exporting && recorder && phone.TakeSeek(want, play)) {
 		// Before the first snapshot there is nowhere to go back to: the nearest place is the first one.
@@ -404,7 +404,7 @@ void sf4e::replayplayback::BeforeUpdate(Dimps::Game::Battle::System* system) {
 	if (phone.GetSeek() == camera::Seek::Back && phone.Goal(goalRound, goalFrame)) {
 		// The nearest snapshot at or before the goal that is still usable: a state whose claim was taken away is
 		// refused by Load, so it is skipped and dropped, and the jump falls back.
-		Snap* snap = s_snaps.Best(goalRound, goalFrame);
+		Snap* snap = s_snaps.Best(goalRound, transport::SnapshotFor(goalFrame));
 		s_snaps.DropUnusable(FreeSnap);
 		if (!snap) {
 			spdlog::warn("Camera: no snapshot is left to jump back to");
