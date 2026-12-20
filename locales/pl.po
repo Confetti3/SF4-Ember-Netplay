@@ -2781,6 +2781,12 @@ msgstr "Przywróć pozycję"
 msgid "training.position.reset.detail"
 msgstr "Cofa obie postacie tam, gdzie je zapisano."
 
+msgid "training.menu.why.not_in_fight"
+msgstr "Dostępne po rozpoczęciu walki."
+
+msgid "training.menu.why.no_position"
+msgstr "Najpierw zapisz pozycję."
+
 msgid "training.position.saved"
 msgstr "Pozycja zapisana."
 

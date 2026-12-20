@@ -2781,6 +2781,12 @@ msgstr "Obnovit pozici"
 msgid "training.position.reset.detail"
 msgstr "Vrátí oba bojovníky tam, kde byli uloženi."
 
+msgid "training.menu.why.not_in_fight"
+msgstr "K dispozici po začátku zápasu."
+
+msgid "training.menu.why.no_position"
+msgstr "Nejprve uložte pozici."
+
 msgid "training.position.saved"
 msgstr "Pozice uložena."
 

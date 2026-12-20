@@ -2781,6 +2781,12 @@ msgstr "Position zurücksetzen"
 msgid "training.position.reset.detail"
 msgstr "Setzt beide Kämpfer dorthin zurück, wo sie gespeichert wurden."
 
+msgid "training.menu.why.not_in_fight"
+msgstr "Verfügbar, sobald der Kampf läuft."
+
+msgid "training.menu.why.no_position"
+msgstr "Zuerst eine Position speichern."
+
 msgid "training.position.saved"
 msgstr "Position gespeichert."
 

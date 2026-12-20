@@ -2,6 +2,7 @@
 #include <optional>
 #include "TrainingPanel.hxx"
 #include "TrainingLab.hxx"
+#include "TrainingRows.hxx"
 #include "SystemMediaRows.hxx"
 #include "TrainingRemote.hxx"
 #include "MusicPanel.hxx"
@@ -46,36 +47,6 @@ std::string Buttons(unsigned bits) {
 // The lab (training.json, positions, the library) is TrainingLab.cxx.
 using namespace training_lab;
 auto& lab=training_lab::State();
-// The dummy's settings as the game's Training menu numbers them, and their
-// names (the phone remote's table has both): 0 action, 1 guard, 2 counter hit,
-// 3 quick stand, 4 either gauge.
-const remote::DummyKind& DummyKindAt(int kind) {
-    static const char* const ids[5]={"action","guard","counterHit","quickStand","super"};
-    return remote::DummyKindOf(ids[kind]);
-}
-std::vector<int> DummyChoices(int kind) {
-    std::vector<int> values;
-    for(const auto& choice:DummyKindAt(kind).choices) values.push_back(choice.value);
-    return values;
-}
-// Empty until the game's own setting has been read. The action's last three
-// are the pause menu's own and are named but never picked here.
-const char* DummyLabel(int kind,int value) {
-    if(kind==0&&value>=4&&value<=6) return loc::T(value==4?"training.dummy.human":value==5?"training.record":"training.play");
-    for(const auto& choice:DummyKindAt(kind).choices) if(choice.value==value) return loc::T(choice.key);
-    return "";
-}
-// Left and Right step a setting through its choices.
-int StepDummy(int kind,int value,int delta) {
-    const auto& choices=DummyChoices(kind);
-    const auto found=std::find(choices.begin(),choices.end(),value);
-    if(found==choices.end()) return choices[0];
-    // A jump of more than one (a value picked in its panel) lands where it was picked.
-    const int n=static_cast<int>(choices.size());
-    return choices[((static_cast<int>(found-choices.begin())+delta)%n+n)%n];
-}
-// A hotkey's key as the hint and its row show it.
-std::string KeyName(int which) { return lab.keys[which]<0?loc::T("common.off"):TrainingKeyName(lab.keys[which]); }
 constexpr const char* ReplyNames[]={"common.off","training.reply.hit","training.reply.block","training.reply.rise","training.reply.any","training.reply.block_count"};
 // The reply's slot rows, each as "On, ]HP[ x3" so the screen reader says all of it.
 std::string SlotValue(const training::ReplySlotSetting& slot) {
@@ -132,12 +103,9 @@ void OfferTrainingValues(std::vector<MenuEntry>& rows) {
     const char* sizes[]={"size.small","size.standard","size.large"};
     for(auto& e:rows) {
         std::vector<std::string> labels;
-        if(e.id.compare(0,6,"dummy-")==0) {
-            const std::string which=e.id.substr(6);
-            const int kind=which=="action"?0:which=="guard"?1:which=="counter"?2:which=="quick"?3:4;
-            for(const int value:DummyChoices(kind)) labels.push_back(DummyLabel(kind,value));
-        }
-        else if(e.id=="reply") for(const char* name:ReplyNames) labels.push_back(loc::T(name));
+        // The table's rows have theirs offered already.
+        if(training_rows::Find(e.id)) continue;
+        if(e.id=="reply") for(const char* name:ReplyNames) labels.push_back(loc::T(name));
         else if(e.id=="reply-blocks") for(int n=1;n<=training::MaxReplyBlocks;++n) labels.push_back(std::to_string(n));
         else if(e.id=="reply-order") labels={loc::T("training.order.random"),loc::T("training.order.in_order")};
         else if(e.id=="slot-weight") for(int w=1;w<=training::MaxReplyWeight;++w) labels.push_back(std::to_string(w));
@@ -157,15 +125,6 @@ void OfferTrainingValues(std::vector<MenuEntry>& rows) {
 std::vector<MenuEntry> ToolRows(const training::View& view,const std::string& screen) {
     Load();
     auto detailed=[](MenuEntry e,const char* detail){e.detail=detail;return e;};
-    auto opening=[](MenuEntry e){e.opens=true;return e;};
-    const auto& dummy=view.dummy;
-    if(screen=="dummy") return {
-        Value("dummy-action",loc::T("training.dummy.action"),DummyLabel(0,dummy.action),loc::T("training.dummy.detail")),
-        Value("dummy-guard",loc::T("training.dummy.guard"),DummyLabel(1,dummy.guard),loc::T("training.dummy.detail")),
-        Value("dummy-counter",loc::T("training.dummy.counter"),DummyLabel(2,dummy.counterHit),loc::T("training.dummy.detail")),
-        Value("dummy-quick",loc::T("training.dummy.quick"),DummyLabel(3,dummy.quickStand),loc::T("training.dummy.detail")),
-        Value("dummy-super",loc::T("training.dummy.super"),DummyLabel(4,dummy.super),loc::T("training.dummy.detail")),
-        Value("dummy-revenge",loc::T("training.dummy.revenge"),DummyLabel(4,dummy.revenge),loc::T("training.dummy.detail"))};
     if(screen=="reply") {
         // The old rows over the three reversals: the trigger they stand for
         // (LegacyWhen), its values, and On block's count.
@@ -211,19 +170,11 @@ std::vector<MenuEntry> ToolRows(const training::View& view,const std::string& sc
         }
         return rows;
     }
-    // With an attack on View in the layout the setting changes nothing: the layout's row decides.
-    const bool layoutView=TrainingPadButtons().viewFights;
-    return {
-        Row("save-pos",loc::T("training.position.save"),loc::T("training.position.save.detail"),view.ready),
-        Row("reset-pos",loc::T("training.position.reset"),loc::T("training.position.reset.detail"),view.ready&&view.checkpoint),
-        Value("key-0",loc::T("training.key.reset"),KeyName(ResetKey),loc::T("training.key.detail")),
-        Value("key-1",loc::T("training.key.save"),KeyName(SaveKey),loc::T("training.key.detail")),
-        Toggle("pad-back",loc::T("training.key.pad_back"),lab.padBack,
-            layoutView?loc::Tf("training.key.pad_back.layout",loc::Tf("button_layout.view_fight",TrainingPadNames().view)):std::string(loc::T("training.key.pad_back.detail")),!layoutView)};
+    return {};
 }
 void HandleTools(const MenuAction& a,const training::View& view,const TrainingSubmit& submit) {
+    if(training_rows::Apply(a,{view,submit})) return;
     if(a.kind==MenuAction::Adjust) {
-        const int step=a.delta>0?1:-1;
         if(a.id.compare(0,5,"reply")==0) {
             if(a.id.compare(0,11,"reply-slot-")==0) {
                 auto& slot=lab.slots[std::atoi(a.id.c_str()+11)];
@@ -254,29 +205,6 @@ void HandleTools(const MenuAction& a,const training::View& view,const TrainingSu
                 if(n) lab.lit[at][which]=((static_cast<int>(LitAt(at,which,n))+a.delta)%n+n)%n;
             }
         }
-        else if(a.id=="key-0"||a.id=="key-1") {
-            // One key does one thing, so the other row's key is passed over.
-            static const int choices[]={-1,0,1,2,3,8,10};
-            const int which=a.id[4]-'0', count=static_cast<int>(sizeof(choices)/sizeof(*choices));
-            int at=0;
-            for(int i=0;i<count;++i) if(choices[i]==lab.keys[which]) at=i;
-            do at=(at+count+step)%count; while(choices[at]>=0&&choices[at]==lab.keys[1-which]);
-            lab.keys[which]=choices[at]; Save();
-        }
-        else if(a.id=="pad-back") { SetPadBack(a.delta>0); Save(); }
-        else if(a.id.compare(0,6,"dummy-")==0) {
-            const std::string which=a.id.substr(6);
-            const auto& now=view.dummy;
-            Command command; command.action=Action::DummyState; command.generation=view.generation;
-            if(which=="action") command.dummy.action=StepDummy(0,now.action,a.delta);
-            else if(which=="guard") command.dummy.guard=StepDummy(1,now.guard,a.delta);
-            else if(which=="counter") command.dummy.counterHit=StepDummy(2,now.counterHit,a.delta);
-            else if(which=="quick") command.dummy.quickStand=StepDummy(3,now.quickStand,a.delta);
-            else if(which=="super") command.dummy.super=StepDummy(4,now.super,a.delta);
-            else if(which=="revenge") command.dummy.revenge=StepDummy(4,now.revenge,a.delta);
-            else return;
-            if(!submit||!submit(command)) Notice(loc::T("training.command_rejected"),true);
-        }
         return;
     }
     if(a.kind==MenuAction::TextAccepted&&a.id=="slot-moves") {
@@ -297,8 +225,6 @@ void HandleTools(const MenuAction& a,const training::View& view,const TrainingSu
         auto& slot=lab.slots[lab.slotAt]; slot.moves=PickedMoves(picks[at],at); slot.on=true;
         Save(); SendPlan(view,submit); TrainingNavigation().Replace("reply");
     }
-    else if(a.id=="save-pos") SavePosition(view,submit);
-    else if(a.id=="reset-pos") ResetPosition(view,submit);
 }
 }
 // Combo check: the player's combo against other fighters as the dummy
@@ -499,7 +425,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
   rows.push_back(Row("mirror",loc::T("training.mirror"),loc::T("training.mirror.detail"),ready&&v.mode==Mode::Idle&&v.lengths[v.selected]>0));
   for(std::size_t i=0;i<rows.size();++i){rows[i].wide=i>=SlotCount;rows[i].height=compactSlots?30:0;}
  }else if(screen=="tools"||screen=="dummy"||screen=="reply"||screen=="reply-slot"){
-  rows=ToolRows(v,screen);
+  rows=training_rows::HasPage(screen)?training_rows::Entries(screen,{v,submit}):ToolRows(v,screen);
   // The reply slots after the first two rows are laid out as the recording slots are.
   if(screen=="reply")for(std::size_t i=0;i<rows.size();++i){rows[i].wide=i<2||i>=2+SlotCount;rows[i].height=compactSlots?30:0;}
  }else if(IsMusicScreen(screen)){

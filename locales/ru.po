@@ -2781,6 +2781,12 @@ msgstr "Вернуть позицию"
 msgid "training.position.reset.detail"
 msgstr "Возвращает обоих бойцов туда, где они были сохранены."
 
+msgid "training.menu.why.not_in_fight"
+msgstr "Доступно после начала боя."
+
+msgid "training.menu.why.no_position"
+msgstr "Сначала сохраните позицию."
+
 msgid "training.position.saved"
 msgstr "Позиция сохранена."
 
