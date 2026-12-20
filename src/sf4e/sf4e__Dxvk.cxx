@@ -29,7 +29,7 @@ std::mutex s_lock;
 Status s_status;
 bool s_chosen = false;
 bool s_retried = false;
-Start s_start = Start::None;
+bool s_starting = false;
 CallerLog s_callers;
 
 fs::path KnownFolder(REFKNOWNFOLDERID id) {
@@ -197,27 +197,27 @@ void SetUnset(const std::string& name, const std::string& value) {
 IDirect3D9* WINAPI Create(UINT sdkVersion) {
     const void* from = _ReturnAddress();
     const auto caller = CallerOf(from);
+    // The caller's key and the stack text take the loader lock (module lookups),
+    // so they are built before s_lock; the lock only routes and claims.
+    const auto decides = DecidingFrame(caller.kinds);
+    const bool known = decides < caller.frames.size();
+    const auto deciderFile = known ? ModuleFile(ModuleAt(caller.frames[decides])).wstring() : std::wstring();
+    const auto deciderAt = known ? Where(caller.frames[decides]) : std::string("an unknown caller");
+    std::string stack;
+    for (const void* frame : caller.frames) stack += (stack.empty() ? "" : " < ") + Where(frame);
     Route route;
     Status work;
     std::string routeLog;
     {
         std::lock_guard<std::mutex> hold(s_lock);
-        route = RouteCall(caller.kinds, s_chosen, s_start);
+        route = RouteCall(caller.kinds, s_chosen, s_starting, s_status.outcome);
         if (route == Route::Off) s_status.outcome = Outcome::Off;
-        if (route != Route::Off) {
+        else if (s_callers.First(deciderFile + (route == Route::System ? L"|system" : L"|dxvk")))
             // Only the game's Direct3D goes to DXVK; Windows' own callers (the
             // opening movie's DirectShow graph) get the system's. DxvkConfig.hxx.
-            const auto decides = DecidingFrame(caller.kinds);
-            const auto key = (decides < caller.frames.size() ? ModuleFile(ModuleAt(caller.frames[decides])).wstring() : std::wstring()) + (route == Route::System ? L"|system" : L"|dxvk");
-            if (s_callers.First(key)) {
-                std::string stack;
-                for (const void* frame : caller.frames) stack += (stack.empty() ? "" : " < ") + Where(frame);
-                routeLog = fmt::format("Display: Direct3DCreate9 for {} gets {} (stack {})",
-                    decides < caller.frames.size() ? Where(caller.frames[decides]) : std::string("an unknown caller"),
-                    route == Route::System ? "the system's Direct3D 9" : "DXVK", stack);
-            }
-        }
-        if (route == Route::Dxvk) { s_start = Start::Starting; work = s_status; }
+            routeLog = fmt::format("Display: Direct3DCreate9 for {} gets {} (stack {})", deciderAt,
+                route == Route::System ? "the system's Direct3D 9" : "DXVK", stack);
+        if (route == Route::Dxvk) { s_starting = true; work = s_status; }
     }
     if (!routeLog.empty()) StartupLog::Log(spdlog::level::info, routeLog);
     if (route != Route::Dxvk) return s_systemCreate(sdkVersion);
@@ -226,7 +226,7 @@ IDirect3D9* WINAPI Create(UINT sdkVersion) {
     attempt.chosen = true;
     const auto publish = [&] {
         std::lock_guard<std::mutex> hold(s_lock);
-        s_start = work.outcome == Outcome::InUse ? Start::Ok : Start::Failed;
+        s_starting = false;
         s_status.outcome = work.outcome;
         s_status.gpus = work.gpus;
         s_status.gameFolderConf = work.gameFolderConf;
@@ -291,6 +291,8 @@ void Choose(const netplay::DxvkPreferences& preferences) {
     s_status.started = preferences;
     s_status.started.Normalize();
     s_chosen = preferences.enabled || EnvFlag("SF4E_VULKAN");
+    // Before the start is claimed the outcome is the not-yet-tried value; a start that ran keeps its own.
+    if (s_status.outcome == Outcome::Off || s_status.outcome == Outcome::NotTried) s_status.outcome = s_chosen ? Outcome::NotTried : Outcome::Off;
 #ifdef SF4E_DXVK_VERSION
     s_status.version = SF4E_DXVK_VERSION;
 #endif
@@ -299,7 +301,7 @@ void Choose(const netplay::DxvkPreferences& preferences) {
 IDirect3D9* SystemAfterFailedDevice(IDirect3D9* current, long result) {
     {
         std::lock_guard<std::mutex> hold(s_lock);
-        if (s_retried || !RetryOnSystem(s_status.outcome, result) || !s_systemCreate) return nullptr;
+        if (s_retried || s_starting || !RetryOnSystem(s_status.outcome, result) || !s_systemCreate) return nullptr;
         s_retried = true;
     }
     IDirect3D9* system = s_systemCreate(D3D_SDK_VERSION);
