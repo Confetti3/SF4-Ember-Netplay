@@ -454,6 +454,10 @@ mod tests {
             .read(|tx| Ok(crate::db::query_plan(tx, LATE)?))
             .await
             .unwrap();
-        assert_eq!(plan, ["SCAN attempts USING INDEX attempts_permitted"], "{plan:?}");
+        assert_eq!(
+            plan,
+            ["SCAN attempts USING INDEX attempts_permitted"],
+            "{plan:?}"
+        );
     }
 }
