@@ -4,6 +4,7 @@
 #include "MenuGlyphs.hxx"
 #include "../training/ComboStore.hxx"
 #include "Theme.hxx"
+#include "../common/JsonField.hxx"
 #include "../common/Localization.hxx"
 #include "../netplay/JsonFileStore.hxx"
 #include "../training/RecordingFile.hxx"
@@ -28,6 +29,9 @@ Lab lab;
 std::atomic<std::uint32_t> flagBits{input::ShortcutFlags{}.Bits()};
 std::uint64_t nextRequest=1;
 constexpr const wchar_t* PracticeFile=L"training.json";
+// The Replay tab's Takeover countdown in seconds (ReplayTakeover.hxx: CountIn), kept here with the rest of
+// training.json; the game thread reads it as a takeover starts (TakeoverCountdown).
+std::atomic<int> countdown{takeover::kCountInDefault};
 }
 Lab& State() { return lab; }
 void SetShortcutFlags(const input::ShortcutFlags& flags) {
@@ -43,7 +47,7 @@ void Save() {
         {"shortcuts",ShortcutFlagsJson(lab.flags)},
         {"meter",MeterOptionsJson(lab.meter)},{"recording",RecordingStartJson(lab.recording)},
         {"combo_check",{{"fighters",lab.check.fighters},{"standing",lab.check.standing},{"crouching",lab.check.crouching},
-            {"fast",lab.check.fast}}},{"panel",{{"tab",lab.tab}}}};
+            {"fast",lab.check.fast}}},{"panel",{{"tab",lab.tab}}},{"replay",{{"takeover_countdown",countdown.load()}}}};
     if(!netplay::json_file::Publish(lab.directory,PracticeFile,practice,error)) Notice(loc::T("training.save_failed"),true);
 }
 // The three reversals into the game, their typed replies made into input for either facing.
@@ -80,9 +84,10 @@ void Load() {
     SetShortcutFlags(ReadShortcutFlags(practice.value("shortcuts",nlohmann::json::object()),keys));
     lab.meter=ReadMeterOptions(practice.value("meter",nlohmann::json::object()));
     lab.recording=ReadRecordingStart(practice.value("recording",nlohmann::json::object()));
+    countdown=ReadTakeoverCountdown(practice);
     // A tab it does not know (an older file has none) leaves Basic Settings.
     const auto panel=practice.value("panel",nlohmann::json::object());
-    if(panel.is_object()&&panel.contains("tab")&&panel["tab"].is_string()&&training_rows::IsTab(panel["tab"].get<std::string>())) lab.tab=panel["tab"].get<std::string>();
+    if(const auto tab=sf4e::JsonField<std::string>(panel,"tab"); tab&&training_rows::IsTab(*tab)) lab.tab=*tab;
     // Combo check: fighters it does not know are dropped, in the roster's order.
     const auto check=practice.value("combo_check",nlohmann::json());
     if(check.is_object()) {
@@ -218,6 +223,13 @@ TrainingLabParts TrainingLab() { Load(); return {lab.meter,lab.plans,lab.check,l
 training::MeterOptions TrainingMeterOptions() { Load(); return lab.meter; }
 void SetTrainingMeterOptions(const training::MeterOptions& options) { lab.meter=options; }
 void SetTrainingPositionKeys(int reset,int save) { Load(); lab.keys={{reset,save}}; }
+int TakeoverCountdown() { return countdown; }
+void SetTakeoverCountdown(int seconds) {
+    Load();
+    if(!takeover::ValidCountIn(seconds)||seconds==countdown) return;
+    countdown=seconds;
+    Save();
+}
 std::string TrainingKeyName(int fromF1) { return "F"+std::to_string(fromF1+1); }
 gamepads::PositionNames TrainingPadNames() {
     return gamepads::ButtonPositionNames(MenuPromptDevice()==input::PadDirectInput?input::PadDirectInput:input::PadXInput,MenuPromptBrand());
