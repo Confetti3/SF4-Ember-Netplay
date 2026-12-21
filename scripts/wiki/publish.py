@@ -6,7 +6,6 @@ difference without committing. The token comes from GH_TOKEN, GITHUB_TOKEN or
 `gh auth token`, as for the build.
 """
 import argparse
-import base64
 import os
 import shutil
 import subprocess
@@ -55,12 +54,7 @@ def main():
 
     with tempfile.TemporaryDirectory() as folder:
         wiki = Path(folder)
-        # The token goes in a header, as actions/checkout does, and in the environment, so it is in no URL, no
-        # saved config and no command line that a failing git command prints.
-        basic = base64.b64encode(f"x-access-token:{auth}".encode()).decode()
-        env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_COUNT": "1",
-               "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
-               "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {basic}"}
+        env = build.git_env(auth)
         git = lambda *command: subprocess.run(["git", "-C", wiki, *command], check=True, env=env)
         clone = subprocess.run(["git", "clone", "-q", "--depth", "1", "-b", BRANCH,
                                 f"https://github.com/{args.repo}.wiki.git", wiki], capture_output=True, text=True, env=env)

@@ -187,4 +187,10 @@ assert page.splitlines()[2:] == \
 readme = (build.ROOT / "README.md").read_text(encoding="utf-8").splitlines()
 assert all(h in readme for h in build.README_PART), [h for h in build.README_PART if h not in readme]
 
+# Git talks to GitHub with the token in a header, never in a URL; with no token it asks for no login either.
+signed = build.git_env("secret")
+assert signed["GIT_CONFIG_KEY_0"] == "http.https://github.com/.extraheader" and signed["GIT_TERMINAL_PROMPT"] == "0"
+assert signed["GIT_CONFIG_VALUE_0"].startswith("AUTHORIZATION: basic ") and "secret" not in signed["GIT_CONFIG_VALUE_0"]
+assert "GIT_CONFIG_KEY_0" not in build.git_env(None)
+
 print("wiki checks passed")

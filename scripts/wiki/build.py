@@ -195,6 +195,17 @@ def token():
     return found
 
 
+def git_env(auth):
+    """The environment for git commands against GitHub: the token goes in a header, as actions/checkout does, and
+    in the environment, so it is in no URL, no saved config and no command line that a failing git command prints."""
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    if auth:
+        basic = base64.b64encode(f"x-access-token:{auth}".encode()).decode()
+        env.update({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
+                    "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {basic}"})
+    return env
+
+
 def fetch(url, auth, missing_ok=False):
     request = urllib.request.Request(url, headers={"Authorization": f"Bearer {auth}"} if auth else {})
     try:
@@ -425,7 +436,7 @@ def versions(repo, tags):
 def wiki_tags(repo):
     """The release tags of the repository's wiki, each with its commit: each release's wiki is a tag there."""
     listed = subprocess.run(["git", "ls-remote", "--refs", "--tags", f"https://github.com/{repo}.wiki.git", "v*"],
-                            capture_output=True, text=True, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+                            capture_output=True, text=True, env=git_env(token()))
     # A repository whose wiki was never created has no tags; any other failure would drop the Versions page.
     if listed.returncode and "Repository not found" not in listed.stderr:
         sys.exit(f"could not list the release tags of {repo}'s wiki: {listed.stderr.strip()}")
