@@ -30,7 +30,7 @@ jobs:
           git -c protocol.version=2 fetch --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
       - name: Cache cargo
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/registry
@@ -55,7 +55,7 @@ jobs:
         run: cargo test --locked
       # The SDK asks for Node 22.18 or later, newer than some runner images.
       - name: Install Node for the SDK tests
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
       # The same gate as the BridgeSdk ctest (cmake/RunSdkTests.cmake): the
