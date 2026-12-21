@@ -41,7 +41,7 @@ $stagingBridge = if ($target.channel -eq 'nightly') { 'ON' } else { 'OFF' }
 # Without it the build carries none and the setting falls back to Direct3D 9; '' clears an earlier configure's.
 if ($DxvkDll) { $DxvkDll = (Resolve-Path -LiteralPath $DxvkDll).Path }
 # The receipt says whether this build carries it (informational: a build without one is not refused).
-$dxvkReceipt = if ($DxvkDll) { [ordered]@{ tag = [string](Get-Content -LiteralPath (Join-Path $repo 'cmake/dxvk-pin.json') -Raw | ConvertFrom-Json).tag; sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $DxvkDll).Hash.ToLowerInvariant() } } else { $null }
+$dxvkReceipt = New-DxvkReceipt $repo $DxvkDll
 # The in-game self-tests (docs/development/IN_GAME_SELFTEST.md) are built only
 # for -SelfTest, and every other configure says OFF for the same reason. Their
 # receipt says selfTest, and Assert-BuildReceipt refuses it for a package.
