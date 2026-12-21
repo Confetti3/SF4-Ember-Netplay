@@ -172,6 +172,7 @@ pub(super) const MIGRATIONS: &[Migration] = migrations![
     "077_archive_product.sql",
     "078_steam_room_keys.sql",
     "079_private_partners.sql",
+    "080_archive_partners.sql",
 ];
 
 /// Checks what the database recorded against `migrations`, then applies each

@@ -235,7 +235,7 @@ static void WhenThePagesAreAsked() {
 
 static json GameJson(const std::string& digest) {
 	return {{"digest", digest}, {"crc", "0badf00d"}, {"url", "https://archive.example/games/" + digest + ".emberreplay"}, {"saved_at", 1700000000u}, {"size", 4096u},
-		{"fighters", {0, 17}}, {"names", {"Player 1", "Player 2"}}, {"countries", {"GB", ""}}, {"classes", {7, 0}}};
+		{"fighters", {0, 17}}, {"partners", {25, 0}}, {"names", {"Player 1", "Player 2"}}, {"countries", {"GB", ""}}, {"classes", {7, 0}}};
 }
 
 static void ReadingTheAnswer() {
@@ -250,6 +250,7 @@ static void ReadingTheAnswer() {
 	CHECK(page);
 	EXPECT(page->games.size() == 2 && page->games[0].digest == Digest(1) && page->games[0].set == "emt_a" && page->games[0].round == "Top 8" && page->games[0].phase == "Winners");
 	EXPECT(page->games[0].fighters[1] == 17 && page->games[0].classes[0] == 7 && page->games[0].countries[0] == "GB" && page->games[0].countries[1].empty());
+	EXPECT(page->games[0].partners[0] == 25 && page->games[0].partners[1] == 0);
 	EXPECT(page->games[0].names[0] == "Player 1" && page->games[0].savedAt == 1700000000u && page->games[0].size == 4096u);
 	EXPECT(page->sets.size() == 1 && page->sets["emt_a"].score[0] == 2 && page->sets["emt_a"].score[1] == 1 && !page->sets["emt_a"].pack.empty());
 	EXPECT(page->events.size() == 1 && page->countries.size() == 2 && *page->total == 120 && *page->matching == 2);
@@ -263,6 +264,7 @@ static void ReadingTheAnswer() {
 	page = session::DecodeArchivePage(minimal);
 	CHECK(page && page->games.size() == 1);
 	EXPECT(page->games[0].fighters[0] == -1 && page->games[0].classes[1] == 0 && page->games[0].names[0].empty() && page->games[0].savedAt == 0);
+	EXPECT(page->games[0].partners[0] == -1 && page->games[0].partners[1] == -1);
 
 	// Members this build does not know are ignored, and values it does not know are none.
 	json odd = full;
@@ -272,11 +274,13 @@ static void ReadingTheAnswer() {
 	odd["games"][0]["tags"] = {"a"};
 	odd["games"][0]["classes"] = {11, 3};
 	odd["games"][0]["fighters"] = {300, 2};
+	odd["games"][0]["partners"] = {nullptr, 4};
 	odd["games"][0]["countries"] = {"gb", 5};
 	page = session::DecodeArchivePage(odd);
 	CHECK(page && page->games.size() == 2);
 	EXPECT(page->order == ar::Order::Newest && page->next.empty() && page->games[0].classes[0] == 0 && page->games[0].classes[1] == 3);
 	EXPECT(page->games[0].fighters[0] == -1 && page->games[0].fighters[1] == 2 && page->games[0].countries[0].empty());
+	EXPECT(page->games[0].partners[0] == -1 && page->games[0].partners[1] == 4);
 
 	// A replay's own round score, when it carries one; null says nothing.
 	json scored = full;

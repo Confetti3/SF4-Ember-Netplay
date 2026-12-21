@@ -16,6 +16,18 @@
 #include <optional>
 
 namespace sf4e { namespace ui {
+// The playlist holds a snapshot after the listing has gone. Both sources
+// name each known team; only an archive can have an unshared opponent.
+std::string PlaylistLabel(const QueuedGame& game) {
+ const auto side=[&](int at) {
+  const auto& name=game.names[at];
+  if(!name.empty()&&!ember::ValidFighter(game.partners[at]))return name;
+  const auto team=ReplayTeamName(game.fighters[at],game.partners[at]);
+  if(!name.empty())return loc::Tf("replays.player",name,team);
+  return game.Archived()&&!game.names[1-at].empty()?loc::Tf("archive.opponent",team):team;
+ };
+ return game.date+"  "+loc::Tf("replays.fighters",side(0),side(1));
+}
 namespace {
 // A listed replay's file, as its row names it and as a request sends it.
 std::string PathOf(const platform::replays::ArchivedReplay& replay){return platform::WideToUtf8(replay.path.wstring());}
@@ -74,14 +86,10 @@ std::string SetLabel(const Set& set){
 // A fighter's name, or that it is not one Ember knows.
 std::string FighterName(const Replay& r,int side){return ui::FighterName(r.fighters[side]);}
 // Whether the replay names partners (SFxT teams). SF4 rows have none and keep their Ultra/look text.
-bool HasPartners(const Replay& r){return r.partners[0]>=0||r.partners[1]>=0;}
-// A side's fighters: its point, with its partner when the game recorded a team.
-std::string SideFightersName(const Replay& r,int side){
- const std::string point=FighterName(r,side);
- return r.partners[side]>=0?loc::Tf("room.lineup_names",point,ui::FighterName(r.partners[side])):point;
+bool HasPartners(const Replay& r){return ember::ValidFighter(r.partners[0])||ember::ValidFighter(r.partners[1]);}
+std::string FightersText(const Replay& r){
+ return loc::Tf("replays.fighters",ReplayTeamName(r.fighters[0],r.partners[0]),ReplayTeamName(r.fighters[1],r.partners[1]));
 }
-// The fighters' names, "Ryu vs Ken", or the teams' "Ryu & Ken vs ...".
-std::string FightersText(const Replay& r){return loc::Tf("replays.fighters",SideFightersName(r,0),SideFightersName(r,1));}
 // The same with each one's Ultra: a card has room for them, the facts do not. A team game names its partner instead.
 std::string FightersUltraText(const Replay& r,const replayinputs::Player (&players)[2]){
  if(HasPartners(r))return FightersText(r);
@@ -93,9 +101,9 @@ QueuedGame QueuedFromReplay(const ShellView& v,const Replay& replay){
  QueuedGame queued;
  queued.path=PathOf(replay);
  queued.caption=WatchCaptionOf(v,queued.path);
- queued.label=ReplayRowLabel(replay.label,replay.names,replay.fighters);
  queued.date=replay.label;
- for(int side=0;side<2;side++){queued.names[side]=replay.names[side];queued.fighters[side]=replay.fighters[side];queued.classes[side]=replay.classes[side];}
+ for(int side=0;side<2;side++){queued.names[side]=replay.names[side];queued.fighters[side]=replay.fighters[side];queued.partners[side]=replay.partners[side];queued.classes[side]=replay.classes[side];}
+ queued.label=PlaylistLabel(queued);
  return queued;
 }
 // The replay a Replays row is of: "replay:<file>", or a set's last game, "set:<id>".
@@ -312,7 +320,7 @@ std::vector<MenuEntry> ReplaysPanel::Rows(const ShellView& v,const std::string& 
 // A replay's row, on Replays and on its set's own screen.
 MenuEntry ReplaysPanel::ReplayRow(const ShellView& v,const platform::replays::ArchivedReplay& replay,bool idle) const {
  const auto& r=v.replays;
- MenuEntry row=Row("replay:"+PathOf(replay),ReplayRowLabel(replay.label,replay.names,replay.fighters),loc::T(r.ready?"replays.row_detail":"replays.not_ready"));
+ MenuEntry row=Row("replay:"+PathOf(replay),ReplayRowLabel(replay),loc::T(r.ready?"replays.row_detail":"replays.not_ready"));
  // The label carries the players' own names, the portraits their fighters. The value says what Ember knows about it.
  row.userText=true;for(const auto& name:replay.names)NoteUserText(name);
  const auto known=[&](int side){return ember::ValidFighter(replay.fighters[side])?replay.fighters[side]:-1;};
@@ -324,7 +332,7 @@ MenuEntry ReplaysPanel::ReplayRow(const ShellView& v,const platform::replays::Ar
   if(!score.empty())row.value=row.value.empty()?score:score+" · "+row.value;
   std::string said=MatchText(*summary);
   for(int side=0;side<2;side++)said+="\n"+ReplayPlayerName(replay.names,side)+": "+
-   (replay.partners[side]>=0?SideFightersName(replay,side):LookText(summary->players[side]));
+   (ember::ValidFighter(replay.partners[side])?ReplayTeamName(replay.fighters[side],replay.partners[side]):LookText(summary->players[side]));
   row.detail=said+"\n\n"+row.detail;row.detailText=DetailText::Name;
  }
  // Select offers playback, adding to the Battle Log, exporting video, reading inputs, or its file in Explorer:
@@ -364,11 +372,13 @@ void ReplaysPanel::InputsRows(const ShellView& v,std::vector<MenuEntry>& rows) c
  const in::Match& match=detail.match;
  const in::Summary& summary=detail.summary;
  const std::string score=ScoreText(summary);
- rows.push_back(InfoRow("inputs-replay",ReplayLabel(detail.label,detail.names,detail.fighters),(score.empty()?"":score+"  ")+MatchText(summary),loc::T("replays.inputs_detail")));
+ rows.push_back(InfoRow("inputs-replay",ReplayLabel(detail.label,detail.names,detail.fighters,detail.partners),(score.empty()?"":score+"  ")+MatchText(summary),loc::T("replays.inputs_detail")));
  rows.back().userText=true;
  for(int side=0;side<2;side++){
   std::uint64_t presses=0;for(const auto count:summary.stats[side].presses)presses+=count;
-  rows.push_back(InfoRow("inputs-p"+std::to_string(side+1),loc::Tf("replays.player",ReplayPlayerName(detail.names,side),ReplayFighterName(detail.fighters[side])),loc::Tf("inputs.presses_value",presses),LookText(summary.players[side])+". "+PressesText(summary.stats[side])+". "+ActivityText(summary.stats[side])));
+  const auto team=ReplayTeamName(detail.fighters[side],detail.partners[side]);
+  const auto look=ember::ValidFighter(detail.partners[side])?std::string():LookText(summary.players[side])+". ";
+  rows.push_back(InfoRow("inputs-p"+std::to_string(side+1),loc::Tf("replays.player",ReplayPlayerName(detail.names,side),team),loc::Tf("inputs.presses_value",presses),look+PressesText(summary.stats[side])+". "+ActivityText(summary.stats[side])));
   rows.back().userText=!detail.names[side].empty();
  }
  for(std::size_t round=0;round<match.rounds.size();round++){
@@ -393,7 +403,7 @@ void ReplaysPanel::ExportCaption(const ShellView&,const netplay::PlayerPreferenc
  caption.name[0]=replay.names[0];caption.name[1]=replay.names[1];
  const bool named=!replay.names[0].empty()&&!replay.names[1].empty();
  caption.names=saved.exportNames&&named;
- caption.text=ReplayLabel(replay.label,replay.names,replay.fighters).substr(0,10);
+ caption.text=replay.label.substr(0,10);
  caption.line=saved.exportLine;caption.mark=saved.exportMark;meter=saved.exportMeter;
  if(named)for(const auto& set:sets_){
   const auto at=std::find(set.games.begin(),set.games.end(),&replay);
@@ -849,7 +859,7 @@ bool ReplaysPanel::DrawCard(const ShellView& v,const MenuEntry& e,ImVec2 min,ImV
  ImGui::PopFont();
  // Under the names: the fighters with their Ultras, then how it went. A match goes round by round
  // with its length; a set gives its game count, then game by game.
- std::string sub=HasPartners(*r)?FightersText(*r):r->summary?FightersUltraText(*r,r->summary->players):FightersText(*r),went;
+ std::string sub=r->summary?FightersUltraText(*r,r->summary->players):FightersText(*r),went;
  if(one)went=e.detail+" \xC2\xB7 "+SetScoresText(*one);
  else if(dateBelow){
   went=r->label;

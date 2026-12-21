@@ -15,6 +15,7 @@ struct Detail {
  std::string label, names[2];
  std::uint64_t time = 0;
  int fighters[2] = {-1, -1};
+ int partners[2] = {-1, -1};
  replayfiles::Provenance provenance = replayfiles::Provenance::Unknown;
  Match match;
  Summary summary;

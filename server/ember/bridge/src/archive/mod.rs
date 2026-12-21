@@ -43,6 +43,7 @@ pub struct Facts {
     pub crc: String,
     pub saved_at: i64,
     pub fighters: [u8; 2],
+    pub partners: [Option<u8>; 2],
     pub rounds: Option<[u8; 2]>,
     pub product: Game,
 }
@@ -55,6 +56,7 @@ impl Facts {
             crc: replay.crc_name(),
             saved_at: i64::from(replay.saved_at),
             fighters: replay.fighters,
+            partners: [None; 2],
             rounds: replay.rounds,
             product: Game::Usf4,
         }
@@ -67,6 +69,7 @@ impl Facts {
             crc: String::new(),
             saved_at: replay.saved_at,
             fighters: replay.fighters,
+            partners: replay.partners,
             rounds: replay.rounds,
             product: Game::Sfxt,
         }
@@ -199,8 +202,9 @@ pub fn admit(
     tx.execute(
         "INSERT INTO archive_games (digest, crc, saved_at, size, fighter_a, fighter_b, name_a, name_b, country_a, country_b,
             sent_side, match_id, event_title, round_label, phase, sent_by, charged, priority, replay, next_attempt_at, received_at, game,
-            rounds_a, rounds_b, rounds_read_at, product)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?20, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?19, ?21, ?22, ?23, ?19, ?24)
+            rounds_a, rounds_b, rounds_read_at, product, partner_a, partner_b, partners_read_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?20, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?19, ?21,
+            ?22, ?23, ?19, ?24, ?25, ?26, ?19)
          ON CONFLICT (digest) DO UPDATE SET
             name_a = excluded.name_a, name_b = excluded.name_b, country_a = excluded.country_a,
             country_b = excluded.country_b, sent_side = excluded.sent_side, match_id = excluded.match_id,
@@ -210,7 +214,8 @@ pub fn admit(
             state = 'pending', stored_at = NULL, last_error = NULL, first_attempt_at = NULL,
             next_attempt_at = MAX(archive_games.next_attempt_at, excluded.next_attempt_at),
             rounds_a = excluded.rounds_a, rounds_b = excluded.rounds_b, rounds_read_at = excluded.rounds_read_at,
-            product = excluded.product
+            product = excluded.product, partner_a = excluded.partner_a, partner_b = excluded.partner_b,
+            partners_read_at = excluded.partners_read_at
          WHERE archive_games.state = 'duplicate'",
         params![
             digest,
@@ -236,7 +241,9 @@ pub fn admit(
             game,
             rounds[0],
             rounds[1],
-            replay.product.as_str()
+            replay.product.as_str(),
+            replay.partners[0],
+            replay.partners[1]
         ],
     )?;
     crate::db::queued();

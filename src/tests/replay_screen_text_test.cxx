@@ -47,30 +47,40 @@ int main() {
 
 	// The row's label names the players; a fighter stands in for a name Ember did not note.
 	{
-		const std::string names[2] = {"Ann", ""};
-		const int fighters[2] = {0, 99};
-		Check(ReplayRowLabel("2026-10-05 23:35", names, fighters) ==
+		platform::replays::ArchivedReplay replay;
+		replay.label = "2026-10-05 23:35";
+		replay.names[0] = "Ann";
+		replay.fighters[0] = 0; replay.fighters[1] = 99;
+		Check(ReplayRowLabel(replay) ==
 			"2026-10-05 23:35  " + loc::Tf("replays.fighters", std::string("Ann"), std::string(loc::T("common.unavailable"))),
 			"A replay row's label did not name its players");
-		const std::string none[2];
-		const int known[2] = {0, 0};
+		replay.names[0].clear();
+		replay.fighters[1] = 0;
 		const std::string fighter = selection::FindFighter(0)->name;
-		Check(ReplayRowLabel("d", none, known) == "d  " + loc::Tf("replays.fighters", fighter, fighter), "An unnamed replay did not fall back to its fighters");
+		Check(ReplayRowLabel(replay) == replay.label + "  " + loc::Tf("replays.fighters", fighter, fighter), "An unnamed replay did not fall back to its fighters");
+		replay.partners[0] = 2; replay.partners[1] = 3;
+		const auto team = [&](int id) { return loc::Tf("room.lineup_names", fighter, selection::FindFighter(id)->name); };
+		Check(ReplayRowLabel(replay) == replay.label + "  " + loc::Tf("replays.fighters", team(2), team(3)), "Replay chooser dropped a partner");
 	}
 
 	// An archived game names a player only when they shared it: the other side is "Opponent" with its fighter, and a
 	// game that names neither side shows its fighters.
 	{
 		const std::string first = selection::FindFighter(0)->name, second = selection::FindFighter(1)->name;
-		const std::array<int, 2> fighters{{0, 1}};
-		const std::array<std::string, 2> shared{{"Ann", ""}}, theirs{{"", "Bob"}}, both{{"Ann", "Bob"}}, neither;
-		Check(std::string(loc::T("archive.opponent")) == "Opponent ({0})", "The English words are not Opponent with the fighter");
-		Check(ArchiveSideName(shared, fighters, 0) == "Ann" && ArchiveSideName(shared, fighters, 1) == loc::Tf("archive.opponent", second),
+		netplay::archive::Game game;
+		game.fighters = {0, 1};
+		Check(ArchiveSideName(game, 0) == first && ArchiveSideName(game, 1) == second, "Anonymous game lost its fighters");
+		game.names[0] = "Ann";
+		Check(ArchiveSideName(game, 0) == "Ann" && ArchiveSideName(game, 1) == "Opponent (" + second + ")",
 			"An unshared side opposite a named one is not Opponent with its fighter");
-		Check(ArchiveSideName(theirs, fighters, 0) == loc::Tf("archive.opponent", first) && ArchiveSideName(theirs, fighters, 1) == "Bob",
-			"An unshared first side is not Opponent with its fighter");
-		Check(ArchiveSideName(both, fighters, 0) == "Ann" && ArchiveSideName(both, fighters, 1) == "Bob", "Two shared names are not shown as they are");
-		Check(ArchiveSideName(neither, fighters, 0) == first && ArchiveSideName(neither, fighters, 1) == second, "A game that names no one does not show its fighters");
+		game.names[1] = "Bob";
+		Check(ArchiveSideName(game, 0) == "Ann" && ArchiveSideName(game, 1) == "Bob", "Two shared names are not shown as they are");
+		game.names[0].clear();
+		Check(ArchiveSideName(game, 0) == loc::Tf("archive.opponent", first), "An unshared first side is not Opponent with its fighter");
+		game.partners = {1, 0};
+		Check(ArchiveSideName(game, 0) == loc::Tf("archive.opponent", loc::Tf("room.lineup_names", first, second)),
+			"The unshared side lost its partner");
+		Check(ReplayTeamName(1, 0) == loc::Tf("room.lineup_names", second, first), "Partner zero missing or lineup reversed");
 	}
 
 	// Show lists by what Ember knows of a replay; Search by a player's or
@@ -78,6 +88,9 @@ int main() {
 	{
 		platform::replays::ArchivedReplay mine, watched, seen, video, kept;
 		mine.names[0] = "Alice"; mine.names[1] = "Bob"; mine.fighters[0] = 0; mine.fighters[1] = 1;
+		mine.partners[1] = 2;
+		Check(ReplayShown(mine, ReplayShow::All, LoweredText(selection::FindFighter(2)->name), 1ULL << 2, 2)
+			&& !ReplayShown(mine, ReplayShow::All, L"", 1ULL << 2, 1), "Partner search or side filter lost the partner");
 		watched.provenance = replayfiles::Provenance::Spectated; watched.names[0] = "Carol";
 		seen.watched = true; video.video = true; kept.kept = true;
 		using Show = ReplayShow; const std::wstring none;

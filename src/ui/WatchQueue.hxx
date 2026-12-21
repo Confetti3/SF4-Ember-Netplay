@@ -29,6 +29,7 @@ struct QueuedGame {
     std::string label, date;
     std::string names[2];
     int fighters[2] = {-1, -1};
+    int partners[2] = {-1, -1};
     SkillBadge classes[2];
     bool Archived() const { return !digest.empty(); }
     // The entry's identity across listings: its local path or archive digest.

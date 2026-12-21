@@ -84,16 +84,22 @@ static void OnlineGamesOfTwoPlayersAreOneSetWhileTheyFollowEachOther() {
 
 static void OneNamedPlayersGamesAreASession() {
 	// The other side was not named (its player did not share the game): the named player's session, whoever they met.
-	const auto listing = Listed({Online(Base + 40 * Minute, "Player 1", "", 0, 5), Online(Base + 20 * Minute, "", "Player 1", 7, 0),
+	auto listing = Listed({Online(Base + 40 * Minute, "Player 1", "", 0, 5), Online(Base + 20 * Minute, "", "Player 1", 7, 0),
 		Online(Base, "Player 1", "", 0, 5)});
+	listing.games[0].partners[1] = 8;
+	listing.games[1].partners[0] = 9;
 	const auto entries = ui::archivesets::Group(listing);
 	CHECK(entries.size() == 1);
 	const Entry& session = entries[0];
 	EXPECT(session.kind == Kind::Session && session.player == "Player 1" && session.games.size() == 3);
 	EXPECT(ui::archivesets::SideOf(*session.games[0], "Player 1") == 0 && ui::archivesets::SideOf(*session.games[1], "Player 1") == 1);
 	// The fighters met, each once, in the order they were met: Player 1 played the second side against 7.
-	const auto met = ui::archivesets::FightersMet(session);
-	EXPECT(met.size() == 2 && met[0] == 5 && met[1] == 7);
+	const auto met = ui::archivesets::TeamsMet(session);
+	const std::vector<std::array<int, 2>> expected{{5, -1}, {7, 9}, {5, 8}};
+	EXPECT(met == expected);
+	listing.games[2].partners[1] = 8;
+	const std::vector<std::array<int, 2>> repeated{{5, 8}, {7, 9}};
+	EXPECT(ui::archivesets::TeamsMet(session) == repeated);
 	// One game of a named player alone is a match, not a session.
 	const auto single = ui::archivesets::Group(Listed({Online(Base, "Player 1", "")}));
 	EXPECT(single.size() == 1 && single[0].kind == Kind::Match && single[0].player.empty());

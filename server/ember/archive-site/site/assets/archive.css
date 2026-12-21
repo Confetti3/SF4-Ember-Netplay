@@ -95,6 +95,11 @@ main > section + section { margin-top: 28px; }
 .game .pair .face { width: 36px; height: 36px; }
 .game .pair .face.b { transform: scaleX(-1); }
 .game .players { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-game="sfxt"] :is(.fighter, .name.unknown, .game .players, .faces .opponent) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html[data-game="sfxt"] .game .pair { flex-wrap: wrap; }
 .game .player.won { color: var(--ivory); font-weight: 600; }
 .side.met { justify-content: flex-start; }
 .faces { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }

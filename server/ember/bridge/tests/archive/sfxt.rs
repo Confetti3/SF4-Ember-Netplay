@@ -101,6 +101,7 @@ async fn a_finished_sfxt_recording_is_sanitized_and_published_under_its_digest()
         format!("https://s3.example/replays/games/{digest}.sfxtreplay")
     );
     assert_eq!(game["fighters"], json!([1, 25]));
+    assert_eq!(game["partners"], json!([7, 0]));
     assert_eq!(game["names"], json!(["Player1", null]));
     assert_eq!(game["countries"], json!(["BE", null]));
     assert_eq!(game["rounds"], json!([2, 1]));
@@ -134,6 +135,33 @@ async fn a_finished_sfxt_recording_is_sanitized_and_published_under_its_digest()
         .await
         .unwrap();
     assert_eq!(product, "sfxt");
+}
+
+#[tokio::test]
+async fn old_teams_are_recovered_and_searchable_without_changing_the_score() {
+    let f = sfxt_fixture().await;
+    let file = sfxt_io::made_up(&[(0, [2, 1])], SAVED_AT, [1, 25]);
+    let (bytes, digest) = sanitized(&file);
+    let size = bytes.len();
+    let path = format!("/replays/games/{digest}.sfxtreplay");
+    f.stored.lock().unwrap().push((path, bytes));
+    f.bridge.state().db.write(move |tx| {
+        tx.execute(
+            "INSERT INTO archive_games (digest, crc, saved_at, size, fighter_a, fighter_b, sent_by, priority,
+                state, next_attempt_at, received_at, stored_at, game, product, rounds_read_at)
+             VALUES (?1, '', ?2, ?3, 1, 25, 'emb_player1', 1, 'stored', 0, ?2, ?2, ?1, 'sfxt', ?2)",
+            rusqlite::params![digest, SAVED_AT, size],
+        )?;
+        Ok(())
+    }).await.unwrap();
+    ember_bridge::read_archive_rounds(f.bridge.state()).await;
+    let list = listed(&f, "fighter=0").await;
+    assert_eq!(games(&list).len(), 1);
+    assert_eq!(games(&list)[0]["partners"], json!([7, 0]));
+    // A previously disputed score stays unknown, even if the file has a score.
+    assert_eq!(games(&list)[0]["rounds"], Json::Null);
+    assert_eq!(games(&listed(&f, "fighter=7").await).len(), 1);
+    assert!(games(&listed(&f, "fighter=6").await).is_empty());
 }
 
 #[tokio::test]

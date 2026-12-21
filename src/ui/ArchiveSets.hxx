@@ -52,12 +52,13 @@ struct Entry {
 // The side `player` played in `game`: 0 when they are the first named, else 1.
 inline int SideOf(const netplay::archive::Game& game, const std::string& player) { return game.names[0] == player ? 0 : 1; }
 
-// The fighters a session's player met, each once, in the order they were met.
-inline std::vector<int> FightersMet(const Entry& entry) {
-	std::vector<int> met;
+// Keep the point and partner together: the same point can lead different teams.
+inline std::vector<std::array<int, 2>> TeamsMet(const Entry& entry) {
+	std::vector<std::array<int, 2>> met;
 	for (const auto* game : entry.games) {
-		const int fighter = game->fighters[1 - SideOf(*game, entry.player)];
-		if (fighter >= 0 && std::find(met.begin(), met.end(), fighter) == met.end()) met.push_back(fighter);
+		const int side = 1 - SideOf(*game, entry.player);
+		const std::array<int, 2> team{game->fighters[side], game->partners[side]};
+		if (team[0] >= 0 && std::find(met.begin(), met.end(), team) == met.end()) met.push_back(team);
 	}
 	return met;
 }

@@ -83,6 +83,7 @@ struct Game {
 	std::string digest, crc, url;
 	std::uint64_t savedAt = 0, size = 0;
 	std::array<int, 2> fighters{{-1, -1}};
+	std::array<int, 2> partners{{-1, -1}}; // same side order, -1 for single fighters or older listings
 	std::array<std::string, 2> names, countries;
 	std::array<int, 2> classes{{0, 0}};
 	// The tournament set it was a game of, and that set's event, round and phase; empty for an online game.

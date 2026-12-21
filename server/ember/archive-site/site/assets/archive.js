@@ -33,6 +33,12 @@ const regionName = (() => {
 const game = document.documentElement.dataset.game ?? 'usf4';
 const roster = game === 'sfxt' ? SFXT_FIGHTERS : FIGHTERS;
 const fighterName = (id) => (id == null ? 'Unknown fighter' : roster[id] || 'Unknown fighter');
+// An SFxT side is a team: its point fighter and, when the replay knows one, its partner. USF4 sides hold one fighter, so this is just that fighter's name.
+const teamName = (row, at) => {
+  const point = fighterName(row.fighters[at]);
+  const partner = row.partners?.[at];
+  return game === 'sfxt' && Number.isInteger(partner) && roster[partner] ? point + ' / ' + roster[partner] : point;
+};
 // A side's name. The archive names a player only when they shared the game, so a side nobody named, opposite a named
 // one, is the Opponent; a game that names neither side has no name for either.
 const sideName = (game, at) => game.names[at] || (game.names[1 - at] ? 'Opponent' : '');
@@ -63,9 +69,8 @@ let askedAt = 0;
 
 // A fighter's face from faces.webp, placed and sized by the stylesheet (class f0 to f43).
 function face(id, extra = '') {
-  // SFxT has no portrait sheet here. Only the "opponents met" strip needs
-  // a separate label; every other row already carries the fighter's name.
-  if (game === 'sfxt') return extra === 'small' ? el('span', { className: 'opponent', textContent: fighterName(id) }) : null;
+  // SFxT has no portrait sheet here.
+  if (game === 'sfxt') return null;
   const known = Number.isInteger(id) && id >= 0 && id < FIGHTERS.length;
   const node = el('span', { className: 'face ' + (known ? 'f' + id : 'none') + (extra ? ' ' + extra : '') });
   node.setAttribute('role', 'img');
@@ -113,11 +118,11 @@ function side(game, at, as = at, won = false) {
     el('div', { className: 'who' },
       el('div', { className: 'name-line' },
         // A side its player did not share reads Opponent, or its fighter when neither side is named.
-        el('span', { className: 'name' + (game.names[at] ? '' : ' unknown'), textContent: name || fighterName(game.fighters[at]) }),
+        el('span', { className: 'name' + (game.names[at] ? '' : ' unknown'), textContent: name || teamName(game, at) }),
         flag(game.countries[at]),
         pill(classes[at]),
         won ? el('span', { className: 'win', textContent: 'Win' }) : null),
-      name ? el('span', { className: 'fighter', textContent: fighterName(game.fighters[at]) }) : null));
+      name ? el('span', { className: 'fighter', textContent: teamName(game, at) }) : null));
 }
 
 function known(set) { return set.online ? null : state.sets[set.key]; }
@@ -375,16 +380,18 @@ function renderFilters() {
 // The side `player` played in `game`.
 function sideOf(game, player) { return game.names[0] === player ? 0 : 1; }
 
-// The fighters a session's player met, each face once, as its right side.
+// The teams a session's player met, each once, as its right side.
 function metSide(set, most) {
-  const met = [];
-  for (const game of set.games) {
-    const other = game.fighters[1 - sideOf(game, set.player)];
-    if (!met.includes(other)) met.push(other);
+  const met = new Map();
+  for (const row of set.games) {
+    const at = 1 - sideOf(row, set.player);
+    met.set(teamName(row, at), row.fighters[at]);
   }
+  const shown = Array.from(met).slice(0, most).map(([team, point]) =>
+    face(point, 'small') || el('span', { className: 'opponent', textContent: team }));
   return el('div', { className: 'side b met' },
-    el('div', { className: 'faces' }, ...met.slice(0, most).map((id) => face(id, 'small'))),
-    met.length > most ? el('span', { className: 'meta', textContent: '+' + (met.length - most) }) : null);
+    el('div', { className: 'faces' }, ...shown),
+    met.size > most ? el('span', { className: 'meta', textContent: '+' + (met.size - most) }) : null);
 }
 
 // One player's games in a row: their side as in a match, then the fighters
@@ -505,7 +512,7 @@ function renderSet(set) {
 function gameRow(game, i) {
   const won = winnerOf(game);
   const who = (at) => {
-    const name = sideName(game, at), fighter = fighterName(game.fighters[at]);
+    const name = sideName(game, at), fighter = teamName(game, at);
     return el('span', { className: 'player' + (won === at ? ' won' : ''), textContent: name ? name + ' (' + fighter + ')' : fighter });
   };
   return el('li', { className: 'game' },

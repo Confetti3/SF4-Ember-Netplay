@@ -1,5 +1,5 @@
-//! Reads the games the archive kept before migration 067 back from the
-//! bucket for their round scores (`archive::rounds`): at most
+//! Reads old games back from the bucket for round scores and SFxT partners
+//! (migrations 067 and 080, `archive::rounds`): at most
 //! `GAMES_PER_PASS` games a pass, `READS_AT_ONCE` at a time, a pass every
 //! `PASS_SECS`, and what they say is recorded in one short write once the
 //! pass's reads are over. The production archive held about 260,000 games
@@ -20,7 +20,7 @@ use futures_util::StreamExt;
 use super::archive::read_back;
 use crate::{
     AppState,
-    archive::rounds::{self, Claimant, Unread},
+    archive::rounds::{self, Unread},
     s3::Bucket,
 };
 
@@ -67,19 +67,16 @@ pub async fn pass(state: &AppState, bucket: &Bucket, below: Option<&Unread>) -> 
     let attempts: Vec<_> = futures_util::stream::iter(unread)
         .map(|game| async move {
             let read = read_back(state, bucket, secret, &game.digest, game.product).await;
-            (
-                game.digest,
-                read.map(|replay| replay.and_then(|facts| facts.rounds)),
-            )
+            (game.digest, read)
         })
         .buffer_unordered(READS_AT_ONCE)
         .collect()
         .await;
     let mut read = Vec::new();
     let mut failed = Vec::new();
-    for (digest, rounds) in attempts {
-        match rounds {
-            Ok(rounds) => read.push((digest, rounds)),
+    for (digest, result) in attempts {
+        match result {
+            Ok(facts) => read.push((digest, facts)),
             Err(error) => failed.push(error),
         }
     }
@@ -95,8 +92,8 @@ pub async fn pass(state: &AppState, bucket: &Bucket, below: Option<&Unread>) -> 
         let recorded = state
             .db
             .write(move |tx| {
-                for (digest, rounds) in &read {
-                    rounds::claim(tx, digest, *rounds, Claimant::Stored, now)?;
+                for (digest, facts) in &read {
+                    rounds::record_stored(tx, digest, facts.as_ref(), now)?;
                 }
                 Ok(())
             })

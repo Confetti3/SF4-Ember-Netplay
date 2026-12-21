@@ -75,7 +75,7 @@ void InputsReplacementJourney(Harness& h) {
  Check(first.value!=nullptr,"Original detail unreadable");
  auto row=Listed(file,first.value->label);row.names[0]="Ann";row.names[1]="Bob";
  for(int side=0;side<2;++side)row.fighters[side]=first.value->fighters[side];
- const auto rowLabel=ReplayLabel(row.label,row.names,row.fighters);
+ const auto rowLabel=ReplayLabel(row.label,row.names,row.fighters,row.partners);
  const auto written=fs::last_write_time(path);
  save(path,b);fs::last_write_time(path,written);save(files::NamesPath(folder,b),files::BindNames(b,{{"Carol","Dave"},files::Provenance::Spectated}));
  // The listing still holds A when Inputs requests the current body B.
@@ -85,7 +85,7 @@ void InputsReplacementJourney(Harness& h) {
  Check(detail&&detail->match.rounds[0].runs[0].inputs[0]==in::MP,"Replacement inputs did not read B");
  std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});h.Frame();
  const auto find=[&](const char* id)->const MenuEntry&{const auto at=std::find_if(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==id;});Check(at!=rows.end(),"Replacement Inputs row missing");return *at;};
- const auto label=ReplayLabel(detail->label,detail->names,detail->fighters);
+ const auto label=ReplayLabel(detail->label,detail->names,detail->fighters,detail->partners);
  Check(find("inputs-replay").label==label&&label!=rowLabel,"Inputs displayed A's date/fighters/names above B's stats");
  Check(find("inputs-p1").label==sf4e::loc::Tf("replays.player","Carol",sf4e::selection::FindFighter(detail->fighters[0])->name)&&find("inputs-p2").label==sf4e::loc::Tf("replays.player","Dave",sf4e::selection::FindFighter(detail->fighters[1])->name),"Inputs displayed stale player names or fighters");
  Check(find("inputs-p1").value==sf4e::loc::Tf("inputs.presses_value",1),"Inputs total is not compact or correct");
@@ -258,7 +258,7 @@ void ReplayJourneys() {
   Check(h.shell.ReplayWants().listing&&!h.shell.ReplayWants().detail,"The Replays screen did not ask for a listing");
   Check(rows.size()==6&&rows[0].id=="replay-import"&&rows[1].id=="replay-log"&&rows[2].id=="replay-folder"&&rows[3].id=="replay-filter"&&rows[4].id=="replay-search","Replays retained settings above the list");
   Check(rows[5].value=="2-1 · "+std::string(loc::T("replays.spectated_seen")),"Replay score and status separator wrong");
-  Check(rows[5].id=="replay:C:\\r\\a.emberreplay"&&rows[5].label==ReplayRowLabel(shown.label,shown.names,shown.fighters),"Replay row lost its file or its label");
+  Check(rows[5].id=="replay:C:\\r\\a.emberreplay","Replay row lost its file");
   // The portraits show the fighters, so the label names the players: a noted name, else the fighter.
   Check(rows[5].label==shown.label+"  "+loc::Tf("replays.fighters",std::string("Ann"),std::string(loc::T("common.unavailable"))),"Replay row label did not name its players");
   Check(rows[5].Match()&&rows[5].fighter1==0&&rows[5].fighter2==-1,"Replay row did not carry its fighters for the portraits, or kept an unknown one");

@@ -652,6 +652,35 @@ fn archive_games_kept_before_the_listing_index_are_indexed() {
     assert_eq!(kept, (3, 900));
 }
 
+#[test]
+fn archive_partner_upgrade_keeps_existing_keys_and_indexes_each_fighter_once() {
+    let mut db = Connection::open_in_memory().unwrap();
+    migrate(&mut db, &MIGRATIONS[..78]).unwrap(); // Through 079; this line skips 074.
+    db.execute_batch(
+        "INSERT INTO archive_games
+            (digest, crc, saved_at, size, fighter_a, fighter_b, sent_by, priority, state,
+             next_attempt_at, received_at, stored_at, game, product, rounds_read_at)
+         VALUES ('aa', '1', 7, 100, 1, 2, 'emb_p1', 1, 'stored', 0, 7, 7, 'aa', 'sfxt', 7);",
+    )
+    .unwrap();
+    migrate(&mut db, MIGRATIONS).unwrap();
+    let keys = || {
+        db.prepare("SELECT key FROM archive_keys WHERE key LIKE 'f:%' ORDER BY key")
+            .unwrap()
+            .query_map([], |row| row.get::<_, String>(0))
+            .unwrap()
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .unwrap()
+    };
+    assert_eq!(keys(), ["f:1", "f:2"]);
+    db.execute_batch("UPDATE archive_games SET partner_a = 2, partner_b = 0")
+        .unwrap();
+    assert_eq!(keys(), ["f:0", "f:1", "f:2"]);
+    db.execute_batch("UPDATE archive_games SET partner_a = 3, partner_b = 3")
+        .unwrap();
+    assert_eq!(keys(), ["f:1", "f:2", "f:3"]);
+}
+
 /// Migration 067 gives the games kept before it no rounds and leaves them
 /// unread, which the backfill finds through its index, newest first. A bridge
 /// from before it, put back, keeps taking games as it did; they are unread

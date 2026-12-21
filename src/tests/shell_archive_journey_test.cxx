@@ -5,6 +5,7 @@
 #include "public_rooms_journey_support.hxx"
 #include "shell_replay_journey.hxx"
 #include "../ui/ArchiveTab.hxx"
+#include "../ui/ReplaySummaryText.hxx"
 #include "../ui/CountryFlag.hxx"
 #include "../ui/NameMarks.hxx"
 #include "../ui/PublicRoomsPanel.hxx"
@@ -169,7 +170,9 @@ void WatchJourney() {
 // from it on, Next game going on to its later games by their place in the set. Without the main menu they say why.
 void SetViewJourney() {
  Journey j;OpenArchive(j);
- const auto game2=InSet(1800000500,"emt_a"),game1=InSet(1800000300,"emt_a"),game0=InSet(1800000100,"emt_a");
+ const auto game2=InSet(1800000500,"emt_a"),game1=InSet(1800000300,"emt_a");
+ auto game0=InSet(1800000100,"emt_a");
+ game0.partners={2,3};
  Hear(j,{},ListedGames({game2,game1,game0}));
  PickChoice(j,"archive:emt_a",0);j.h.Frame(0,2);
  Check(j.h.shell.Navigation().Screen()=="replay-archive-set","Pick a game did not open the set's games");
@@ -179,6 +182,8 @@ void SetViewJourney() {
  Check(opening.label==loc::Tf("archive.game_n",1)&&opening.value==loc::Tf("replays.fighters",std::string("Player 1"),std::string("Player 2")),
   ("A set's game does not say its number and players: "+opening.label+" / "+opening.value).c_str());
  Check(opening.fighter1==0&&opening.fighter2==1&&opening.enabled,"A set's game does not show its fighters, or cannot be watched");
+ const auto team=[](int point,int partner){return loc::Tf("room.lineup_names",ui::FighterName(point),ui::FighterName(partner));};
+ Check(opening.detail.find(loc::Tf("replays.fighters",team(0,2),team(1,3)))==0,"An archived game lost its partners or paired them with the wrong players");
  j.h.Choose("archive-game:1");
  auto watches=Watches(j);
  Check(watches.size()==1&&watches[0]->digest==game1.digest,"The set's second game was not asked for");
@@ -428,7 +433,9 @@ void ArchivePlaylistJourney() {
  Journey j;
  j.h.view.replays.playlist=true;
  OpenArchive(j);
- const auto game1=InSet(1800000300,"emt_a"),game0=InSet(1800000100,"emt_a"),lone=MakeGame(1800000600,"Player 7","Player 8",9,10);
+ const auto game1=InSet(1800000300,"emt_a"),lone=MakeGame(1800000600,"Player 7","Player 8",9,10);
+ auto game0=InSet(1800000100,"emt_a");
+ game0.partners={255,0};
  Hear(j,{},ListedGames({lone,game1,game0}));
  const auto* setRow=j.row("archive:emt_a");
  Check(setRow&&ChoiceOf(*setRow,"archive-playlist")&&ChoiceOf(*setRow,"archive-playlist")->label==loc::T("replays.playlist_add"),
@@ -443,7 +450,9 @@ void ArchivePlaylistJourney() {
  const std::string first="playlist:archive:"+game0.digest,second="playlist:archive:"+game1.digest;
  std::vector<std::string> ids;for(const auto& row:j.rows)if(row.id.compare(0,9,"playlist:")==0)ids.push_back(row.id);
  Check(ids==std::vector<std::string>({first,second}),"The archive set's games were not added in the order they were played");
- Check(j.row(first)&&j.row(first)->label.find("Player 1")!=std::string::npos,"An archive playlist entry lost its player names");
+ const auto team=loc::Tf("room.lineup_names",ui::FighterName(1),ui::FighterName(0));
+ const auto matchup=loc::Tf("replays.fighters",std::string("Player 1"),loc::Tf("replays.player",std::string("Player 2"),team));
+ Check(j.row(first)&&j.row(first)->label.find(matchup)!=std::string::npos,"Playlist did not keep the known team and ignore an unknown partner");
  // Play all downloads and watches each game in order, one at a time.
  j.h.Choose("playlist-play");
  auto watches=Watches(j);

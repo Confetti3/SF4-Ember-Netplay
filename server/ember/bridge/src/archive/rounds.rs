@@ -8,8 +8,8 @@
 //! A game is read once: one whose replay says nothing of its rounds, or that
 //! the bucket no longer holds, is read as having none. One the bucket does
 //! not answer for stays unread and is tried again on the backfill's next
-//! sweep. Only the backfill (`unread`, `claim`, `delivery::rounds`) can go
-//! once production holds no stored game without `rounds_read_at`.
+//! sweep. Migration 080 shares the same sweep for SFxT tag partners. Reading
+//! those back never replaces a score already settled by `claim`.
 //!
 //! The winner of a deciding round is in the slot record, which neither the
 //! replay's CRC nor its `game` covers, so one copy of a game can name the
@@ -23,7 +23,7 @@ use rusqlite::{OptionalExtension, Transaction, params};
 
 use crate::error::Result;
 
-/// A stored game whose rounds were never read, by its place in the
+/// A stored game missing replay metadata, by its place in the
 /// backfill's order: newest first, then by digest.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Unread {
@@ -32,7 +32,7 @@ pub struct Unread {
     pub product: Game,
 }
 
-/// The stored games whose rounds were never read, after `below` in the
+/// The stored games still missing metadata, after `below` in the
 /// backfill's order (from the newest when none), at most `limit` of them.
 /// Read off migration 067's index of them alone, never the index of every
 /// stored game by time, which would walk past the games read already.
@@ -43,7 +43,7 @@ pub fn unread(tx: &Transaction<'_>, below: Option<&Unread>, limit: i64) -> Resul
     Ok(tx
         .prepare(
             "SELECT saved_at, digest, product FROM archive_games INDEXED BY archive_games_rounds_unread
-             WHERE rounds_read_at IS NULL AND state = 'stored'
+             WHERE state = 'stored' AND (rounds_read_at IS NULL OR (product = 'sfxt' AND partners_read_at IS NULL))
                AND (?1 IS NULL OR (saved_at, digest) < (?1, ?2))
              ORDER BY saved_at DESC, digest DESC LIMIT ?3",
         )?
@@ -55,6 +55,29 @@ pub fn unread(tx: &Transaction<'_>, below: Option<&Unread>, limit: i64) -> Resul
             })
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
+/// Record both pieces of metadata from a single verified bucket read. A missing
+/// object ends the sweep for this game; transient errors never reach this step.
+pub fn record_stored(
+    tx: &Transaction<'_>,
+    digest: &str,
+    facts: Option<&super::Facts>,
+    now: u64,
+) -> Result<()> {
+    let [a, b] = facts.map_or([None; 2], |game| game.partners);
+    tx.execute(
+        "UPDATE archive_games SET partner_a = ?2, partner_b = ?3, partners_read_at = ?4
+         WHERE digest = ?1 AND product = 'sfxt' AND partners_read_at IS NULL",
+        params![digest, a, b, now],
+    )?;
+    claim(
+        tx,
+        digest,
+        facts.and_then(|game| game.rounds),
+        Claimant::Stored,
+        now,
+    )
 }
 
 /// Whose word a `claim` is.

@@ -64,12 +64,20 @@ std::string ContextText(const Entry& entry) {
     if (entry.games.size() == 1) parts.push_back(RoundScoreText(entry.First()));
     return Joined(parts, kDot);
 }
-std::string FightersLine(const Entry& entry) {
+std::string Matchup(const Game& game, int left) {
+    return loc::Tf("replays.fighters", ReplayTeamName(game.fighters[left], game.partners[left]),
+                   ReplayTeamName(game.fighters[1 - left], game.partners[1 - left]));
+}
+std::string FightersLine(const Entry& entry, int left) {
     const Game& first = entry.First();
-    if (entry.kind != Entry::Kind::Session) return loc::Tf("replays.fighters", FighterName(first.fighters[0]), FighterName(first.fighters[1]));
+    if (entry.kind != Entry::Kind::Session) return Matchup(first, left);
     std::vector<std::string> met;
-    for (const int fighter : archivesets::FightersMet(entry)) { if (met.size() == 6) break; met.push_back(FighterName(fighter)); }
-    return loc::Tf("archive.met", Joined(met, ", "));
+    for (const auto& team : archivesets::TeamsMet(entry)) {
+        if (met.size() == 6) break;
+        met.push_back(ReplayTeamName(team[0], team[1]));
+    }
+    const auto others = loc::Tf("archive.met", Joined(met, ", "));
+    return ember::ValidFighter(first.partners[left]) ? Joined({ReplayTeamName(first.fighters[left], first.partners[left]), others}, kDot) : others;
 }
 // The name side `side` of a set's row stands for: a session's player, else the first game's side.
 std::string NameOf(const Entry& entry, int side) {
@@ -87,7 +95,7 @@ std::string EntryLabel(const Entry& entry, int lead) {
     const Game& first = entry.First();
     const auto score = archivesets::Score(entry);
     if (entry.kind == Entry::Kind::Session) return loc::Tf("archive.session_label", entry.player, entry.games.size());
-    const std::string leader = ArchiveSideName(first.names, first.fighters, lead), other = ArchiveSideName(first.names, first.fighters, 1 - lead);
+    const std::string leader = ArchiveSideName(first, lead), other = ArchiveSideName(first, 1 - lead);
     if (score) return leader + " " + std::to_string((*score)[lead]) + "-" + std::to_string((*score)[1 - lead]) + " " + other;
     return loc::Tf("replays.fighters", leader, other);
 }
@@ -396,14 +404,14 @@ std::vector<MenuEntry> ArchiveTab::SetRows(const ShellView& v, bool idle, std::s
                 {"archive-playlist", loc::T("replays.playlist_add"), loc::T("replays.playlist_add_archive_detail"), true}};
             row.chosen = open ? "archive-watch" : "archive-playlist";
         }
-        row.value = loc::Tf("replays.fighters", ArchiveSideName(game.names, game.fighters, 0), ArchiveSideName(game.names, game.fighters, 1));
+        row.value = loc::Tf("replays.fighters", ArchiveSideName(game, 0), ArchiveSideName(game, 1));
         row.userText = true;
         row.detailText = DetailText::Name;
         NoteUserText(game.names[0]);
         NoteUserText(game.names[1]);
         row.fighter1 = KnownFighter(game.fighters[0]);
         row.fighter2 = KnownFighter(game.fighters[1]);
-        row.detail = loc::Tf("replays.fighters", FighterName(game.fighters[0]), FighterName(game.fighters[1])) + "\n\n" + row.detail;
+        row.detail = Matchup(game, 0) + "\n\n" + row.detail;
         rows.push_back(std::move(row));
     }
     return rows;
@@ -484,12 +492,13 @@ std::vector<QueuedGame> ArchiveTab::Games(const Entry& entry, const ShellView& v
         const SkillBadge classes[2] = {BadgeOf(game->classes[0]), BadgeOf(game->classes[1])};
         queued.caption = replay::WatchCaption(names, classes, v.preferences.classEmblems);
         queued.date = LocalTime(game->savedAt);
-        queued.label = queued.date + "  " + loc::Tf("replays.fighters", ArchiveSideName(game->names, game->fighters, 0), ArchiveSideName(game->names, game->fighters, 1));
         for (int side = 0; side < 2; ++side) {
             queued.names[side] = names[side];
             queued.fighters[side] = game->fighters[side];
+            queued.partners[side] = game->partners[side];
             queued.classes[side] = classes[side];
         }
+        queued.label = PlaylistLabel(queued);
         games.push_back(std::move(queued));
     }
     return games;
@@ -608,7 +617,7 @@ bool ArchiveTab::DrawCard(const ShellView&, const MenuEntry& e, ImVec2 min, ImVe
         const std::string mid = score ? std::to_string((*score)[left]) + "-" + std::to_string((*score)[1 - left]) : std::string(loc::T("archive.vs"));
         const NameMarks marksA = MarksOf(first, left), marksB = MarksOf(first, 1 - left);
         const float room = (right - x - ImGui::CalcTextSize(mid.c_str()).x - 24 * s) * .5f;
-        const std::string a = FitLabel(ArchiveSideName(first.names, first.fighters, left), room - NameMarksWidth(marksA, size)), b = FitLabel(ArchiveSideName(first.names, first.fighters, 1 - left), room - NameMarksWidth(marksB, size));
+        const std::string a = FitLabel(ArchiveSideName(first, left), room - NameMarksWidth(marksA, size)), b = FitLabel(ArchiveSideName(first, 1 - left), room - NameMarksWidth(marksB, size));
         float at = x + DrawNameMarks(d, x, top, size, marksA).width;
         d->AddText(ImVec2(at, top), c.text, a.c_str());
         at += ImGui::CalcTextSize(a.c_str()).x + 12 * s;
@@ -620,7 +629,7 @@ bool ArchiveTab::DrawCard(const ShellView&, const MenuEntry& e, ImVec2 min, ImVe
     const float below = top + size + 4 * s;
     ImGui::PopFont();
     // Under them: the fighters, then the event and round of a tournament set, or how many games it holds.
-    d->AddText(ImVec2(x, below), c.text, FitLabel(FightersLine(*entry), right - x).c_str());
+    d->AddText(ImVec2(x, below), c.text, FitLabel(FightersLine(*entry, left), right - x).c_str());
     const std::string context = ContextText(*entry);
     if (!context.empty()) { NoteUserText(context); d->AddText(ImVec2(x, below + ImGui::GetFontSize() + 3 * s), c.muted, FitLabel(context, right - x).c_str()); }
     return true;
@@ -649,7 +658,7 @@ void ArchiveTab::DrawDetail(const ShellView&, const std::string& id, MenuNavigat
     constexpr std::size_t kMostLines = 8;
     for (std::size_t i = 0; i < entry->games.size() && i < kMostLines; ++i) {
         const Game& game = *entry->games[i];
-        v2::Fact(loc::Tf("archive.game_n", i + 1), loc::Tf("replays.fighters", FighterName(game.fighters[0]), FighterName(game.fighters[1])));
+        v2::Fact(loc::Tf("archive.game_n", i + 1), Matchup(game, 0));
     }
     // The big button watches now: the row's first choice, with Select still opening them all.
     DrawPrimaryChoice(nav, *row, rows);

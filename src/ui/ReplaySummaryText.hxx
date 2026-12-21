@@ -4,6 +4,7 @@
 #include "../common/Localization.hxx"
 #include "../common/ReplayExport.hxx"
 #include "../common/ReplayInputs.hxx"
+#include "../netplay/Archive.hxx"
 #include "../platform/ReplayFiles.hxx"
 #include "../platform/ReplaySets.hxx"
 #include "../platform/Utf8.hxx"
@@ -23,32 +24,34 @@ namespace sf4e { namespace ui {
 // for the public archive's rows on the Archive tab and a card's sets.
 inline std::string ReplayPlayerName(const std::string names[2],int side){return names[side].empty()?(side?"P2":"P1"):names[side];}
 // A fighter by name, or that the replay's fighter is not one the game's catalog has.
-inline std::string ReplayFighterName(int fighter){return ember::FighterNameOr(fighter,loc::T("common.unavailable"));}
-inline std::string ReplayLabel(const std::string& date,const std::string names[2],const int fighters[2]) {
+inline std::string FighterName(int fighter){return ember::FighterNameOr(fighter,loc::T("common.unavailable"));}
+inline std::string ReplayTeamName(int point,int partner) {
+ const auto first=FighterName(point);
+ return ember::ValidFighter(partner)?loc::Tf("room.lineup_names",first,FighterName(partner)):first;
+}
+inline std::string ReplayLabel(const std::string& date,const std::string names[2],const int fighters[2],const int partners[2]) {
  const auto player=[&](int side) {
-  const std::string name=ReplayFighterName(fighters[side]);
+  const std::string name=ReplayTeamName(fighters[side],partners[side]);
   return names[side].empty()?name:loc::Tf("replays.player",names[side],name);
  };
  return date+"  "+loc::Tf("replays.fighters",player(0),player(1));
 }
-// A fighter's name, or that it is not one Ember knows.
-inline std::string FighterName(int id) {
- return ember::ValidFighter(id)?std::string(ember::Catalog().fighterName(id)):std::string(loc::T("common.unavailable"));
-}
 // An archived game's side as its rows name it. The archive names a player only when they shared the game, so a side
 // nobody named, opposite a named one, is "Opponent" with its fighter; a game that names neither side shows its fighters.
-inline std::string ArchiveSideName(const std::array<std::string,2>& names,const std::array<int,2>& fighters,int side) {
- if(!names[side].empty())return names[side];
- const std::string fighter=FighterName(fighters[side]);
- return names[1-side].empty()?fighter:loc::Tf("archive.opponent",fighter);
+inline std::string ArchiveSideName(const netplay::archive::Game& game,int side) {
+ if(!game.names[side].empty())return game.names[side];
+ const auto team=ReplayTeamName(game.fighters[side],game.partners[side]);
+ return game.names[1-side].empty()?team:loc::Tf("archive.opponent",team);
 }
-// A replay's row on the Replays list, whose portraits show the fighters: the
-// date and the players' names, or a fighter's name where no player name was noted.
-inline std::string ReplayRowLabel(const std::string& date,const std::string names[2],const int fighters[2]) {
- const auto player=[&](int side)->std::string {
-  return names[side].empty()?ReplayFighterName(fighters[side]):names[side];
+struct QueuedGame;
+std::string PlaylistLabel(const QueuedGame& game);
+// The chooser uses the row's label too. A downloaded replay without player
+// names identifies each side by its entire lineup.
+inline std::string ReplayRowLabel(const platform::replays::ArchivedReplay& replay) {
+ const auto player=[&](int side) {
+  return replay.names[side].empty()?ReplayTeamName(replay.fighters[side],replay.partners[side]):replay.names[side];
  };
- return date+"  "+loc::Tf("replays.fighters",player(0),player(1));
+ return replay.label+"  "+loc::Tf("replays.fighters",player(0),player(1));
 }
 // What the Replays list's Show row lists, in the order Left and Right step
 // through them: every replay, the matches this PC played, the ones it only
@@ -68,8 +71,9 @@ inline ReplaySort Stepped(ReplaySort sort,int delta){return static_cast<ReplaySo
 // ids are the bits of `fighters`.
 inline bool ReplayHasFighter(const platform::replays::ArchivedReplay& replay,std::uint64_t fighters,int side) {
  for(int s=0;s<2;s++){
-  const int f=replay.fighters[s];
-  if((side==0||side==s+1)&&f>=0&&f<64&&(fighters>>f&1))return true;
+  if(side!=0&&side!=s+1)continue;
+  for(int f:{replay.fighters[s],replay.partners[s]})
+   if(f>=0&&f<64&&(fighters>>f&1))return true;
  }
  return false;
 }
@@ -88,7 +92,8 @@ inline bool ReplayShown(const platform::replays::ArchivedReplay& replay,ReplaySh
  if(search.empty())return true;
  for(int at=0;at<2;at++){
   if(LoweredText(replay.names[at]).find(search)!=std::wstring::npos)return true;
-  if(ember::ValidFighter(replay.fighters[at])&&LoweredText(ember::Catalog().fighterName(replay.fighters[at])).find(search)!=std::wstring::npos)return true;
+  for(int f:{replay.fighters[at],replay.partners[at]})
+   if(ember::ValidFighter(f)&&LoweredText(ember::Catalog().fighterName(f)).find(search)!=std::wstring::npos)return true;
  }
  return false;
 }

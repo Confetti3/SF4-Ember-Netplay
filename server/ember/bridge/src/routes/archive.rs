@@ -190,6 +190,7 @@ pub async fn list(
                     saved_at: game.saved_at,
                     size: game.size,
                     fighters: game.fighters,
+                    partners: game.partners,
                     names: game.names,
                     countries: game.countries,
                     set: game.set,

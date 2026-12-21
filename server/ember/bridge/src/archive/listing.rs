@@ -142,6 +142,7 @@ pub struct Listed {
     pub saved_at: i64,
     pub size: u64,
     pub fighters: [u8; 2],
+    pub partners: [Option<u8>; 2],
     pub names: [Option<String>; 2],
     pub countries: [Option<String>; 2],
     pub set: Option<String>,
@@ -286,7 +287,7 @@ fn plan(tx: &Transaction<'_>, filter: &Filter, classes_shown: bool) -> Result<Op
 const KEEPS: &str = "g.state = 'stored'
     AND (:event IS NULL OR (:event = 'online' AND g.match_id IS NULL)
          OR (:event != 'online' AND g.event_title = :event))
-    AND (:fighter IS NULL OR g.fighter_a = :fighter OR g.fighter_b = :fighter)
+    AND (:fighter IS NULL OR :fighter IN (g.fighter_a, g.fighter_b, g.partner_a, g.partner_b))
     AND (:country IS NULL OR g.country_a = :country OR g.country_b = :country)
     AND (:round IS NULL
          OR (:round = 'top8' AND g.phase LIKE 'Top%')
@@ -304,7 +305,8 @@ const KEEPS: &str = "g.state = 'stored'
 /// not read yet waits for the stored copy's (`rounds::claim`).
 const COLUMNS: &str = "g.digest, g.crc, g.saved_at, g.size, g.fighter_a, g.fighter_b, g.name_a, g.name_b,
     g.country_a, g.country_b, g.match_id, g.event_title, g.round_label, g.phase, g.class_a, g.class_b,
-    IIF(g.rounds_read_at IS NULL, NULL, g.rounds_a), IIF(g.rounds_read_at IS NULL, NULL, g.rounds_b)";
+    IIF(g.rounds_read_at IS NULL, NULL, g.rounds_a), IIF(g.rounds_read_at IS NULL, NULL, g.rounds_b),
+    g.partner_a, g.partner_b";
 
 fn listed_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Listed> {
     Ok(Listed {
@@ -321,6 +323,7 @@ fn listed_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Listed> {
         phase: row.get(13)?,
         classes: [row.get(14)?, row.get(15)?],
         rounds: super::rounds::from_columns(row.get(16)?, row.get(17)?),
+        partners: [row.get(18)?, row.get(19)?],
     })
 }
 

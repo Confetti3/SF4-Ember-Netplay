@@ -53,6 +53,7 @@ netplay::archive::Game DecodeArchiveGame(const json& entry) {
 	game.savedAt = LenientCount(entry, "saved_at");
 	game.size = LenientCount(entry, "size");
 	Pair(entry, "fighters", [&](int side, const json& value) { game.fighters[side] = Whole(value, 0, 255, -1); });
+	Pair(entry, "partners", [&](int side, const json& value) { game.partners[side] = Whole(value, 0, 255, -1); });
 	Pair(entry, "names", [&](int side, const json& value) { if (value.is_string()) game.names[side] = SingleLine(value.get<std::string>()).substr(0, MaxArchiveText); });
 	Pair(entry, "countries", [&](int side, const json& value) {
 		const auto code = value.is_string() ? value.get<std::string>() : std::string();

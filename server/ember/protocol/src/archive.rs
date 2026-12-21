@@ -139,6 +139,9 @@ pub struct Game {
     #[serde(default)]
     pub size: u64,
     pub fighters: [u8; 2],
+    /// Tag partners in the same side order as `fighters`. Older listings omit them.
+    #[serde(default, skip_serializing_if = "no_partners")]
+    pub partners: [Option<u8>; 2],
     #[serde(default)]
     pub names: [Option<String>; 2],
     #[serde(default)]
@@ -160,6 +163,10 @@ pub struct Game {
     /// series: the side with more won.
     #[serde(default)]
     pub rounds: Option<[u8; 2]>,
+}
+
+fn no_partners(partners: &[Option<u8>; 2]) -> bool {
+    partners == &[None; 2]
 }
 
 impl Game {
@@ -253,6 +260,7 @@ mod tests {
             saved_at: 1_700_000_000,
             size: 2048,
             fighters: [0, 17],
+            partners: [None; 2],
             names: [Some("Player 1".into()), None],
             countries: [Some("GB".into()), None],
             set: Some("emt_a".into()),
@@ -332,6 +340,7 @@ mod tests {
         ] }))
         .unwrap();
         assert_eq!(least.games[0].names, [None, None]);
+        assert_eq!(least.games[0].partners, [None, None]);
         assert_eq!((least.games[0].saved_at, least.games[0].size), (0, 0));
         // A game whose replay does not say who won.
         assert_eq!(least.games[0].rounds, None);

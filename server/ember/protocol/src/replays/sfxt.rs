@@ -52,6 +52,9 @@ pub struct Replay {
     pub saved_at: i64,
     /// Each side's point fighter, in Ember's SFxT roster numbering.
     pub fighters: [u8; 2],
+    /// Each side's partner fighter, in Ember's SFxT roster numbering;
+    /// `None` where the side had no partner (the header's `-1`).
+    pub partners: [Option<u8>; 2],
     /// One game's rounds won (P1 first), or a series' games won (P1 first)
     /// when the recording holds more than one game; none when it holds none.
     pub rounds: Option<[u8; 2]>,
@@ -176,6 +179,10 @@ impl Replay {
             game: game.finalize().into(),
             saved_at: i64::try_from(header.started_at).ok()?,
             fighters: header.fighters()?,
+            partners: header
+                .teams
+                .each_ref()
+                .map(|team| u8::try_from(team.partner).ok()),
             rounds,
             published,
         })
@@ -516,11 +523,11 @@ pub fn made_up_with(
         teams: [
             TeamPicks {
                 point: i32::from(fighters[0]),
-                partner: i32::from(fighters[0]),
+                partner: 7,
             },
             TeamPicks {
                 point: i32::from(fighters[1]),
-                partner: i32::from(fighters[1]),
+                partner: 0,
             },
         ],
         stage_choice: 12,
@@ -637,6 +644,7 @@ mod tests {
         assert!(Replay::parse_published(&file).is_none());
         assert_eq!(replay.saved_at, SAVED_AT);
         assert_eq!(replay.fighters, [1, 25]);
+        assert_eq!(replay.partners, [Some(7), Some(0)]);
         assert_eq!(replay.rounds, Some([2, 1]));
         assert_eq!(replay.digest_hex(), raw_digest_hex(&replay.published));
         assert_ne!(replay.digest_hex(), raw_digest_hex(&file));
@@ -664,6 +672,21 @@ mod tests {
         assert_eq!(again.game, replay.game);
         assert_eq!(again.rounds, replay.rounds);
         assert_eq!(again.published, replay.published);
+    }
+
+    /// A side whose header partner is `-1` had no partner: `None`. A
+    /// present partner id is kept.
+    #[test]
+    fn an_absent_partner_is_none_and_a_present_one_is_kept() {
+        let file = made_up(&[(0, [2, 1])], SAVED_AT, [1, 25]);
+        let mut parts = record_parts(&file);
+        let (kind, _, payload) = read_record(&parts[0], &mut 0).unwrap();
+        let mut header: Header = serde_json::from_slice(payload).unwrap();
+        header.teams[0].partner = -1;
+        parts[0] = record_of(kind, &serde_json::to_vec(&header).unwrap());
+        let replay = parsed(&with_records(&parts));
+        assert_eq!(replay.fighters, [1, 25]);
+        assert_eq!(replay.partners, [None, Some(0)]);
     }
 
     #[test]
