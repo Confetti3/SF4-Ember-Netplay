@@ -11,12 +11,11 @@
 
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <mutex>
 
 #include "sf4e__StartupLog.hxx"
 #include "../common/EnvFlag.hxx"
+#include "../platform/DurableFile.hxx"
 #include "../platform/Utf8.hxx"
 
 namespace sf4e { namespace dxvk {
@@ -116,28 +115,23 @@ std::vector<std::string> Gpus() {
     return names;
 }
 
-std::string ReadAll(const fs::path& path, bool& found) {
-    std::ifstream in(path, std::ios::binary);
-    found = static_cast<bool>(in);
-    std::string text;
-    if (found) text.assign(std::istreambuf_iterator<char>(in), {});
-    return text;
+// The shared bounded read (durable::ReadBounded): `found` unless the file is
+// missing, empty text when it cannot be read whole within `most` bytes.
+std::string ReadAtMost(const fs::path& path, std::size_t most, bool& found) {
+    const auto read = durable::ReadBounded(path, most);
+    found = read.status != durable::ReadStatus::Missing;
+    if (read.status != durable::ReadStatus::Read) return {};
+    return std::string(read.bytes.begin(), read.bytes.end());
 }
-// The player's own lines, up to 64 KB.
-std::string ReadSmall(const fs::path& path, bool& found) {
-    auto text = ReadAll(path, found);
-    if (text.size() > 64 * 1024) text.resize(64 * 1024);
-    return text;
-}
+// Replaces `path` through a fresh temporary beside it, flushed, as settings do
+// (durable::PublishReplace). Logs the step that failed.
 bool WriteWhole(const fs::path& path, const void* bytes, size_t size) {
     std::error_code ec;
     fs::create_directories(path.parent_path(), ec);
-    const auto temporary = fs::path(path).concat(L".tmp");
-    {
-        std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
-        if (!out.write(static_cast<const char*>(bytes), size)) return false;
-    }
-    return MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+    const auto written = durable::PublishReplace(path, durable::PartialPath(path), bytes, size);
+    if (!written) StartupLog::Log(spdlog::level::warn, fmt::format("Display: writing {} failed at step {} (Win32 {})",
+        Utf8(path), static_cast<int>(written.failed), written.error));
+    return static_cast<bool>(written);
 }
 
 // The DXVK library: SF4E_DXVK_LIBRARY (lab runs), else the build Sidecar
@@ -158,10 +152,10 @@ fs::path Library() {
     if (local.empty()) return {};
     const auto path = local / L"sf4e" / L"dxvk" / (std::string(SF4E_DXVK_VERSION) + "-" + std::string(SF4E_DXVK_SHA256).substr(0, 12)) / L"dxvk_d3d9.dll";
     bool exists = false;
-    const auto present = ReadAll(path, exists);
+    const auto present = ReadAtMost(path, static_cast<std::size_t>(size) + 1, exists);
     if (exists && present.size() == size && std::equal(present.begin(), present.end(), static_cast<const char*>(bytes))) return path;
     if (!WriteWhole(path, bytes, size)) {
-        StartupLog::Log(spdlog::level::warn, fmt::format("Display: DXVK could not be written to {} (Win32 {})", Utf8(path), GetLastError()));
+        StartupLog::Log(spdlog::level::warn, fmt::format("Display: DXVK could not be written to {}", Utf8(path)));
         return {};
     }
     return path;
@@ -246,7 +240,8 @@ IDirect3D9* WINAPI Create(UINT sdkVersion) {
         return s_systemCreate(sdkVersion);
     }
     const auto files = FilesNow();
-    const auto user = ReadSmall(files.user, work.userConfFound);
+    // The player's own lines, up to 64 KB; a bigger file is not read.
+    const auto user = ReadAtMost(files.user, 64 * 1024, work.userConfFound);
     work.userConf = Utf8(files.user);
     const auto conf = ConfText(work.started, work.gpus, user);
     if (!WriteWhole(files.conf, conf.data(), conf.size()))
@@ -302,15 +297,14 @@ IDirect3D9* SystemAfterFailedDevice(IDirect3D9* current, long result) {
     {
         std::lock_guard<std::mutex> hold(s_lock);
         if (s_retried || s_starting || !RetryOnSystem(s_status.outcome, result) || !s_systemCreate) return nullptr;
+        // The DXVK device failed whatever the system's create returns, so later
+        // calls route to the system from here on, with no window left open.
         s_retried = true;
+        s_status.outcome = Outcome::DeviceFailed;
     }
     IDirect3D9* system = s_systemCreate(D3D_SDK_VERSION);
     if (!system) return nullptr;
     if (current) current->Release();
-    {
-        std::lock_guard<std::mutex> hold(s_lock);
-        s_status.outcome = Outcome::DeviceFailed;
-    }
     StartupLog::Log(spdlog::level::warn, fmt::format("Display: {} (CreateDevice {:#010x})", Describe(Outcome::DeviceFailed), static_cast<unsigned long>(result)));
     return system;
 }
