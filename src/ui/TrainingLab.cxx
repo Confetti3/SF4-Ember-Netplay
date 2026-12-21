@@ -4,6 +4,7 @@
 #include "MenuGlyphs.hxx"
 #include "../training/ComboStore.hxx"
 #include "Theme.hxx"
+#include "../common/JsonField.hxx"
 #include "../common/Localization.hxx"
 #include "../netplay/JsonFileStore.hxx"
 #include "../training/RecordingFile.hxx"
@@ -86,7 +87,7 @@ void Load() {
     countdown=ReadTakeoverCountdown(practice);
     // A tab it does not know (an older file has none) leaves Basic Settings.
     const auto panel=practice.value("panel",nlohmann::json::object());
-    if(panel.is_object()&&panel.contains("tab")&&panel["tab"].is_string()&&training_rows::IsTab(panel["tab"].get<std::string>())) lab.tab=panel["tab"].get<std::string>();
+    if(const auto tab=sf4e::JsonField<std::string>(panel,"tab"); tab&&training_rows::IsTab(*tab)) lab.tab=*tab;
     // Combo check: fighters it does not know are dropped, in the roster's order.
     const auto check=practice.value("combo_check",nlohmann::json());
     if(check.is_object()) {
