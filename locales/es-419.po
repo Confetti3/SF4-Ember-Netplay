@@ -78,6 +78,9 @@ msgstr "El juego terminó con un error. Revisa el registro del iniciador en %APP
 msgid "launcher.steam_runs_as_admin"
 msgstr "El juego no pudo conectarse a Steam porque Steam se está ejecutando como administrador. Cierra Steam, ábrelo normalmente y vuelve a intentarlo. Iniciar Ember como administrador también funciona, pero así no se instalan las actualizaciones."
 
+msgid "launcher.start_blocked"
+msgstr "Windows o tu antivirus impidió que el juego se iniciara. Permite la carpeta de Ember y la carpeta del juego en tu antivirus y vuelve a intentarlo. El número de error está en el registro del launcher en %APPDATA%\\sf4e\\logs\\launcher.log."
+
 msgid "launcher.game_crashed"
 msgstr "El juego falló. Para ayudar a corregirlo, elige Enviar este reporte abajo. O envía tú mismo los archivos de %APPDATA%\\sf4e\\logs."
 
@@ -7133,6 +7136,9 @@ msgstr "El juego falló. Envía al equipo de SF4 Ember Netplay los archivos de %
 
 msgid "launcher.game_crashed_sending"
 msgstr "El juego falló. Enviar reportes de problemas está activado, así que se está enviando su reporte, con el volcado pequeño si el fallo lo generó. Los archivos también están en %APPDATA%\\sf4e\\logs."
+
+msgid "launcher.costume_files_crashed"
+msgstr "El juego falló al cargar la física del pelo y la ropa de un luchador. Los archivos de ese traje no coinciden entre sí, algo que suele venir de un mod de trajes. Quita o reinstala tus mods de trajes, o verifica los archivos del juego en Steam."
 
 msgid "launcher.start_failed_sending"
 msgstr "No se pudo iniciar o inyectar el juego. Enviar reportes de problemas está activado, así que se está enviando su reporte. El registro del iniciador está en %APPDATA%\\sf4e\\logs."

@@ -240,8 +240,12 @@ slots::Bytes RecoveryBytes(const fs::path& saves, const std::vector<replayfiles:
 }
 
 const std::string kSavePrefix = "capcom/superstreetfighteriv/ssf4_savedata/";
+std::atomic<std::uint32_t> gameAccount{0};
 
 }
+
+void SetGameAccount(const SteamId& account) { gameAccount.store(account.AccountNumber()); }
+bool GameAccountKnown() { return gameAccount.load() != 0; }
 
 Folders FindFolders() {
 	Folders folders;
@@ -259,11 +263,11 @@ Folders FindFolders() {
 	// Set by the Steam client that started a Proton prefix's game, and only there.
 	const DWORD launchingLength = GetEnvironmentVariableW(L"STEAM_COMPAT_CLIENT_INSTALL_PATH", launchingClient, ARRAYSIZE(launchingClient));
 	const bool launched = launchingLength > 0 && launchingLength < ARRAYSIZE(launchingClient);
-	// The account signed in to the running Steam client, which is the one a
-	// running game reads and writes as.
+	// The account signed in to the running Steam client: the fallback for the
+	// game's own account before its Steam answers, and in the launcher.
 	DWORD active = 0, activeBytes = sizeof(active);
 	RegGetValueW(HKEY_CURRENT_USER, L"Software\\Valve\\Steam\\ActiveProcess", L"ActiveUser", RRF_RT_REG_DWORD, NULL, &active, &activeBytes);
-	const auto found = steam::SaveFolders(steam::ClientFolders(steamPath, launched ? launchingClient : L""), active, launched);
+	const auto found = steam::SaveFolders(steam::ClientFolders(steamPath, launched ? launchingClient : L""), gameAccount.load(), active, launched);
 	folders.saves = found.saves; folders.active = found.active;
 	return folders;
 }

@@ -93,7 +93,7 @@ struct ShellView {
     // on the same rule (SaveRoomSettings). Every row, grip and picture for those
     // fields asks this; button layouts ask CanEditLayout, at the main menu only.
     bool CanEditRoomSettings() const {
-        return canEditPreferences || netplay::RoomSettingsOpen(session.room, session.match);
+        return canEditPreferences || netplay::RoomSettingsOpen(session.room, session.match, watchedGame.Active());
     }
     int selectedDelay=2, recommendedDelay=-1, opponentDelay=-1;
     bool autoDelayMeasured=false;
@@ -219,9 +219,9 @@ struct ShellView {
     // The room game this PC fights: its table and generation, kept when an
     // Arcade room moves the set's loser on, and the WIN's result.
     netplay::FoughtGame foughtGame;
-    // That game's picture, for the menu's top right corner over an opaque
-    // menu (PlayerPreferences::pictureMode); null when it is not wanted or
-    // could not be taken.
+    // That game's picture, for the room screens' top right corner over an
+    // opaque menu (PlayerPreferences::pictureMode); null when it is not wanted
+    // or could not be taken. The shell scopes it, and SeeThrough, to room screens.
     ImTextureID watchedPicture{};
     // Ember's menu shows the watched game through itself, dimmed, instead.
     bool SeeThrough() const { return watchedGame.Active() && !watchedPicture; }

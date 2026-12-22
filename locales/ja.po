@@ -78,6 +78,9 @@ msgstr "ゲームがエラーで終了しました。ランチャーのログ（
 msgid "launcher.steam_runs_as_admin"
 msgstr "Steamが管理者として実行されているため、ゲームがSteamに接続できませんでした。Steamを終了して通常どおり起動し直してから再試行してください。Emberを管理者として起動しても動作しますが、その場合アップデートはインストールされません。"
 
+msgid "launcher.start_blocked"
+msgstr "Windowsまたはウイルス対策ソフトがゲームの起動を止めました。ウイルス対策ソフトでEmberのフォルダーとゲームのフォルダーを許可してから再試行してください。エラー番号はランチャーのログ（%APPDATA%\\sf4e\\logs\\launcher.log）にあります。"
+
 msgid "launcher.game_crashed"
 msgstr "ゲームがクラッシュしました。修正に協力いただける場合は、下の「このレポートを送信」を選んでください。%APPDATA%\\sf4e\\logs のファイルを自分で送ることもできます。"
 
@@ -7133,6 +7136,9 @@ msgstr "ゲームがクラッシュしました。%APPDATA%\\sf4e\\logs 内の�
 
 msgid "launcher.game_crashed_sending"
 msgstr "ゲームがクラッシュしました。「問題レポートを送信」がオンなので、レポートを送信しています（小さなダンプがある場合は含めます）。ファイルは %APPDATA%\\sf4e\\logs にもあります。"
+
+msgid "launcher.costume_files_crashed"
+msgstr "ファイターの髪と服の物理を読み込む途中でゲームがクラッシュしました。その衣装のファイル同士が合っていません。多くの場合、衣装MODが原因です。衣装MODを外すか入れ直すか、Steamでゲームファイルを検証してください。"
 
 msgid "launcher.start_failed_sending"
 msgstr "ゲームの起動または組み込みに失敗しました。「問題レポートを送信」がオンなので、レポートを送信しています。ランチャーのログは %APPDATA%\\sf4e\\logs にあります。"

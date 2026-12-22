@@ -78,6 +78,9 @@ msgstr "The game exited with an error. Inspect the launcher log at %APPDATA%\\sf
 msgid "launcher.steam_runs_as_admin"
 msgstr "The game could not reach Steam because Steam is running as administrator. Close Steam, start it again normally, then retry. Starting Ember as administrator also works, but updates will not install that way."
 
+msgid "launcher.start_blocked"
+msgstr "Windows or your antivirus stopped the game from starting. Allow the Ember folder and the game folder in your antivirus, then retry. The error number is in the launcher log at %APPDATA%\\sf4e\\logs\\launcher.log."
+
 msgid "launcher.game_crashed"
 msgstr "The game crashed. To help fix it, choose Send this report below. Or send the files in %APPDATA%\\sf4e\\logs yourself."
 
@@ -6742,6 +6745,9 @@ msgstr "The game crashed. Please send the files in %APPDATA%\\sf4e\\logs (sf4e.l
 
 msgid "launcher.game_crashed_sending"
 msgstr "The game crashed. Send problem reports is on, so its report is being sent, with the small dump if the crash wrote one. The files are also in %APPDATA%\\sf4e\\logs."
+
+msgid "launcher.costume_files_crashed"
+msgstr "The game crashed while loading a fighter's hair and cloth physics. That costume's files do not match each other, which usually comes from a costume mod. Remove or reinstall your costume mods, or verify the game files in Steam."
 
 msgid "launcher.start_failed_sending"
 msgstr "Game startup or injection failed. Send problem reports is on, so its report is being sent. The launcher log is in %APPDATA%\\sf4e\\logs."

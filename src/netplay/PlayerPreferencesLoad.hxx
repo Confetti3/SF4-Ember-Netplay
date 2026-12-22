@@ -14,6 +14,7 @@
 #include "FightChatPreferenceJson.hxx"
 #include "../common/ButtonLayoutJson.hxx"
 #include <cstdint>
+#include <functional>
 #include <nlohmann/json.hpp>
 
 namespace sf4e { namespace netplay {
@@ -31,8 +32,9 @@ inline std::string Text(const nlohmann::json& saved, const char* key) {
 // The interface preferences from a saved profile. Each setting loads on its
 // own: one that cannot be read (a value of the wrong type) keeps its default
 // and the settings after it still load. Returns false when any setting could
-// not be read.
-inline bool LoadPlayerPreferences(const nlohmann::json& saved, PlayerPreferences& preferences) {
+// not be read. rejected hears of each saved button layout left out.
+using LayoutRejected = std::function<void(unsigned index, gamepads::LayoutLoadError error)>;
+inline bool LoadPlayerPreferences(const nlohmann::json& saved, PlayerPreferences& preferences, const LayoutRejected& rejected = {}) {
     using namespace preference_load;
     bool allRead = true;
     const auto setting = [&](auto&& read) {
@@ -41,7 +43,7 @@ inline bool LoadPlayerPreferences(const nlohmann::json& saved, PlayerPreferences
     for (const auto& boolean : BoolPreferences) setting([&] { ReadBoolPreference(saved, preferences, boolean); });
     setting([&] { preferences.buttonPrompts = ReadButtonPrompts(saved); });
     setting([&] { preferences.controllerMappings = ReadControllerMappings(saved); });
-    setting([&] { preferences.buttonLayouts = gamepads::ReadLayouts(saved, [](unsigned, gamepads::LayoutLoadError) {}); });
+    setting([&] { preferences.buttonLayouts = gamepads::ReadLayouts(saved, [&](unsigned index, gamepads::LayoutLoadError error) { if (rejected) rejected(index, error); }); });
     setting([&] {
         const int hudSize = saved.value("matchHudSize", 1);
         preferences.matchHudSize = hudSize >= 0 && hudSize <= 2 ? hudSize : 1;

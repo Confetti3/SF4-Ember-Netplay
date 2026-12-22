@@ -42,6 +42,7 @@
 #include "../common/sf4e__NetplayConfig.hxx"
 #include "../common/install_paths.hxx"
 #include "../common/Localization.hxx"
+#include "../common/StartRefusal.hxx"
 #include "../platform/LocaleWindows.hxx"
 #include "../platform/UiPreferencesStore.hxx"
 #include "GameLocator.hxx"
@@ -816,19 +817,23 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
         // turns Small dump off.
         dumps.reportEnabled = true;
         if (!dumps.Create()) spdlog::warn("Could not create the crash dump channel (Win32 {})", GetLastError());
-        // A game started by a normal process cannot reach a Steam that runs as
-        // administrator: its SteamAPI_Init fails and it exits.
-        const bool steamAbove = sf4e::platform::ProcessElevation() == sf4e::platform::Elevation::Normal &&
-            sf4e::platform::SteamElevation() == sf4e::platform::Elevation::Elevated;
-        if (steamAbove) spdlog::warn("Steam runs as administrator and the launcher does not; the game may not reach Steam");
+        // The game and Steam must run at the same elevation: otherwise its
+        // SteamAPI_Init fails ("Steam must be running") and it exits.
+        const auto steamGap = sf4e::platform::ClassifySteamGap(sf4e::platform::ProcessElevation(), sf4e::platform::SteamElevation());
+        if (steamGap != sf4e::platform::SteamGap::None)
+            spdlog::warn("{}; the game may not reach Steam", sf4e::platform::SteamGapLogLine(steamGap));
         DWORD startError = 0;
         StartTiming startTiming;
         HANDLE game = CreateSF4Process(payload,helper,discord,helperPath.wstring(),location.directory.data(),location.executable.data(),1,dlls,dumps,startError,startTiming);
         if (!game) {
             dumps.Close();
-            // ERROR_ELEVATION_REQUIRED: SSFIV.exe is marked to run as administrator.
-            const char* startMessage = startError == ERROR_ELEVATION_REQUIRED ? "launcher.game_runs_as_admin" : "launcher.start_failed";
-            if (!ShowRecovery(sf4e::loc::T(startMessage),chosenDirectory)) return 0;
+            std::string startMessage;
+            switch (sf4e::netplay::ClassifyStartRefusal(startError)) {
+            case sf4e::netplay::StartRefusal::ElevationRequired: startMessage = sf4e::loc::T("launcher.game_runs_as_admin"); break;
+            case sf4e::netplay::StartRefusal::Blocked: startMessage = sf4e::loc::T("launcher.start_blocked"); break;
+            default: startMessage = sf4e::loc::T("launcher.start_failed"); break;
+            }
+            if (!ShowRecovery(startMessage,chosenDirectory)) return 0;
             continue;
         }
         // The game's crash handler asks for its dump here and waits for it.
@@ -883,17 +888,23 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
         ArchiveReplays();
         // A loader failure never reaches Sidecar's crash record, so the exit
         // code is the only thing that tells a missing export from a crash.
-        // With Steam above the launcher the game cannot run at all, and how it
-        // exits after SteamAPI_Init fails may look like a crash, so that comes first.
+        // With a normal launcher under an administrator Steam the game cannot
+        // run at all, and how it exits after SteamAPI_Init fails may look like
+        // a crash, so that comes first.
         // A crash's report reads the logs folder; without one the message
         // only names the files.
-        const bool reportable = crashed && exitCode != 0xC0000139u && !steamAbove && g_logsDir[0];
+        const bool reportable = crashed && exitCode != 0xC0000139u && steamGap != sf4e::platform::SteamGap::SteamAbove && g_logsDir[0];
         // Windows code integrity refusing a file (0xC0E90002) is not a crash
         // either: say what blocked the game and where to allow it.
-        const char* exitMessage = exitCode == 0xC0000139u ? "launcher.game_wrong_dll" :
-            exitCode == 0xC0E90002u ? "launcher.game_blocked_by_windows" :
-            steamAbove ? "launcher.steam_runs_as_admin" : startFailed ? "launcher.start_failed" : crashed ? (reportable ? "launcher.game_crashed" : "launcher.game_crashed_files") : "launcher.game_error";
-        if (exitCode != 0 && ShowRecovery(sf4e::loc::T(exitMessage),chosenDirectory,false,sf4e::ui::Tone::Error,false,
+        std::string exitMessage;
+        if (exitCode == 0xC0000139u) exitMessage = sf4e::loc::T("launcher.game_wrong_dll");
+        else if (exitCode == 0xC0E90002u) exitMessage = sf4e::loc::T("launcher.game_blocked_by_windows");
+        else switch (steamGap) {
+        case sf4e::platform::SteamGap::SteamAbove: exitMessage = sf4e::loc::T("launcher.steam_runs_as_admin"); break;
+        default: exitMessage = startFailed ? sf4e::loc::T("launcher.start_failed") : crashed ?
+            (reportable ? sf4e::loc::T("launcher.game_crashed") : sf4e::loc::T("launcher.game_crashed_files")) : sf4e::loc::T("launcher.game_error");
+        }
+        if (exitCode != 0 && ShowRecovery(exitMessage,chosenDirectory,false,sf4e::ui::Tone::Error,false,
             reportable ? std::optional<sf4e::reports::CrashContext>(reportCrash) : std::nullopt)) continue;
         return 0;
     }

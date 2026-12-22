@@ -379,9 +379,11 @@ void GameMenu::ReadEditInput(const std::vector<MenuEntry>& entries,MenuInput& in
         if(row!=keyRow_){keyColumn_=row<0||keyRow_<0?0:KeyBelow(keyRow_,row,keyColumn_,count(row));keyRow_=row;}
     }
     keyRow_=(std::max)(top,keyRow_);
-    if(stepped&MenuInput::Left)keyColumn_=(std::max)(0,keyColumn_-1);
-    if(stepped&MenuInput::Right)keyColumn_=(std::min)(count(keyRow_)-1,keyColumn_+1);
-    keyColumn_=(std::min)(keyColumn_,count(keyRow_)-1);
+    // Left and Right wrap around the row's ends.
+    const int width=count(keyRow_);
+    keyColumn_=(std::min)(keyColumn_,width-1);
+    if(stepped&MenuInput::Left)keyColumn_=(keyColumn_+width-1)%width;
+    if(stepped&MenuInput::Right)keyColumn_=(keyColumn_+1)%width;
     const std::string key=keyRow_<0?"recent-"+std::to_string(keyColumn_):KeyRows[keyRow_][keyColumn_];
     bool done=pressed&MenuInput::Start;
     if(pressed&MenuInput::Select)done|=PressKey(*entry,key);
