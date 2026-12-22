@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Publish a built wiki: replace the wiki repository's pages with build/wiki and push.
 
+Guide pictures a release put straight into the wiki stay until the docs picture
+changes; --pictures puts in a newly captured release's (pictures.py).
 Commits only when something changed. --dry-run clones, copies and shows the
 difference without committing. The token comes from GH_TOKEN, GITHUB_TOKEN or
 `gh auth token`, as for the build.
@@ -15,6 +17,7 @@ import tempfile
 from pathlib import Path
 
 import build
+import pictures
 
 BRANCH = "master"
 
@@ -32,6 +35,7 @@ def main():
     parser.add_argument("--out", type=Path, default=build.ROOT / "build/wiki", help="the built wiki")
     parser.add_argument("--repo", required=True, help="the repository whose wiki to publish, as owner/name")
     parser.add_argument("--allow-removal", action="store_true", help="publish although pages that were linked to are gone")
+    parser.add_argument("--pictures", type=Path, help="a captured release's pictures to put in (see pictures.py)")
     parser.add_argument("--dry-run", action="store_true", help="show what would change, do not commit or push")
     args = parser.parse_args()
     if not (args.out / "Home.md").is_file():
@@ -39,6 +43,7 @@ def main():
     auth = build.token()
     if not auth:
         sys.exit("no GitHub token: set GH_TOKEN or sign in with gh")
+    captured = pictures.release(args.pictures) if args.pictures else None
     sha = args.out.with_suffix(".sha").read_text(encoding="utf-8").strip()[:9]
 
     with tempfile.TemporaryDirectory() as folder:
@@ -64,10 +69,16 @@ def main():
             keep = {*wiki.glob("Frame-Data*.md"), *wiki.glob("images/banner-Frame-Data*.svg")}
         read = lambda: {path.stem: path.read_text(encoding="utf-8") for path in wiki.glob("[!_]*.md")}
         before = read()
+        earlier = pictures.saved(wiki)
         for item in wiki.rglob("*"):
             if item.is_file() and ".git" not in item.relative_to(wiki).parts and item not in keep:
                 item.unlink()
         shutil.copytree(args.out, wiki, dirs_exist_ok=True)
+        kept, left = pictures.carry(wiki, earlier, captured)
+        if kept:
+            print(f"{len(kept)} pictures from releases")
+        if left:
+            print("left out, as no page uses them or their docs picture changed: " + ", ".join(left))
         pages, anchors = lost(before, read())
         for line in anchors:
             print(f"warning: the link {line} no longer has a heading")
