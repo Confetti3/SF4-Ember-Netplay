@@ -34,7 +34,7 @@
 // --hud 0|1: a fight's HUD with room chat's feed over it; --chatbox: the message box its key opens there instead,
 //   with the conversation, a member typing and a draft (keys type into it; --watching words it for a spectator)
 // --points public|private with --room or --arcade: every member's card as the bridge would have it, in a public room
-//   or a private one (which shows none). Akira keeps their points private and Riley has no card yet; FRaccie's
+//   or a private one (which shows none). Akira keeps their points private and Riley has no card yet; Ember Player's
 //   own points are --profile's (played). On a wide window --screen room-members --keys enter opens a member's popout, and a
 //   second enter their page; the relations go round the members (none, friend, request sent, received, blocked).
 // --recovery launch|offer|download|install: the launch window, or the updater at that step
@@ -45,7 +45,7 @@
 // --walk-from step: starts the walk at that step (a name its lines print), as a rerun of a failed one
 // --supporter: Ember's supporter heart on the player's own card (--profile played, --screen card; needs an account's
 //   points) and on member 4's (--points public with --room: the member list, the member's Panel and their page)
-// --seats watch|none with --room: FRaccie watches table 2's game, or has no place in the Classic room
+// --seats watch|none with --room: Ember Player watches table 2's game, or has no place in the Classic room
 // UiLab.exe [--size WxH] [--scale 1.25] [--levels] [--room] [--arcade classic|arcade|king] [--seats empty|alone|duo|apart|rematch|full] [--postmatch choose|you|they|left] [--public] [--points public|private] [--supporter] [--rankings] [--profile state] [--friends state] [--find state] [--relation word] [--playback] [--caption] [--pip] [--picture 0|1|2] [--hide members|chat|both] [--hud 0|1] [--training] [--update] [--screen id] [--keys down,down,enter,click:x:y] [--shot file.bmp]
 //   With --shot it plays --keys (one per 6 frames), saves the picture and exits.
 // --trace trace.txt (with --shot): writes the screen and the focused row before the first key and after each one,
@@ -334,7 +334,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     if (arcade > 0) uilab::ArcadeRoom(view, static_cast<room::RoomType>(arcade), seats);
     else if (inRoom || arcade == 0) {
         uilab::JoinRoom(view);
-        // --seats watch|none in a Classic room: FRaccie gives table 1's seat to Morgan
+        // --seats watch|none in a Classic room: Ember Player gives table 1's seat to Morgan
         // and watches table 2's game, or has no place at all.
         if ((seats == "watch" || seats == "none") && view.room.members.size() > 4) {
             auto& t = view.room.tables[0]; auto& me = view.room.members[0]; auto& morgan = view.room.members[4];
@@ -343,7 +343,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
             if (seats == "watch") view.room.tables[1].spectators.push_back(me.id);
         }
     }
-    // Table 1's game just ended on the WIN screen: FRaccie (P1) against Akira, game 1 of a first to 2.
+    // Table 1's game just ended on the WIN screen: Ember Player (P1) against Akira, game 1 of a first to 2.
     if (!postMatch.empty()) {
         auto& t = view.room.tables[0];
         t.phase = room::TablePhase::Playing; t.matchGeneration = 1; t.rules.format = room::SetFormat::Ft2; t.score[0] = t.score[1] = 0;
