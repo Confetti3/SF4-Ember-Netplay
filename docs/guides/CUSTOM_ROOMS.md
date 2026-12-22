@@ -145,8 +145,16 @@ After a game you fought, Ember asks over the WIN screen for ten seconds:
 **Rematch** (**Next game** inside a set), **Character select** (X, or F) or
 **Back to room** (B). Rematch is your Ready, so when both of you choose it the
 next game starts without a stop on the board; the WIN screen waits while
-either of you is still being asked, so an answer in the last second counts; while someone waits in the queue
-after a set there is no Rematch. **Back to room** keeps your seat, not ready,
+either of you is still being asked, so an answer in the last second counts. When a set ends with someone
+waiting in the queue there is nothing to choose: the prompt says who plays next, without buttons or the
+ten seconds, and the room rotates the seats as the set ends. When a set ends with nobody waiting and the
+next set would seat you both as you sat, Rematch starts that set at 0 - 0 in the
+same battle, as a game inside a set does, with no trip to the room and no VS
+load. A member who queues over that WIN takes it back (the set ends as usual);
+one who queues once the next set has started sits at that set's end. A
+tournament table, an Arcade or King room, **Both rotate** after the right-side
+player wins (the sides would swap), or a changed fighter or Ultra goes back to
+the room as before. **Back to room** keeps your seat, not ready,
 so a B pressed through the WIN costs nothing; you leave a seat only with Leave
 seat. No answer keeps the seat inside a set; after a set it gives the seat up,
 so whoever waits gets it, unless the table's rotation keeps you there (the
@@ -245,7 +253,7 @@ public room, in the list.
 ![Room settings](../images/guides/custom_rooms/room-settings.webp)
 
 Room chat retains the latest 100 messages, with a limit of 256 UTF-8 bytes per
-message. The room removes a member's messages when they leave, but your own Chat screen keeps the messages it has already received (the latest 200 lines, with the room's join, leave, host and result lines among them) under the name the member had. **Mute member** hides that member's messages on your screen only.
+message. The room removes a member's messages when they leave, but your own Chat screen keeps the messages it has already received (the latest 200 lines, with the room's join, leave, host and result lines among them) under the name the member had. **Mute member** hides that member's messages on your screen only. **Results in chat**, in More… and under Settings > Interface > Room layout, shows or hides the lines for games and sets won, on your screen only; the lines are kept, so turning it back on shows them again.
 
 ![Room chat](../images/guides/custom_rooms/chat.webp)
 
@@ -319,12 +327,19 @@ Watching and In the room, each with a ping such as Direct 46 ms or Relay
   screen size.
 - **Chat:** typing goes straight into the message box. With a pad, select the
   empty box for the on-screen keyboard; accepting it sends the message.
+- **Chat without the Chat screen:** the board's Chat panel has a message row
+  under the conversation. Select it (A, Enter or a click) to write; Accept
+  sends the message and the board stays where it was, Back keeps what you
+  wrote for later. Its heading opens Chat. On any other Ember screen in a room,
+  View (or C) opens the same message box over that screen. Between Training
+  and the room, the message key opens fight chat's box over Training as it
+  does over a fight.
 - **Layout:** drag the grip on the line between the tables and the right
   column to change the column's width, and the grip between members and chat
   to share the column. With a pad or the keyboard, use Settings > Interface >
   Room layout: Column width, Members and chat, Ready-made layout, Tables,
   Pictures (each player's fighter in their costume, or the game's
-  portraits), Picture and Restore defaults. These, each panel's Hide and
+  portraits), Results in chat, Picture and Restore defaults. These, each panel's Hide and
   Show, and the watched game's picture (Picture here or in More…, and its
   corner and size under Settings > Interface > Watched game) are saved while you are in the
   room and not fighting, watching a game included; the rest of Settings is

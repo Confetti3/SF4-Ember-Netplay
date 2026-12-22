@@ -86,7 +86,7 @@ bool ChatTranscript::Update(const room::Snapshot& snapshot, const std::vector<Ro
         auto& seen = tables_[i];
         seen.p1 = table.p1; seen.p2 = table.p2;
         seen.score[0] = table.score[0]; seen.score[1] = table.score[1];
-        seen.setGeneration = table.lastSet.generation;
+        seen.set = table.lastSet.Ended();
     }
     return fresh;
 }
@@ -105,7 +105,7 @@ void ChatTranscript::Diff(const room::Snapshot& snapshot) {
         // A finished set names its winner and the set's score. Otherwise a game
         // won shows as one seat's score going up between two snapshots with the
         // same pair seated; a draw, a cancelled game or both seats moving say nothing.
-        if (table.lastSet.generation && table.lastSet.generation != seen.setGeneration) {
+        if (table.lastSet.generation && table.lastSet.Ended() != seen.set) {
             const auto winner = table.lastSet.Winner();
             if (!winner || !names_.count(winner)) continue;
             auto line = EventLine(ChatLine::Kind::SetWon, winner);

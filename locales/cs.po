@@ -3824,6 +3824,8 @@ msgstr "Psaní vyžaduje klávesnici. Enter odešle zprávu; šipky nahoru a dol
 
 msgid "chat.hint"
 msgstr "Napište zprávu"
+msgid "chat.say.detail"
+msgstr "Napište místnosti, aniž byste opustili tuto obrazovku. Přijmout zprávu odešle, Zpět ponechá, co jste napsali."
 
 msgid "chat.send"
 msgstr "Odeslat"
@@ -4031,6 +4033,9 @@ msgstr "Uložit jako šablonu"
 
 msgid "room.save_template.detail"
 msgstr "Uloží nastavení této místnosti a pravidla a název každého stolu na tomto PC pro Vytvořit místnost > Šablona. Stejný název ji přepíše."
+
+msgid "room.save_template.create_detail"
+msgstr "Uloží nastavení místnosti a pravidla stolů na tomto PC pro Vytvořit místnost > Šablona, bez typu místnosti a bez otevření místnosti. Stejný název ji přepíše."
 
 msgid "room.leave_current_table"
 msgstr "Nejprve opusťte svůj stůl."
@@ -5821,13 +5826,25 @@ msgid "postmatch.rematch"
 msgstr "Odveta"
 
 msgid "postmatch.next_game"
-msgstr "Další hra"
+msgstr "Další hra (hra {0}, do {1} výher)"
+
+msgid "postmatch.new_set"
+msgstr "Odveta: nová série (do {0} výher)"
+
+msgid "postmatch.next_match"
+msgstr "Další zápas"
 
 msgid "postmatch.again.detail"
 msgstr "Stejní bojovníci a pravidla. Další hra začne, jakmile ji zvolíte oba, bez návratu do místnosti."
 
+msgid "postmatch.again.in_place"
+msgstr "Stejní bojovníci, pravidla i strany. Další set začne za stavu 0-0, jakmile ho oba zvolíte, bez návratu do místnosti."
+
 msgid "postmatch.queue_waiting"
 msgstr "Žádná odveta, dokud někdo čeká ve frontě."
+
+msgid "postmatch.queue_next"
+msgstr "Další hraje {0}. Místnost vystřídá místa."
 
 msgid "postmatch.not_seated"
 msgstr "U tohoto stolu už nesedíš."
@@ -5858,6 +5875,9 @@ msgstr "Připraven"
 
 msgid "postmatch.state.left"
 msgstr "Místo uvolněno"
+
+msgid "postmatch.state.queued"
+msgstr "Ve frontě"
 
 msgid "postmatch.ultra.detail"
 msgstr "Šipky vlevo a vpravo mění vaši Ultru pro další hru. S novou Ultrou se další hra nejprve načte."
@@ -9259,9 +9279,6 @@ msgstr "Otevřeno přátelům"
 msgid "room.v2.listed"
 msgstr "Uvedeno ve Veřejných místnostech"
 
-msgid "room.v2.type_message"
-msgstr "Napište zprávu"
-
 msgid "room.v2.more"
 msgstr "Další…"
 
@@ -9354,6 +9371,12 @@ msgstr "Filtr chatu"
 
 msgid "settings.chat_filter_detail"
 msgstr "Skryje v chatu místnosti nadávky a urážky za hvězdičky, jen na vaší obrazovce. Zprávy se dál odesílají tak, jak byly napsány."
+
+msgid "settings.chat_results"
+msgstr "Výsledky v chatu"
+
+msgid "settings.chat_results_detail"
+msgstr "Zobrazí v chatu místnosti řádky o vyhraných hrách a setech. Vypnutí je skryje jen na vaší obrazovce a zapnutí je vrátí."
 
 msgid "settings.fight_chat"
 msgstr "Chat v zápasech"

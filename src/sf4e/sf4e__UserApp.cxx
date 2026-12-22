@@ -199,6 +199,7 @@ static RuntimeGgpoStart StartRuntimeGgpo(const char*& failure) {
     netplay->watchedScore[0] = netplay->watchedScore[1] = 0;
     const auto* table = LocalTable(room);
     netplay->watchedScoreKnown = table != nullptr;
+    netplay->watchedGoal = table ? sf4e::room::SetGoal(room, *table) : 0;
     if (table)
         for (int side = 0; side < 2; ++side) netplay->watchedScore[side] = table->score[side];
     bool started = false;

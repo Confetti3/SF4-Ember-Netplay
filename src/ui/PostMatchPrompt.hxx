@@ -25,10 +25,9 @@ enum class AfterPostMatch { None, LeaveSeat, FighterSelect };
 struct PostMatchPrompt {
     int table = -1;
     room::MemberId opponent = 0;
-    std::uint64_t generation = 0;
-    // Its place in the battle (ShellView::gamesInPlace when it opened), which a
+    // Its generation, and its place in the battle (FoughtGame::game), which a
     // rematch in place leaves on the same generation.
-    std::uint32_t game = 0;
+    room::GameRef game;
     // The game's result, once the runtime has it (FoughtGame::result).
     room::MatchResult result = room::MatchResult::Abort;
     double until = 0;
@@ -76,11 +75,16 @@ struct PostMatchBarView {
     }
 };
 
+// What the prompt asks: an answer to the game (its buttons, the ring, X and B),
+// or nothing, as when the queue takes the seats after a set (only Add friend).
+enum class PostMatchAsk { Answer, Notice };
+
 // What the prompt shows this frame (ApplicationShell::BuildPostMatch): its
 // title and eyebrow, the two fighters' answers, its rows (the buttons, then the
 // Ultra) and the rules they were built by. Not open without a prompt.
 struct PostMatchModel {
     bool open = false;
+    PostMatchAsk ask = PostMatchAsk::Answer;
     int mine = -1, theirs = -1;
     bool chosen = false, theyChose = false, again = false, ultraOpen = false, newOpponentOpen = false;
     // Over the WIN with this PC's Ready given: Back and Character select are not offered.

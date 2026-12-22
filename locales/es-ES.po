@@ -3824,6 +3824,8 @@ msgstr "Escribir requiere un teclado. Enter envía; las flechas arriba y abajo d
 
 msgid "chat.hint"
 msgstr "Escribe un mensaje"
+msgid "chat.say.detail"
+msgstr "Escribe a la sala sin salir de esta pantalla. Aceptar lo envía; Atrás conserva lo que has escrito."
 
 msgid "chat.send"
 msgstr "Enviar"
@@ -4031,6 +4033,9 @@ msgstr "Guardar como plantilla"
 
 msgid "room.save_template.detail"
 msgstr "Guarda los ajustes de esta sala, y las reglas y el nombre de cada mesa, en este PC para Crear sala > Plantilla. El mismo nombre la sobrescribe."
+
+msgid "room.save_template.create_detail"
+msgstr "Guarda los ajustes de la sala y las reglas de las mesas, sin el tipo de sala, en este PC para Crear sala > Plantilla, sin abrir una sala. El mismo nombre la sobrescribe."
 
 msgid "room.leave_current_table"
 msgstr "Sal primero de tu mesa actual."
@@ -5821,13 +5826,25 @@ msgid "postmatch.rematch"
 msgstr "Revancha"
 
 msgid "postmatch.next_game"
-msgstr "Siguiente partida"
+msgstr "Siguiente partida (partida {0}, primero en {1})"
+
+msgid "postmatch.new_set"
+msgstr "Revancha: nuevo set (primero en {0})"
+
+msgid "postmatch.next_match"
+msgstr "Siguiente combate"
 
 msgid "postmatch.again.detail"
 msgstr "Mismos luchadores y reglas. La siguiente partida empieza en cuanto los dos la elijáis, sin volver a la sala."
 
+msgid "postmatch.again.in_place"
+msgstr "Mismos luchadores, reglas y lados. El siguiente set empieza 0-0 en cuanto ambos lo elijáis, sin volver a la sala."
+
 msgid "postmatch.queue_waiting"
 msgstr "No hay revancha mientras alguien espera en la cola."
+
+msgid "postmatch.queue_next"
+msgstr "{0} juega a continuación. La sala rota los asientos."
 
 msgid "postmatch.not_seated"
 msgstr "Ya no estás sentado en esta mesa."
@@ -5858,6 +5875,9 @@ msgstr "Listo"
 
 msgid "postmatch.state.left"
 msgstr "Dejó el asiento"
+
+msgid "postmatch.state.queued"
+msgstr "En cola"
 
 msgid "postmatch.ultra.detail"
 msgstr "Izquierda y Derecha cambian tu Ultra para la siguiente partida. Con un Ultra nuevo, la siguiente partida carga primero."
@@ -9259,9 +9279,6 @@ msgstr "Amigos pueden entrar"
 msgid "room.v2.listed"
 msgstr "En Salas públicas"
 
-msgid "room.v2.type_message"
-msgstr "Escribe un mensaje"
-
 msgid "room.v2.more"
 msgstr "Más…"
 
@@ -9354,6 +9371,12 @@ msgstr "Filtro del chat"
 
 msgid "settings.chat_filter_detail"
 msgstr "Oculta palabrotas e insultos del chat de la sala con asteriscos, solo en tu pantalla. Los mensajes se siguen enviando tal como se escribieron."
+
+msgid "settings.chat_results"
+msgstr "Resultados en el chat"
+
+msgid "settings.chat_results_detail"
+msgstr "Muestra en el chat de la sala las líneas de partidas y sets ganados. Al desactivarlo se ocultan solo en tu pantalla, y al activarlo vuelven."
 
 msgid "settings.fight_chat"
 msgstr "Chat en partidas"

@@ -117,7 +117,19 @@ static void TestPermitGate() {
 		EXPECT(authority.BeginMatch(0, a, b).accepted);
 		EXPECT(authority.SnapshotView().tables[0].matchGeneration == reserved);
 		EXPECT(authority.SnapshotView().tables[0].permitGeneration == 0);
+		// A tournament's table rotates nobody, as SeatsAfterSet predicts, even
+		// when P2 wins the set under Both rotate, which would swap a room
+		// table's pair. Its set never goes on in place: the bridge decides
+		// what follows.
+		Table live = authority.SnapshotView().tables[0];
+		live.rules.rotation = RotationMode::BothRotate;
+		live.score[0] = 0;
+		live.score[1] = 1;
+		const auto predicted = SeatsAfterSet(authority.SnapshotView(), live, GameRef{reserved, 0}, MatchResult::P2Win);
+		EXPECT(game == 0 || (predicted == std::make_pair(a, b) &&
+			RematchLeads(authority.SnapshotView(), live, GameRef{reserved, 0}, MatchResult::P2Win) == RematchLeadsTo::BackToRoom));
 		EXPECT(authority.EndMatch(0, reserved, MatchResult::P1Win).accepted);
+		EXPECT(game == 0 || predicted == std::make_pair(authority.SnapshotView().tables[0].p1, authority.SnapshotView().tables[0].p2));
 		for (const auto member : authority.TerminalMembers(0, reserved)) {
 			Action acknowledgment = TableAction(authority, member, 0, ActionKind::AcknowledgeTerminal);
 			acknowledgment.matchGeneration = reserved;

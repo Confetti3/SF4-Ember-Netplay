@@ -3728,6 +3728,8 @@ msgid "chat.detail"
 msgstr "Typing needs a keyboard. Press Enter to send; Up and Down scroll the chat."
 msgid "chat.hint"
 msgstr "Write a message"
+msgid "chat.say.detail"
+msgstr "Write to the room without leaving this screen. Accept sends it; Back keeps what you wrote."
 msgid "chat.send"
 msgstr "Send"
 msgid "chat.sending"
@@ -3878,6 +3880,9 @@ msgstr "Save as template"
 
 msgid "room.save_template.detail"
 msgstr "Keeps this room's settings, and each table's rules and name, on this PC for Create room > Template. The same name saves over it."
+
+msgid "room.save_template.create_detail"
+msgstr "Keeps the room settings and table rules, not the room type, on this PC for Create room > Template, without opening a room. The same name saves over it."
 
 msgid "room.leave_current_table"
 msgstr "Leave your current table first."
@@ -5424,13 +5429,25 @@ msgid "postmatch.rematch"
 msgstr "Rematch"
 
 msgid "postmatch.next_game"
-msgstr "Next game"
+msgstr "Next game (game {0}, first to {1})"
+
+msgid "postmatch.new_set"
+msgstr "Rematch: new set (first to {0})"
+
+msgid "postmatch.next_match"
+msgstr "Next match"
 
 msgid "postmatch.again.detail"
 msgstr "Same fighters and rules. The next game starts as soon as both of you choose it, without going back to the room."
 
+msgid "postmatch.again.in_place"
+msgstr "Same fighters, rules and sides. The next set starts at 0-0 as soon as both of you choose it, without going back to the room."
+
 msgid "postmatch.queue_waiting"
 msgstr "No rematch while someone waits in the queue."
+
+msgid "postmatch.queue_next"
+msgstr "{0} plays next. The room rotates the seats."
 
 msgid "postmatch.not_seated"
 msgstr "You are no longer seated at this table."
@@ -5461,6 +5478,9 @@ msgstr "Ready"
 
 msgid "postmatch.state.left"
 msgstr "Left the seat"
+
+msgid "postmatch.state.queued"
+msgstr "Queued"
 
 msgid "postmatch.ultra.detail"
 msgstr "Left and Right change your Ultra for the next game. With a new Ultra, the next game loads first."
@@ -8866,9 +8886,6 @@ msgstr "Friends can join"
 msgid "room.v2.listed"
 msgstr "Listed in Public rooms"
 
-msgid "room.v2.type_message"
-msgstr "Type a message"
-
 msgid "room.v2.more"
 msgstr "More…"
 
@@ -8961,6 +8978,12 @@ msgstr "Chat filter"
 
 msgid "settings.chat_filter_detail"
 msgstr "Hides swearing and slurs in room chat behind stars, on your screen only. Messages are still sent as written."
+
+msgid "settings.chat_results"
+msgstr "Results in chat"
+
+msgid "settings.chat_results_detail"
+msgstr "Shows the lines for games and sets won in room chat. Off hides them on your screen only, and On brings them back."
 
 msgid "settings.fight_chat"
 msgstr "Chat in matches"

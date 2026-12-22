@@ -3824,6 +3824,8 @@ msgstr "Pisanie wymaga klawiatury. Enter wysyła; strzałki w górę i w dół p
 
 msgid "chat.hint"
 msgstr "Napisz wiadomość"
+msgid "chat.say.detail"
+msgstr "Pisz do pokoju bez opuszczania tego ekranu. Zatwierdź wysyła; Powrót zachowuje to, co napisano."
 
 msgid "chat.send"
 msgstr "Wyślij"
@@ -4031,6 +4033,9 @@ msgstr "Zapisz jako szablon"
 
 msgid "room.save_template.detail"
 msgstr "Zachowuje ustawienia tego pokoju oraz zasady i nazwę każdego stołu na tym komputerze dla Utwórz pokój > Szablon. Ta sama nazwa go nadpisuje."
+
+msgid "room.save_template.create_detail"
+msgstr "Zachowuje ustawienia pokoju i zasady stołów, bez rodzaju pokoju, na tym komputerze dla Utwórz pokój > Szablon, bez otwierania pokoju. Ta sama nazwa go nadpisuje."
 
 msgid "room.leave_current_table"
 msgstr "Najpierw opuść swój obecny stół."
@@ -5821,13 +5826,25 @@ msgid "postmatch.rematch"
 msgstr "Rewanż"
 
 msgid "postmatch.next_game"
-msgstr "Następna gra"
+msgstr "Następna gra (gra {0}, do {1} wygranych)"
+
+msgid "postmatch.new_set"
+msgstr "Rewanż: nowy set (do {0} wygranych)"
+
+msgid "postmatch.next_match"
+msgstr "Następny mecz"
 
 msgid "postmatch.again.detail"
 msgstr "Te same postacie i zasady. Następna gra zaczyna się, gdy obaj ją wybierzecie, bez powrotu do pokoju."
 
+msgid "postmatch.again.in_place"
+msgstr "Ci sami zawodnicy, zasady i strony. Następny set zaczyna się od 0-0, gdy tylko oboje go wybierzecie, bez powrotu do pokoju."
+
 msgid "postmatch.queue_waiting"
 msgstr "Nie ma rewanżu, gdy ktoś czeka w kolejce."
+
+msgid "postmatch.queue_next"
+msgstr "Teraz gra {0}. Pokój zmienia miejsca."
 
 msgid "postmatch.not_seated"
 msgstr "Nie siedzisz już przy tym stole."
@@ -5858,6 +5875,9 @@ msgstr "Gotowe"
 
 msgid "postmatch.state.left"
 msgstr "Poza miejscem"
+
+msgid "postmatch.state.queued"
+msgstr "W kolejce"
 
 msgid "postmatch.ultra.detail"
 msgstr "Lewo i Prawo zmieniają twoją Ultrę na następną grę. Z nową Ultrą następna gra najpierw się wczyta."
@@ -9259,9 +9279,6 @@ msgstr "Znajomi mogą dołączyć"
 msgid "room.v2.listed"
 msgstr "Na liście Pokoje publiczne"
 
-msgid "room.v2.type_message"
-msgstr "Napisz wiadomość"
-
 msgid "room.v2.more"
 msgstr "Więcej…"
 
@@ -9354,6 +9371,12 @@ msgstr "Filtr czatu"
 
 msgid "settings.chat_filter_detail"
 msgstr "Ukrywa przekleństwa i obelgi na czacie pokoju pod gwiazdkami, tylko na Twoim ekranie. Wiadomości nadal są wysyłane tak, jak zostały napisane."
+
+msgid "settings.chat_results"
+msgstr "Wyniki na czacie"
+
+msgid "settings.chat_results_detail"
+msgstr "Pokazuje na czacie pokoju wiersze o wygranych walkach i setach. Wyłączenie ukrywa je tylko na Twoim ekranie, a włączenie je przywraca."
 
 msgid "settings.fight_chat"
 msgstr "Czat w meczach"

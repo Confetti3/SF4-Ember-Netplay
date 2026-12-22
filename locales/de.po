@@ -3824,6 +3824,8 @@ msgstr "Zum Tippen wird eine Tastatur benötigt. Enter sendet; Pfeil hoch und ru
 
 msgid "chat.hint"
 msgstr "Nachricht schreiben"
+msgid "chat.say.detail"
+msgstr "An den Raum schreiben, ohne diesen Bildschirm zu verlassen. Annehmen sendet, Zurück behält das Geschriebene."
 
 msgid "chat.send"
 msgstr "Senden"
@@ -4031,6 +4033,9 @@ msgstr "Als Vorlage speichern"
 
 msgid "room.save_template.detail"
 msgstr "Speichert die Einstellungen dieses Raums sowie Regeln und Namen jedes Tisches auf diesem PC für Raum erstellen > Vorlage. Derselbe Name überschreibt sie."
+
+msgid "room.save_template.create_detail"
+msgstr "Speichert die Raumeinstellungen und die Tischregeln auf diesem PC für Raum erstellen > Vorlage, ohne die Raumart und ohne einen Raum zu öffnen. Derselbe Name überschreibt sie."
 
 msgid "room.leave_current_table"
 msgstr "Erst aktuellen Tisch verlassen."
@@ -5821,13 +5826,25 @@ msgid "postmatch.rematch"
 msgstr "Revanche"
 
 msgid "postmatch.next_game"
-msgstr "Nächstes Spiel"
+msgstr "Nächstes Spiel (Spiel {0}, wer zuerst {1} gewinnt)"
+
+msgid "postmatch.new_set"
+msgstr "Revanche: neues Set (zuerst {0})"
+
+msgid "postmatch.next_match"
+msgstr "Nächstes Match"
 
 msgid "postmatch.again.detail"
 msgstr "Gleiche Kämpfer und Regeln. Das nächste Spiel startet, sobald ihr beide es wählt, ohne Umweg über den Raum."
 
+msgid "postmatch.again.in_place"
+msgstr "Gleiche Kämpfer, Regeln und Seiten. Der nächste Satz beginnt bei 0-0, sobald ihr beide ihn wählt, ohne zurück in den Raum."
+
 msgid "postmatch.queue_waiting"
 msgstr "Keine Revanche, solange jemand in der Warteschlange wartet."
+
+msgid "postmatch.queue_next"
+msgstr "Als Nächstes spielt {0}. Der Raum tauscht die Plätze."
 
 msgid "postmatch.not_seated"
 msgstr "Du sitzt nicht mehr an diesem Tisch."
@@ -5858,6 +5875,9 @@ msgstr "Bereit"
 
 msgid "postmatch.state.left"
 msgstr "Platz verlassen"
+
+msgid "postmatch.state.queued"
+msgstr "Wartend"
 
 msgid "postmatch.ultra.detail"
 msgstr "Links und Rechts wechseln Ihr Ultra für das nächste Spiel. Mit einem neuen Ultra lädt das nächste Spiel zuerst."
@@ -9259,9 +9279,6 @@ msgstr "Offen für Freunde"
 msgid "room.v2.listed"
 msgstr "In Öffentliche Räume gelistet"
 
-msgid "room.v2.type_message"
-msgstr "Nachricht schreiben"
-
 msgid "room.v2.more"
 msgstr "Mehr…"
 
@@ -9354,6 +9371,12 @@ msgstr "Chatfilter"
 
 msgid "settings.chat_filter_detail"
 msgstr "Verdeckt Schimpfwörter und Beleidigungen im Raumchat mit Sternchen, nur auf Ihrem Bildschirm. Nachrichten werden weiter so gesendet, wie sie geschrieben wurden."
+
+msgid "settings.chat_results"
+msgstr "Ergebnisse im Chat"
+
+msgid "settings.chat_results_detail"
+msgstr "Zeigt im Raumchat die Zeilen zu gewonnenen Spielen und Sätzen. Aus verbirgt sie nur auf Ihrem Bildschirm, Ein zeigt sie wieder."
 
 msgid "settings.fight_chat"
 msgstr "Chat in Matches"

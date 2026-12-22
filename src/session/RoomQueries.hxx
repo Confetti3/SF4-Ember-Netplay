@@ -462,63 +462,156 @@ inline bool SetOpen(const Snapshot& room, const Table& table) {
 	return SetGoal(room, table) && (table.score[0] || table.score[1]);
 }
 
-// Whether the game that just ended with `result` leaves the pair to fight on in
-// place, rather than ending the set for the room to rotate.
-inline bool RematchInPlaceOffered(const Snapshot& room, const Table& table, MatchResult result) {
+// Whether the game that just ended with `result` ends its set: a win that
+// reaches SetGoal, counted before the room has it (RoomAuthority::CountGame).
+inline bool EndsSet(const Snapshot& room, const Table& table, MatchResult result) {
 	const auto goal = SetGoal(room, table);
 	const int seat = result == MatchResult::P1Win ? 0 : result == MatchResult::P2Win ? 1 : -1;
-	return goal == 0 || seat < 0 || table.score[seat] + 1 < goal;
+	return goal != 0 && seat >= 0 && table.score[seat] + 1 >= goal;
 }
 
-// The set as the game `generation` at `table`, which ended with `result`,
-// leaves it: the set it ended, as the room recorded it (Table::lastSet); the
-// room's score, once the room has the result; or, while it does not yet (a
-// game held for a rematch in place, or a result still on its way), the room's
-// score with this game counted. A result not known yet counts for nothing.
+// The set as game `ref` at `table`, which ended with `result`, leaves it: the
+// set it ended, as the room recorded it (Table::lastSet); the room's score,
+// once the room has the result; or, while it does not yet (a game held for a
+// rematch in place, or a result still on its way), the room's score with this
+// game counted. A result not known yet counts for nothing.
 struct SetStanding {
 	std::uint32_t score[2] = {0, 0};
 	bool over = false;
 };
-inline SetStanding StandingAfter(const Snapshot& room, const Table& table, std::uint64_t generation, MatchResult result) {
+inline SetStanding StandingAfter(const Snapshot& room, const Table& table, const GameRef& ref, MatchResult result) {
 	SetStanding standing;
-	const bool ended = generation && table.lastSet.generation == generation;
+	const bool ended = table.lastSet.EndedBy(ref);
 	const auto& score = ended ? table.lastSet.score : table.score;
 	standing.score[0] = score[0]; standing.score[1] = score[1];
 	standing.over = ended;
-	const bool live = table.matchGeneration == generation && (table.phase == TablePhase::Playing || table.phase == TablePhase::Paused);
+	const bool live = table.matchGeneration == ref.generation && (table.phase == TablePhase::Playing || table.phase == TablePhase::Paused);
 	const int seat = result == MatchResult::P1Win ? 0 : result == MatchResult::P2Win ? 1 : -1;
 	if (ended || !live || seat < 0) return standing;
 	++standing.score[seat];
-	standing.over = !RematchInPlaceOffered(room, table, result);
+	standing.over = EndsSet(room, table, result);
 	return standing;
 }
 
-// The two seats of the game `generation` at `table`: the set's, once the room
-// recorded the set it ended (its rotation has moved them since), else the
-// table's own.
-inline std::pair<MemberId, MemberId> GameSeats(const Table& table, std::uint64_t generation) {
-	return table.lastSet.generation == generation ? std::make_pair(table.lastSet.p1, table.lastSet.p2) : std::make_pair(table.p1, table.p2);
+// The two seats of game `ref` at `table`: the set's, once the room recorded the
+// set it ended (its rotation has moved them since), else the table's own.
+inline std::pair<MemberId, MemberId> GameSeats(const Table& table, const GameRef& ref) {
+	return table.lastSet.EndedBy(ref) ? std::make_pair(table.lastSet.p1, table.lastSet.p2) : std::make_pair(table.p1, table.p2);
 }
 // Whether the set's rotation keeps `member` seated (RotationKeeps). Before the
 // room has the result, `result` names the winner.
-inline bool RotationKeepsMember(const Table& table, std::uint64_t generation, MatchResult result, MemberId member) {
-	const int winnerSeat = table.lastSet.generation == generation ? table.lastSet.winnerSeat :
+inline bool RotationKeepsMember(const Table& table, const GameRef& ref, MatchResult result, MemberId member) {
+	const int winnerSeat = table.lastSet.EndedBy(ref) ? table.lastSet.winnerSeat :
 		result == MatchResult::P1Win ? 0 : result == MatchResult::P2Win ? 1 : -1;
-	const auto seats = GameSeats(table, generation);
+	const auto seats = GameSeats(table, ref);
 	if (!member || winnerSeat < 0 || (member != seats.first && member != seats.second)) return false;
 	return RotationKeeps(table.rules.rotation, member == (winnerSeat == 0 ? seats.first : seats.second));
 }
-// Whether `member`, who fought the game `generation` at `table`, keeps the
-// seat when they give no answer after it. Only a room that seats from a
-// table's queue hands a seat over after a set, and only from a player the
-// rotation moves on: the one it keeps stays for the next challenger. A room
-// that seats by cabinet keeps everyone at their cabinet and rotates them itself
+// Whether `member`, who fought game `ref` at `table`, keeps the seat when they
+// give no answer after it. Only a room that seats from a table's queue hands a
+// seat over after a set, and only from a player the rotation moves on: the one
+// it keeps stays for the next challenger. A room that seats by cabinet keeps
+// everyone at their cabinet and rotates them itself
 // (RoomAuthority::ArcadeSetEnded); a set's game keeps both seats: a set one the
 // room has recorded as ended, or that its result ends, is over (StandingAfter).
-inline bool KeepsSeatAfterGame(const Snapshot& room, const Table& table, std::uint64_t generation, MatchResult result, MemberId member) {
+inline bool KeepsSeatAfterGame(const Snapshot& room, const Table& table, const GameRef& ref, MatchResult result, MemberId member) {
 	if (RulesOf(room).cabinets) return true;
 	if (table.rules.format == SetFormat::Unlimited) return false;
-	return !StandingAfter(room, table, generation, result).over || RotationKeepsMember(table, generation, result, member);
+	return !StandingAfter(room, table, ref, result).over || RotationKeepsMember(table, ref, result, member);
+}
+// Whether `member` may take a seat when their turn in a queue comes: their
+// link may sit in this room (LinkMaySit); one the snapshot does not know may.
+// RoomAuthority::MaySit asks this; SeatFromQueue passes over the rest.
+inline bool MemberMaySit(const Snapshot& room, MemberId id) {
+	const Member* member = FindMember(room, id);
+	return !member || LinkMaySit(room, member->link);
+}
+// A set's rotation, first step (RoomAuthority::RotateAfterSet): the fighters it
+// does not keep (RotationKeeps) leave their seats for the back of the queue,
+// winner first, each once.
+inline void QueueSetLeavers(Table& table, MemberId winner, MemberId loser) {
+	for (const auto member : {winner, loser}) {
+		if (RotationKeeps(table.rules.rotation, member == winner)) continue;
+		if (table.p1 == member) table.p1 = 0;
+		if (table.p2 == member) table.p2 = 0;
+		if (std::find(table.queue.begin(), table.queue.end(), member) == table.queue.end()) table.queue.push_back(member);
+	}
+}
+// The next step, for each open seat (RoomAuthority::FillVacancy): the queue's
+// first member who may sit (MemberMaySit) takes `seat`. Returns the members
+// passed over before them, who leave the queue.
+inline std::vector<MemberId> SeatFromQueue(const Snapshot& room, Table& table, int seat) {
+	if (seat < 0 || seat > 1 || (seat == 0 ? table.p1 : table.p2) != 0) return {};
+	const auto seatable = std::find_if(table.queue.begin(), table.queue.end(), [&](MemberId m) { return MemberMaySit(room, m); });
+	std::vector<MemberId> passed(table.queue.begin(), seatable);
+	table.queue.erase(table.queue.begin(), seatable);
+	if (table.queue.empty()) return passed;
+	(seat == 0 ? table.p1 : table.p2) = table.queue.front();
+	table.queue.erase(table.queue.begin());
+	return passed;
+}
+// Whether `table` is the one a tournament's binding makes its match's: the
+// bridge decides what follows its sets, and the same two stay seated by slot.
+// RoomAuthority::BoundTable asks this.
+inline bool IsBoundTable(const Snapshot& room, const Table& table) {
+	return room.tournament.Active() && table.id == TournamentTable;
+}
+// Whether game `ref` ends a set whose rotation moves seats: one at a table
+// that seats from its queue (not by cabinet), with a set length.
+inline bool SetRotatesSeats(const Snapshot& room, const Table& table, const GameRef& ref, MatchResult result) {
+	return !RulesOf(room).cabinets && table.rules.format != SetFormat::Unlimited && StandingAfter(room, table, ref, result).over;
+}
+// The two seats of `table` once the set game `ref` ended has rotated: the
+// table's own once the room has recorded the set; before that, as the room
+// rotates them (QueueSetLeavers, then SeatFromQueue for P1 and P2). A
+// tournament's table rotates nobody. Both 0 when the game ends no set whose
+// rotation moves seats (SetRotatesSeats).
+inline std::pair<MemberId, MemberId> SeatsAfterSet(const Snapshot& room, const Table& table, const GameRef& ref, MatchResult result) {
+	if (!SetRotatesSeats(room, table, ref, result)) return {0, 0};
+	if (table.lastSet.EndedBy(ref) || IsBoundTable(room, table)) return {table.p1, table.p2};
+	// A set not yet recorded ends with this game's result (StandingAfter), so a seat won it.
+	Table rotated = table;
+	const bool p1Won = result == MatchResult::P1Win;
+	QueueSetLeavers(rotated, p1Won ? table.p1 : table.p2, p1Won ? table.p2 : table.p1);
+	SeatFromQueue(room, rotated, 0);
+	SeatFromQueue(room, rotated, 1);
+	return {rotated.p1, rotated.p2};
+}
+
+// Whether the set game `ref` ends leaves the next one to the same two, seated as
+// they sat (SeatsAfterSet), outside a tournament's table, whose sets the bridge
+// follows up. RematchLeads and RoomAuthority::SetGoesOnInPlace both ask this.
+inline bool NextSetSeatsThePair(const Snapshot& room, const Table& table, const GameRef& ref, MatchResult result) {
+	return !IsBoundTable(room, table) && SeatsAfterSet(room, table, ref, result) == std::make_pair(table.p1, table.p2);
+}
+
+// What Rematch over the WIN of game `ref` leads to. NextGame: the set goes on
+// (or has no length), in place over the WIN or by both Readies. NextSetInPlace:
+// the game ends the set, and while the room has not taken it yet the next set
+// would seat the same two as they sat (NextSetSeatsThePair), so the battle
+// goes on to it. QueueTakesSeats: the set's rotation seats someone who did not
+// fight this game (SeatsAfterSet), whatever the pair answers. QueueWaits:
+// someone who may sit (MemberMaySit) waits in the queue, at a table with no set
+// length or one that queued after the set's rotation. BackToRoom: the next set
+// starts from the room (an Arcade or King room, a tournament's table, a
+// rotation that moves the pair).
+enum class RematchLeadsTo { NextGame, NextSetInPlace, BackToRoom, QueueWaits, QueueTakesSeats };
+inline RematchLeadsTo RematchLeads(const Snapshot& room, const Table& table, const GameRef& ref, MatchResult result) {
+	if (!StandingAfter(room, table, ref, result).over)
+		return !table.queue.empty() && table.rules.format == SetFormat::Unlimited ? RematchLeadsTo::QueueWaits : RematchLeadsTo::NextGame;
+	const bool live = table.matchGeneration == ref.generation && !table.lastSet.EndedBy(ref) &&
+		(table.phase == TablePhase::Playing || table.phase == TablePhase::Paused);
+	if (live && NextSetSeatsThePair(room, table, ref, result)) return RematchLeadsTo::NextSetInPlace;
+	const auto pair = GameSeats(table, ref);
+	const auto joins = [&](MemberId m) { return m && m != pair.first && m != pair.second; };
+	const auto after = SeatsAfterSet(room, table, ref, result);
+	if (joins(after.first) || joins(after.second)) return RematchLeadsTo::QueueTakesSeats;
+	const bool waits = std::any_of(table.queue.begin(), table.queue.end(), [&](MemberId m) { return MemberMaySit(room, m); });
+	return waits ? RematchLeadsTo::QueueWaits : RematchLeadsTo::BackToRoom;
+}
+// Whether Rematch there keeps the battle going (RematchLeads).
+inline bool RematchGoesOnInPlace(RematchLeadsTo leads) {
+	return leads == RematchLeadsTo::NextGame || leads == RematchLeadsTo::NextSetInPlace;
 }
 
 } }

@@ -3824,6 +3824,8 @@ msgstr "输入需要键盘。按 Enter 发送；上下方向键滚动聊天。"
 
 msgid "chat.hint"
 msgstr "输入消息"
+msgid "chat.say.detail"
+msgstr "无需离开此界面即可在房间发言。接受即发送；返回会保留已写内容。"
 
 msgid "chat.send"
 msgstr "发送"
@@ -4031,6 +4033,9 @@ msgstr "另存为模板"
 
 msgid "room.save_template.detail"
 msgstr "将此房间的设置以及每张桌子的规则和名称保存在这台电脑上，供“创建房间 > 模板”使用。同名会覆盖。"
+
+msgid "room.save_template.create_detail"
+msgstr "不含房间类型，把房间设置和牌桌规则保存在这台电脑上，供“创建房间 > 模板”使用，无需开房间。同名会覆盖。"
 
 msgid "room.leave_current_table"
 msgstr "请先离开当前对战席。"
@@ -5821,13 +5826,25 @@ msgid "postmatch.rematch"
 msgstr "再战"
 
 msgid "postmatch.next_game"
-msgstr "下一局"
+msgstr "下一局（第 {0} 局，先赢 {1} 局）"
+
+msgid "postmatch.new_set"
+msgstr "再战：新的一盘（先赢 {0} 局）"
+
+msgid "postmatch.next_match"
+msgstr "下一场对战"
 
 msgid "postmatch.again.detail"
 msgstr "角色和规则不变。双方都选择后立即开始下一局，不回到房间。"
 
+msgid "postmatch.again.in_place"
+msgstr "角色、规则和左右位置不变。双方都选择后，下一盘立即以 0-0 开始，不会返回房间。"
+
 msgid "postmatch.queue_waiting"
 msgstr "有人在队列中等待时不能再战。"
+
+msgid "postmatch.queue_next"
+msgstr "下一位是{0}。房间将轮换座位。"
 
 msgid "postmatch.not_seated"
 msgstr "你已不在这张桌子的席位上。"
@@ -5858,6 +5875,9 @@ msgstr "准备"
 
 msgid "postmatch.state.left"
 msgstr "已离席"
+
+msgid "postmatch.state.queued"
+msgstr "排队中"
 
 msgid "postmatch.ultra.detail"
 msgstr "左右键切换下一局的终极组合。换了新的终极组合，下一局会先加载。"
@@ -9259,9 +9279,6 @@ msgstr "好友可加入"
 msgid "room.v2.listed"
 msgstr "已列入公开房间"
 
-msgid "room.v2.type_message"
-msgstr "输入消息"
-
 msgid "room.v2.more"
 msgstr "更多…"
 
@@ -9354,6 +9371,12 @@ msgstr "聊天过滤"
 
 msgid "settings.chat_filter_detail"
 msgstr "在房间聊天中用星号遮住脏话和侮辱性词语，只在你的屏幕上生效。消息仍按原样发送。"
+
+msgid "settings.chat_results"
+msgstr "聊天中的对战结果"
+
+msgid "settings.chat_results_detail"
+msgstr "在房间聊天中显示赢下一局和对战组的消息。关闭后只在你的屏幕上隐藏，重新开启后会再次显示。"
 
 msgid "settings.fight_chat"
 msgstr "对战中的聊天"

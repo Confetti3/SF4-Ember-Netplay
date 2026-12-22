@@ -446,6 +446,9 @@ void from_json(const nlohmann::json& json, Member& value) {
         static_cast<std::uint32_t>((std::min)(json.at("typing_ms").get<std::uint64_t>(), TypingMs)) : 0;
 }
 void to_json(nlohmann::json& json, const Table& value) { json = nlohmann::json{{"id", value.id}, {"rules", value.rules}, {"phase", static_cast<int>(value.phase)}, {"revision", value.revision}, {"match_generation", value.matchGeneration}, {"p1", value.p1}, {"p2", value.p2}, {"queue", value.queue}, {"spectators", value.spectators}, {"watching_next", value.watchingNext}, {"ending_watchers", value.endingWatchers}, {"ready", {value.ready[0], value.ready[1]}}, {"input_delay", {value.inputDelay[0], value.inputDelay[1]}}, {"score", {value.score[0], value.score[1]}}, {"result_pending", value.resultPending}, {"spectator_hold", value.spectatorHold}, {"last_set", {{"generation", value.lastSet.generation}, {"p1", value.lastSet.p1}, {"p2", value.lastSet.p2}, {"score", {value.lastSet.score[0], value.lastSet.score[1]}}, {"winner_seat", value.lastSet.winnerSeat}}}, {"streak_holder", value.streakHolder}, {"streak", value.streak}, {"permit_generation", value.permitGeneration}, {"permits", value.permits}};
+	// Only a set ended after the battle's first game names it, so any other
+	// table's state is what it was.
+	if (value.lastSet.game) json["last_set"]["game"] = value.lastSet.game;
 	// Only a table holding a permit has windows, so other tables keep their wire form.
 	if (value.permitWindows[0] || value.permitWindows[1]) json["permit_windows"] = value.permitWindows;
 	// Rules::winnerKeepsFighter's keeper, only while there is one.
@@ -528,6 +531,8 @@ void from_json(const nlohmann::json& json, Table& value) {
 		const auto setScore = set.at("score"); if (!setScore.is_array() || setScore.size() != 2) throw std::invalid_argument("room last set score");
 		value.lastSet.score[0] = readScore(setScore.at(0)); value.lastSet.score[1] = readScore(setScore.at(1));
 		value.lastSet.winnerSeat = static_cast<std::uint8_t>(ReadInt(set, "winner_seat", 0, 1));
+		// Written only for a set a later game of its battle ended.
+		value.lastSet.game = set.contains("game") ? static_cast<std::uint32_t>(ReadInt(set, "game", 0, static_cast<int>(MaximumGameInBattle))) : 0;
 	}
 	value.streakHolder = json.contains("streak_holder") ? ReadU64(json, "streak_holder") : 0;
 	const auto streak = json.contains("streak") ? ReadU64(json, "streak") : 0;

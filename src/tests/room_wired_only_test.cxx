@@ -150,6 +150,31 @@ int main() {
 		EXPECT(room.View().tables[0].p1 == wifi);
 	}
 	{
+		// A set's last game both fighters went on from in place: the rotation
+		// sends the Wi-Fi loser, seated before the rule came on, to the queue,
+		// which passes over them, so the next set would not seat the pair as
+		// they sat (SeatsAfterSet). The set ends as ever, as predicted.
+		Room room(false);
+		const auto wifi = room.Join("Alex", NetworkLink::Wireless);
+		const auto wired = room.Join("Sam", NetworkLink::Wired);
+		EXPECT(room.At(wifi, ActionKind::Queue, 0, 0).accepted && room.At(wired, ActionKind::Queue, 0, 1).accepted);
+		EXPECT(room.At(wifi, ActionKind::Ready, 0).accepted);
+		EXPECT(room.SetWiredOnly(room.host, true).accepted);
+		EXPECT(room.At(wired, ActionKind::Ready, 0).accepted && room.authority.BeginMatch(0, wifi, wired).accepted);
+		const auto generation = room.View().tables[0].matchGeneration;
+		const GameRef game{generation, 0};
+		EXPECT(RematchLeads(room.View(), room.View().tables[0], game, MatchResult::P2Win) == RematchLeadsTo::BackToRoom);
+		const auto predicted = SeatsAfterSet(room.View(), room.View().tables[0], game, MatchResult::P2Win);
+		EXPECT(predicted.first == 0 && predicted.second == wired);
+		for (const auto member : {wifi, wired}) {
+			auto action = room.Make(ActionKind::RecordResult);
+			action.matchGeneration = generation; action.continued = true; action.result = MatchResult::P2Win;
+			EXPECT(room.authority.Apply(member, action).accepted);
+		}
+		const auto& table = room.View().tables[0];
+		EXPECT(table.phase != TablePhase::Playing && table.p1 == predicted.first && table.p2 == predicted.second);
+	}
+	{
 		// Rotation: a Wi-Fi member queued before the rule came on is passed over
 		// when their turn comes. They leave the queue, the next one sits, and
 		// the rotated loser keeps their place behind.

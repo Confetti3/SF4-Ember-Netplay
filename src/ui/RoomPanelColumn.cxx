@@ -120,14 +120,25 @@ void ApplicationShell::DrawRoomChatPanel(const RoomBoardFrame& f,v2::Box box,boo
  f.Panel(d,box);v2::Box b=v2::Inset(box,12*s,8*s);
  v2::Box head=v2::CutTop(b,32*s,4*s);
  if(const auto* hide=PanelSwitch(f,"room-hide-chat","room-show-chat"))v2::CutRight(head,f.HideButton(d,*hide,ImVec2(head.max.x,head.min.y)),6*s);
- v2::SectionHeading(d,ImVec2(head.min.x,head.min.y+9*s),loc::T("room.chat_heading"),c.muted);
+ // The heading opens Chat, the whole conversation, as the Members heading opens Members.
+ if(const auto* history=shown?f.Find("room-chat"):nullptr){
+  const bool hovered=f.Press(*history,head),focused=history->id==f.focus;
+  v2::RowGround(d,head,focused,hovered);
+  if(focused)v2::Focus(d,head.min,head.max);
+ }
+ v2::SectionHeading(d,ImVec2(head.min.x+(shown?8*s:0),head.min.y+9*s),loc::T("room.chat_heading"),c.muted);
  if(unread){const std::string count=loc::Tf("room.v2.unread",unread);v2::Chip(d,ImVec2(head.max.x-v2::ChipWidth(count),head.min.y+6*s),count,c.accent);}
  if(!shown)return;
- const v2::Box message=v2::CutBottom(b,44*s,6*s);
- if(const auto* compose=f.Find("room-chat")){
-  const bool hovered=f.Press(*compose,message),focused=compose->id==f.focus;
+ // The message row: the draft, or the hint while there is none. Select writes there
+ // with the menu's keyboard and sends without leaving the board. A watcher who only reads has none.
+ if(const auto* say=f.Find("room-say")){
+  const v2::Box message=v2::CutBottom(b,44*s,6*s);
+  const bool hovered=f.Press(*say,message),focused=say->id==f.focus;
   f.Ground(d,message,focused?c.header:hovered?c.hover:c.frame,c.border);
-  d->AddText(ImGui::GetFont(),16*s,ImVec2(message.min.x+12*s,message.min.y+14*s),c.muted,loc::T("room.v2.type_message"));
+  const bool draft=!say->value.empty();
+  const std::string text=v2::Fit(draft?say->value:say->label,message.W()-24*s,16*s,nullptr,false);
+  d->AddText(ImGui::GetFont(),16*s,ImVec2(message.min.x+12*s,message.min.y+14*s),draft?c.text:c.muted,text.c_str());
+  if(draft)NoteUserText(say->value,UserTextRole::Draft);
   if(focused)v2::Focus(d,message.min,message.max);
  }
  ImGui::SetCursorScreenPos(b.min);

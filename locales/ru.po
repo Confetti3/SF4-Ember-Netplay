@@ -3824,6 +3824,8 @@ msgstr "Для ввода нужна клавиатура. Enter отправл�
 
 msgid "chat.hint"
 msgstr "Напишите сообщение"
+msgid "chat.say.detail"
+msgstr "Пишите в лобби, не покидая этот экран. «Принять» отправляет, «Назад» сохраняет написанное."
 
 msgid "chat.send"
 msgstr "Отправить"
@@ -4031,6 +4033,9 @@ msgstr "Сохранить как шаблон"
 
 msgid "room.save_template.detail"
 msgstr "Сохраняет настройки этой комнаты, а также правила и название каждого стола, на этом ПК для «Создать комнату > Шаблон». То же имя перезаписывает его."
+
+msgid "room.save_template.create_detail"
+msgstr "Сохраняет настройки комнаты и правила столов, без типа комнаты, на этом ПК для «Создать комнату > Шаблон», не открывая комнату. То же имя перезаписывает его."
 
 msgid "room.leave_current_table"
 msgstr "Сначала покиньте текущую ячейку."
@@ -5821,13 +5826,25 @@ msgid "postmatch.rematch"
 msgstr "Реванш"
 
 msgid "postmatch.next_game"
-msgstr "Следующая игра"
+msgstr "Следующая игра (игра {0}, до {1} побед)"
+
+msgid "postmatch.new_set"
+msgstr "Реванш: новый сет (до {0} побед)"
+
+msgid "postmatch.next_match"
+msgstr "Следующий матч"
 
 msgid "postmatch.again.detail"
 msgstr "Те же бойцы и правила. Следующая игра начнётся, как только вы оба её выберете, без возврата в комнату."
 
+msgid "postmatch.again.in_place"
+msgstr "Те же бойцы, правила и стороны. Следующий сет начнётся со счёта 0-0, как только вы оба его выберете, без возврата в комнату."
+
 msgid "postmatch.queue_waiting"
 msgstr "Реванша нет, пока кто-то ждёт в очереди."
+
+msgid "postmatch.queue_next"
+msgstr "Следующим играет {0}. Комната меняет места."
 
 msgid "postmatch.not_seated"
 msgstr "Вы больше не сидите за этим столом."
@@ -5858,6 +5875,9 @@ msgstr "Готов"
 
 msgid "postmatch.state.left"
 msgstr "Не за столом"
+
+msgid "postmatch.state.queued"
+msgstr "В очереди"
 
 msgid "postmatch.ultra.detail"
 msgstr "Влево и вправо меняют Ультра для следующей игры. С новым Ультра следующая игра сначала загрузится."
@@ -9259,9 +9279,6 @@ msgstr "Друзья могут войти"
 msgid "room.v2.listed"
 msgstr "В списке открытых комнат"
 
-msgid "room.v2.type_message"
-msgstr "Напишите сообщение"
-
 msgid "room.v2.more"
 msgstr "Ещё…"
 
@@ -9354,6 +9371,12 @@ msgstr "Фильтр чата"
 
 msgid "settings.chat_filter_detail"
 msgstr "Скрывает мат и оскорбления в чате лобби звёздочками, только на вашем экране. Сообщения по-прежнему отправляются в том виде, в каком написаны."
+
+msgid "settings.chat_results"
+msgstr "Результаты в чате"
+
+msgid "settings.chat_results_detail"
+msgstr "Показывает в чате лобби строки о победах в боях и поединках. Выключение скрывает их только на вашем экране, включение возвращает."
 
 msgid "settings.fight_chat"
 msgstr "Чат в матчах"

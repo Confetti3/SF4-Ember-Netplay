@@ -10,7 +10,7 @@ namespace sf4e { namespace ui {
 
 // In the order LB and RB step them. Floor: the tables or cabinets, their
 // matchups and the watched picture's Hide over them. Members: the list, its
-// heading and its Hide or Show. Chat: the message box and its Hide or Show.
+// heading and its Hide or Show. Chat: its heading, the message row and its Hide or Show.
 // Bar: every other row, as the action bar draws them, among them the room's
 // status while it opens (there is no floor yet).
 enum class BoardArea { Floor, Bar, Members, Chat, Count };
@@ -20,7 +20,7 @@ inline BoardArea BoardAreaOf(const std::string& id) {
         if (HasPrefix(id, prefix)) return BoardArea::Floor;
     if (id == "room-hide-picture") return BoardArea::Floor;
     if (HasPrefix(id, "member-") || id == "room-members" || id == "room-hide-members" || id == "room-show-members") return BoardArea::Members;
-    if (id == "room-chat" || id == "room-hide-chat" || id == "room-show-chat") return BoardArea::Chat;
+    if (id == "room-chat" || id == "room-say" || id == "room-hide-chat" || id == "room-show-chat") return BoardArea::Chat;
     return BoardArea::Bar;
 }
 

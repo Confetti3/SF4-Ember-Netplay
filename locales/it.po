@@ -3824,6 +3824,8 @@ msgstr "Per scrivere serve una tastiera. Invio manda il messaggio; Su e Giù sco
 
 msgid "chat.hint"
 msgstr "Scrivi un messaggio"
+msgid "chat.say.detail"
+msgstr "Scrivi alla sala senza lasciare questa schermata. Accetta lo invia; Indietro tiene ciò che hai scritto."
 
 msgid "chat.send"
 msgstr "Invia"
@@ -4031,6 +4033,9 @@ msgstr "Salva come modello"
 
 msgid "room.save_template.detail"
 msgstr "Conserva le impostazioni di questa stanza, e le regole e il nome di ogni tavolo, su questo PC per Crea stanza > Modello. Lo stesso nome lo sovrascrive."
+
+msgid "room.save_template.create_detail"
+msgstr "Conserva le impostazioni della stanza e le regole dei tavoli, senza il tipo di stanza, su questo PC per Crea stanza > Modello, senza aprire una stanza. Lo stesso nome lo sovrascrive."
 
 msgid "room.leave_current_table"
 msgstr "Esci prima dal tavolo attuale."
@@ -5821,13 +5826,25 @@ msgid "postmatch.rematch"
 msgstr "Rivincita"
 
 msgid "postmatch.next_game"
-msgstr "Prossima partita"
+msgstr "Prossima partita (partita {0}, primo a {1})"
+
+msgid "postmatch.new_set"
+msgstr "Rivincita: nuovo set (primo a {0})"
+
+msgid "postmatch.next_match"
+msgstr "Prossimo incontro"
 
 msgid "postmatch.again.detail"
 msgstr "Stessi lottatori e regole. La prossima partita inizia appena la scegliete entrambi, senza tornare alla stanza."
 
+msgid "postmatch.again.in_place"
+msgstr "Stessi lottatori, regole e lati. Il set successivo parte da 0-0 appena lo scegliete entrambi, senza tornare nella stanza."
+
 msgid "postmatch.queue_waiting"
 msgstr "Niente rivincita finché qualcuno aspetta in coda."
+
+msgid "postmatch.queue_next"
+msgstr "Ora tocca a {0}. La stanza ruota i posti."
 
 msgid "postmatch.not_seated"
 msgstr "Non sei più seduto a questo tavolo."
@@ -5858,6 +5875,9 @@ msgstr "Pronto"
 
 msgid "postmatch.state.left"
 msgstr "Ha lasciato il posto"
+
+msgid "postmatch.state.queued"
+msgstr "In coda"
 
 msgid "postmatch.ultra.detail"
 msgstr "Sinistra e Destra cambiano la tua Ultra per la prossima partita. Con una nuova Ultra, la prossima partita si carica prima."
@@ -9259,9 +9279,6 @@ msgstr "Aperta agli amici"
 msgid "room.v2.listed"
 msgstr "In Stanze pubbliche"
 
-msgid "room.v2.type_message"
-msgstr "Scrivi un messaggio"
-
 msgid "room.v2.more"
 msgstr "Altro…"
 
@@ -9354,6 +9371,12 @@ msgstr "Filtro chat"
 
 msgid "settings.chat_filter_detail"
 msgstr "Nasconde parolacce e insulti nella chat della sala con asterischi, solo sul tuo schermo. I messaggi vengono comunque inviati così come sono stati scritti."
+
+msgid "settings.chat_results"
+msgstr "Risultati in chat"
+
+msgid "settings.chat_results_detail"
+msgstr "Mostra nella chat della sala le righe delle partite e dei set vinti. Disattivandolo vengono nascoste solo sul tuo schermo, riattivandolo tornano."
 
 msgid "settings.fight_chat"
 msgstr "Chat nei match"

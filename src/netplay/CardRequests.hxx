@@ -100,11 +100,11 @@ public:
 		if (dropped) Publish();
 		if (sets.size() == sets_.size())
 			for (std::size_t table = 0; table < sets.size(); ++table)
-				if (sets[table].generation && sets[table].generation != sets_[table])
+				if (sets[table].set.generation && sets[table].set != sets_[table])
 					for (const auto* token : {&sets[table].p1, &sets[table].p2})
 						if (!token->empty()) dueMs_[*token] = nowMs + SetEndedMs;
 		sets_.clear();
-		for (const auto& set : sets) sets_.push_back(set.generation);
+		for (const auto& set : sets) sets_.push_back(set.set);
 		// A card is asked again once its wait is over. One whose look-up is on its way stays due until that answer is in:
 		// the answer was asked before the wait ended.
 		for (auto due = dueMs_.begin(); due != dueMs_.end();) {
@@ -235,7 +235,7 @@ private:
 	std::vector<std::string> friends_;
 	std::map<std::string, Entry> entries_;
 	// The generation of each table's last set, and when each card a set ended for is due again.
-	std::vector<std::uint64_t> sets_;
+	std::vector<room::GameRef> sets_;
 	std::map<std::string, std::uint64_t> dueMs_;
 	std::vector<std::string> batch_;
 	InFlight flight_;

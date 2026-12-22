@@ -3824,6 +3824,8 @@ msgstr "Il faut un clavier pour écrire. Entrée envoie ; haut et bas font défi
 
 msgid "chat.hint"
 msgstr "Écrire un message"
+msgid "chat.say.detail"
+msgstr "Écrivez au salon sans quitter cet écran. Valider l'envoie ; Retour garde ce que vous avez écrit."
 
 msgid "chat.send"
 msgstr "Envoyer"
@@ -4031,6 +4033,9 @@ msgstr "Enregistrer comme modèle"
 
 msgid "room.save_template.detail"
 msgstr "Garde les réglages de ce salon, ainsi que les règles et le nom de chaque table, sur ce PC pour Créer un salon > Modèle. Le même nom le remplace."
+
+msgid "room.save_template.create_detail"
+msgstr "Garde les réglages du salon et les règles des tables, sans le type de salon, sur ce PC pour Créer un salon > Modèle, sans ouvrir de salon. Le même nom le remplace."
 
 msgid "room.leave_current_table"
 msgstr "Quittez d'abord votre table actuelle."
@@ -5821,13 +5826,25 @@ msgid "postmatch.rematch"
 msgstr "Revanche"
 
 msgid "postmatch.next_game"
-msgstr "Partie suivante"
+msgstr "Partie suivante (partie {0}, premier à {1})"
+
+msgid "postmatch.new_set"
+msgstr "Revanche : nouveau set (premier à {0})"
+
+msgid "postmatch.next_match"
+msgstr "Match suivant"
 
 msgid "postmatch.again.detail"
 msgstr "Mêmes combattants, mêmes règles. La partie suivante démarre dès que vous la choisissez tous les deux, sans repasser par le salon."
 
+msgid "postmatch.again.in_place"
+msgstr "Mêmes combattants, mêmes règles, mêmes côtés. Le set suivant démarre à 0-0 dès que vous le choisissez tous les deux, sans repasser par le salon."
+
 msgid "postmatch.queue_waiting"
 msgstr "Pas de revanche tant que quelqu'un attend dans la file."
+
+msgid "postmatch.queue_next"
+msgstr "{0} joue ensuite. Le salon fait tourner les places."
 
 msgid "postmatch.not_seated"
 msgstr "Vous n'êtes plus assis à cette table."
@@ -5858,6 +5875,9 @@ msgstr "Prêt"
 
 msgid "postmatch.state.left"
 msgstr "A quitté sa place"
+
+msgid "postmatch.state.queued"
+msgstr "Dans la file"
 
 msgid "postmatch.ultra.detail"
 msgstr "Gauche et Droite changent votre Ultra pour la partie suivante. Avec un nouvel Ultra, la partie suivante se charge d'abord."
@@ -9259,9 +9279,6 @@ msgstr "Ouvert aux amis"
 msgid "room.v2.listed"
 msgstr "Listé dans Salons publics"
 
-msgid "room.v2.type_message"
-msgstr "Écrire un message"
-
 msgid "room.v2.more"
 msgstr "Plus…"
 
@@ -9354,6 +9371,12 @@ msgstr "Filtre du chat"
 
 msgid "settings.chat_filter_detail"
 msgstr "Masque les grossièretés et les insultes du chat du salon par des astérisques, sur votre écran uniquement. Les messages sont toujours envoyés tels qu'ils ont été écrits."
+
+msgid "settings.chat_results"
+msgstr "Résultats dans le chat"
+
+msgid "settings.chat_results_detail"
+msgstr "Affiche dans le chat du salon les lignes des combats et des sets gagnés. Désactivé, elles sont masquées sur votre écran uniquement ; activé, elles reviennent."
 
 msgid "settings.fight_chat"
 msgstr "Chat en match"

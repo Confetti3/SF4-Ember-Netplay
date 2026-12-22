@@ -868,6 +868,7 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
   const std::string reason=v.settingsError.empty()&&!error_.empty()?error_:std::string(loc::T("error.settings_not_saved"));
   rows.push_back(Row("retry-save",loc::T("settings.retry_save"),reason,MaySave(v,preferences_)&&!v.settingsPending));rows.back().wide=rows.back().footer=true;
  }
+ QuickChatRows(v,rows);
  const auto feedback=UpdateStatus(v,screen,opening,healthyRoom,title);
  const std::string& status=feedback.first;const Tone statusTone=feedback.second;
  // Select on a value opens all its values in a panel; one with no list of values has only its arrows.
@@ -925,6 +926,7 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
  menu_.toastFocused=toastFocus_!=0;
  auto a=menu_.Draw(title.c_str(),rows,status.c_str(),profilePreview,grid.columns,portraits,board,false,grid.cardHeight,statusTone,screen=="home"||screen=="welcome");
  AnswerDialog(submit);
+ FollowChatEditor(a,v,submit,rows);
  if(const unsigned pressed=menu_.toastPressed){
   if(pressed&(MenuInput::Select|MenuInput::Back))toastAsked_={toastFocus_,pressed&MenuInput::Select?0:~std::size_t(0)};
   toastFocus_=0;

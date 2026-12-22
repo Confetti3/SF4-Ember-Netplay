@@ -38,6 +38,14 @@ struct ChatLine {
     // cabinets move players between tables, so the table's number says little
     // there; the line names who the set was won against instead.
     std::string opponent;
+    // A game or a set won: the lines Results in chat, off, hides.
+    bool Result() const { return kind == Kind::GameWon || kind == Kind::SetWon; }
+    // Whether the chat draws this line. A result with Results in chat off
+    // (`results`) and a muted member's message are kept, so the switch or
+    // unmuting shows them again, but never drawn.
+    bool Drawn(bool results, const std::set<room::MemberId>& muted) const {
+        return kind == Kind::Message ? !muted.count(sender) : results || !Result();
+    }
 };
 // The line of a room event (any kind but Message), in the player's language now.
 std::string ChatEventText(const ChatLine& line);
@@ -77,7 +85,7 @@ private:
     // The snapshot's member ids, sorted and without repeats, into `ids`.
     static void MemberIds(const room::Snapshot& snapshot, std::vector<room::MemberId>& ids);
     void Diff(const room::Snapshot& snapshot);
-    struct SeenTable { room::MemberId p1 = 0, p2 = 0; std::uint32_t score[2] = {0, 0}; std::uint64_t setGeneration = 0; };
+    struct SeenTable { room::MemberId p1 = 0, p2 = 0; std::uint32_t score[2] = {0, 0}; room::GameRef set; };
     std::deque<ChatLine> lines_;
     std::uint64_t epoch_ = 0, lastSequence_ = 0, readThrough_ = 0, lastNotice_ = 0;
     room::MemberId host_ = 0;
