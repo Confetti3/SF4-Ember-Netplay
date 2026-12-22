@@ -2827,7 +2827,10 @@ msgid "training.key.pad_back"
 msgstr "패드의 View"
 
 msgid "training.key.pad_back.detail"
-msgstr "View (Share, Create, Minus, Select)을 짧게 누르면 위치를 초기화하고, 길게 누르면 저장합니다. 끄면 View은 대전으로 넘어가 View도 보내는 버튼으로 플링크할 수 있습니다. 위의 키는 그대로 작동합니다."
+msgstr "View (Share, Create, Minus, Select)을 짧게 누르면 위치를 초기화하고, 길게 누르면 저장합니다. 끄면 View은 대전으로 넘어가 View도 보내는 버튼으로 플링크할 수 있습니다. 위의 키는 그대로 작동합니다. 끄면 방에서 부를 때의 지금 가기도 Enter로만 할 수 있습니다."
+
+msgid "training.key.pad_back.layout"
+msgstr "버튼 배치에서 View에 공격이 지정되어 있어 여기서는 View로 초기화도 저장도 하지 않습니다. 바꾸려면 버튼 배치의 {0}을 사용하세요."
 
 msgid "training.dummy.action"
 msgstr "더미"
@@ -7700,11 +7703,152 @@ msgstr "버튼 하나 변경"
 msgid "button_layout.edit_button_detail"
 msgstr "선택한 다음 버튼을 눌러 그 버튼의 공격을 정확히 고르세요. 모든 공격 조합을 쓰거나 버튼을 끌 수 있습니다."
 
-msgid "button_layout.preset"
-msgstr "프리셋"
+msgid "button_layout.view_fight"
+msgstr "대전 중 {0}"
 
-msgid "button_layout.preset_detail"
-msgstr "미리 만든 배치를 선택하세요. 기본은 게임의 원래 배치입니다."
+msgid "button_layout.view_fight_detail"
+msgstr "위에서 공격을 고른 뒤 {0}을(를) 누르면 대전 중 {0}에 그 공격이 들어갑니다. 예를 들어 3P는 펀치 세 개 동시입니다. 게임 메뉴와 Ember에서는 {0}이(가) 그대로이고, {0}을(를) 누른 채 Start를 누르면 계속 트레이닝 조작이 열립니다."
+
+msgid "button_layout.start_fight_detail"
+msgstr "위에서 공격을 고른 뒤 {0}을(를) 누르면 대전 중 {0}에 그 공격이 들어갑니다. 게임 메뉴에서는 {0}이(가) 그대로입니다. 오프라인 대전에서는 {1}을(를) 누른 채 {0}을(를) 누르면 일시 정지합니다. 방의 경기에서는 {0}(으)로 Ember가 열리지 않고 F10으로 열립니다. 트레이닝에서는 게임의 일시 정지도 열리지 않습니다. 일시 정지하려면 {0}을(를) 게임에 돌려주세요."
+
+msgid "button_layout.view_game"
+msgstr "게임 설정"
+
+msgid "button_layout.view_give_back"
+msgstr "{0} 돌려주기"
+
+msgid "button_layout.view_give_back_detail"
+msgstr "{0}은(는) 대전 중에도 게임 자체 버튼 설정대로 다시 동작합니다."
+
+msgid "button_layout.view_given_back"
+msgstr "{0}이(가) 다시 게임 설정을 따릅니다."
+
+msgid "button_layout.system_game_screen"
+msgstr "Select와 Start"
+
+msgid "button_layout.system_game_screen_detail"
+msgstr "이 컨트롤러는 게임이 직접 읽으므로 Select와 Start는 게임 자체 버튼 설정대로 동작합니다."
+
+msgid "button_layout.layout"
+msgstr "배치"
+
+msgid "button_layout.layout_detail"
+msgstr "미리 만든 배치나 내 프로필을 고르거나, 이 배치를 프로필 슬롯에 저장하려면 선택하세요."
+
+msgid "button_layout.list_title"
+msgstr "배치"
+
+msgid "button_layout.save_profile"
+msgstr "프로필로 저장"
+
+msgid "button_layout.save_profile_detail"
+msgstr "이 배치를 첫 빈 슬롯 {0}에 저장합니다({1}). 다른 슬롯은 배치 목록에서 고르세요."
+
+msgid "button_layout.save_profile_saved"
+msgstr "이미 {0}(으)로 저장되어 있습니다. 다른 배치를 저장하려면 버튼을 바꾸세요."
+
+msgid "button_layout.save_profile_full"
+msgstr "슬롯 8개를 모두 사용 중입니다. 선택하면 배치 목록이 열립니다. 슬롯을 고르고 덮어쓰기를 선택하세요."
+
+msgid "button_layout.choose_slot"
+msgstr "슬롯 고르기"
+
+msgid "button_layout.ready_made"
+msgstr "미리 만든 배치"
+
+msgid "button_layout.profiles"
+msgstr "프로필: {1}개 중 {0}개 사용"
+
+msgid "button_layout.profile"
+msgstr "프로필 {0}"
+
+msgid "button_layout.empty"
+msgstr "비어 있음"
+
+msgid "button_layout.in_use"
+msgstr "사용 중"
+
+msgid "button_layout.missing_count"
+msgstr "없음: {0}"
+
+msgid "button_layout.not_on_pad"
+msgstr "이 컨트롤러에 없는 버튼: {0}."
+
+msgid "button_layout.not_on_pad_short"
+msgstr "{0}, 이 컨트롤러에 없음"
+
+msgid "button_layout.applied_missing"
+msgstr "적용했습니다. 이 컨트롤러에 없는 버튼: {0}."
+
+msgid "button_layout.combined"
+msgstr "{1}에 {0}"
+
+msgid "button_layout.no_combined"
+msgstr "동시 입력 버튼 없음"
+
+msgid "button_layout.each_button"
+msgstr "각 버튼의 기능"
+
+msgid "button_layout.saving_stores"
+msgstr "여기에 저장되는 내용"
+
+msgid "button_layout.use_preset_detail"
+msgstr "선택하면 사용합니다. 미리 만든 배치는 바꾸거나 삭제할 수 없습니다."
+
+msgid "button_layout.use_profile_detail"
+msgstr "선택하면 {0}을(를) 사용합니다. 덮어쓰기는 현재 배치로 바꾸고, 삭제는 슬롯을 비웁니다."
+
+msgid "button_layout.use_current_detail"
+msgstr "{0}에 현재 배치가 들어 있습니다. 삭제는 슬롯을 비웁니다."
+
+msgid "button_layout.empty_detail"
+msgstr "선택하면 현재 배치({0})를 트레이닝 버튼, 추가 버튼 복사와 함께 여기에 저장합니다."
+
+msgid "button_layout.use"
+msgstr "사용"
+
+msgid "button_layout.save_here"
+msgstr "여기에 저장"
+
+msgid "button_layout.saved_as"
+msgstr "{0}(으)로 저장했습니다."
+
+msgid "button_layout.overwrite"
+msgstr "덮어쓰기"
+
+msgid "button_layout.delete"
+msgstr "삭제"
+
+msgid "button_layout.keep_it"
+msgstr "유지"
+
+msgid "button_layout.overwrite_heading"
+msgstr "{0}을(를) 덮어쓸까요?"
+
+msgid "button_layout.overwrite_text"
+msgstr "{0}에 현재 배치({1})가 들어갑니다. 이전 배치({2})는 사라집니다. 현재 배치는 그대로입니다."
+
+msgid "button_layout.delete_heading"
+msgstr "{0}을(를) 삭제할까요?"
+
+msgid "button_layout.delete_text"
+msgstr "{0}({1})이(가) 비워지며 되돌릴 수 없습니다. 현재 배치는 그대로입니다."
+
+msgid "button_layout.delete_in_use_text"
+msgstr "{0}({1})이(가) 비워지며 되돌릴 수 없습니다. 현재 배치는 그대로지만 더 이상 저장되어 있지 않습니다."
+
+msgid "button_layout.overwritten"
+msgstr "{0}에 현재 배치가 들어갔습니다."
+
+msgid "button_layout.deleted"
+msgstr "{0}을(를) 삭제했습니다. 슬롯이 비었습니다. 배치는 그대로입니다."
+
+msgid "button_layout.refused_game"
+msgstr "게임이 진행 중입니다. 배치를 바꾸려면 게임을 끝내거나 나가세요."
+
+msgid "button_layout.refused_menu"
+msgstr "배치를 바꾸려면 메인 메뉴에서 여세요."
 
 msgid "button_layout.custom"
 msgstr "사용자 지정"
@@ -7752,7 +7896,7 @@ msgid "button_layout.waiting"
 msgstr "버튼을 누르세요..."
 
 msgid "button_layout.press_cancel"
-msgstr "스틱을 움직이거나 Start를 눌러 취소하세요."
+msgstr "스틱을 움직이거나 Esc를 눌러 취소하세요."
 
 msgid "button_layout.assigned"
 msgstr "{0}이(가) 이제 {1}에 있습니다."

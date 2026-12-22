@@ -177,7 +177,7 @@ int main() {
         const auto directory = std::filesystem::temp_directory_path() /
             (L"sf4e-start-read-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
         std::filesystem::create_directories(directory);
-        const std::vector<sf4e::gamepads::StoredLayout> layouts = {{{"guid", "serial", "path", "Pad"}, sf4e::gamepads::DefaultLayout, 1234}};
+        const std::vector<sf4e::gamepads::StoredLayout> layouts = {{{sf4e::gamepads::DefaultLayout}, {"guid", "serial", "path", "Pad"}, 1234}};
         sf4e::netplay::SettingsStore store(directory.wstring());
         std::string error;
         CHECK(store.SaveLauncher({{"buttonLayouts", sf4e::gamepads::LayoutsToJson(layouts)}, {"controllerMappings", {{"guid", "mapping"}}}}, error));

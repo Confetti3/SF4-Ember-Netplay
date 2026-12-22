@@ -56,10 +56,11 @@ inline std::optional<unsigned> CopiedButton(const ExtraCopies& copies, unsigned 
     if (copy < 0 || copy >= CopyTargetCount || (copy < static_cast<int>(has.size()) && !has[copy])) return {};
     return static_cast<unsigned>(copy);
 }
-inline std::vector<std::uint32_t> MissingAttacks(const ButtonLayout& layout, const ListedButtons& listed) {
+// The attacks no button gives: neither a layout button the pad has nor View or Start (system).
+inline std::vector<std::uint32_t> MissingAttacks(const ButtonLayout& layout, const ListedButtons& listed, const SystemFights& system) {
     std::vector<std::uint32_t> missing;
     for (auto attack : AttackMasks) {
-        bool found = false;
+        bool found = std::find(system.begin(), system.end(), std::optional<std::uint32_t>(attack)) != system.end();
         for (unsigned i = 0; i < layout.size(); ++i) if (listed[i] && layout[i] == attack) found = true;
         if (!found) missing.push_back(attack);
     }
@@ -104,5 +105,14 @@ inline std::string LayoutDescription(const ButtonLayout& layout) {
     }
     const auto* preset = PresetOf(layout);
     return text + " " + (preset ? preset->id : "custom");
+}
+inline std::optional<unsigned> FirstFreeProfile(const LayoutProfiles& profiles) {
+    for (unsigned slot = 0; slot < ProfileSlots; ++slot) if (!profiles[slot]) return slot;
+    return {};
+}
+// The first slot that holds this very layout, if one does.
+inline std::optional<unsigned> ProfileHolding(const LayoutProfiles& profiles, const LayoutProfile& layout) {
+    for (unsigned slot = 0; slot < ProfileSlots; ++slot) if (profiles[slot] == layout) return slot;
+    return {};
 }
 } }

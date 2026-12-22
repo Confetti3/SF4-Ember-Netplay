@@ -2827,7 +2827,10 @@ msgid "training.key.pad_back"
 msgstr "View на геймпаде"
 
 msgid "training.key.pad_back.detail"
-msgstr "Короткое нажатие View (Share, Create, Minus, Select) сбрасывает позицию, удержание сохраняет её. «Выкл.» оставляет View бою — для плинка на кнопке, которая тоже шлёт View; клавиши выше продолжают работать."
+msgstr "Короткое нажатие View (Share, Create, Minus, Select) сбрасывает позицию, удержание сохраняет её. «Выкл.» оставляет View бою: для плинка на кнопке, которая тоже шлёт View; клавиши выше продолжают работать. «Выкл.» также оставляет «Перейти сейчас» при вызове комнаты клавише Enter."
+
+msgid "training.key.pad_back.layout"
+msgstr "Раскладка кнопок даёт View атаку, поэтому здесь View не сбрасывает и не сохраняет позицию. Чтобы изменить это, откройте «Раскладка кнопок» и используйте {0}."
 
 msgid "training.dummy.action"
 msgstr "Манекен"
@@ -7700,11 +7703,152 @@ msgstr "Изменить одну кнопку"
 msgid "button_layout.edit_button_detail"
 msgstr "Выберите строку, затем нажмите кнопку, чтобы точно выбрать её атаки. Можно задать любую комбинацию или отключить кнопку."
 
-msgid "button_layout.preset"
-msgstr "Шаблон"
+msgid "button_layout.view_fight"
+msgstr "{0} в боях"
 
-msgid "button_layout.preset_detail"
-msgstr "Выберите готовую раскладку. Стандартная соответствует раскладке игры."
+msgid "button_layout.view_fight_detail"
+msgstr "Выберите атаку выше и нажмите {0}, чтобы {0} выполнял её в боях, например 3P для всех трёх ударов руками. Меню игры и Ember сохраняют {0}, а удержание {0} с нажатием Start по-прежнему открывает управление тренировкой."
+
+msgid "button_layout.start_fight_detail"
+msgstr "Выберите атаку выше и нажмите {0}, чтобы {0} выполнял её в боях. Меню игры сохраняют {0}. В офлайн-бою удерживайте {1} и нажмите {0}, чтобы поставить паузу; в матче комнаты {0} больше не открывает Ember, его открывает F10. В тренировке пауза игры тоже не открывается: для неё верните {0} игре."
+
+msgid "button_layout.view_game"
+msgstr "Как в игре"
+
+msgid "button_layout.view_give_back"
+msgstr "Вернуть {0}"
+
+msgid "button_layout.view_give_back_detail"
+msgstr "{0} снова делает то, что ему задаёт экран кнопок самой игры, в том числе в боях."
+
+msgid "button_layout.view_given_back"
+msgstr "{0} снова за игрой."
+
+msgid "button_layout.system_game_screen"
+msgstr "Select и Start"
+
+msgid "button_layout.system_game_screen_detail"
+msgstr "Игра сама читает этот контроллер, поэтому Select и Start делают то, что им задаёт экран кнопок самой игры."
+
+msgid "button_layout.layout"
+msgstr "Раскладка"
+
+msgid "button_layout.layout_detail"
+msgstr "Выберите, чтобы взять готовую раскладку или один из своих профилей либо сохранить эту раскладку в ячейку профиля."
+
+msgid "button_layout.list_title"
+msgstr "РАСКЛАДКА"
+
+msgid "button_layout.save_profile"
+msgstr "Сохранить как профиль"
+
+msgid "button_layout.save_profile_detail"
+msgstr "Сохраняет эту раскладку в первую свободную ячейку, {0} ({1}). Другую ячейку выберите в списке Раскладка."
+
+msgid "button_layout.save_profile_saved"
+msgstr "Уже сохранено как {0}. Измените кнопку, чтобы сохранить другую раскладку."
+
+msgid "button_layout.save_profile_full"
+msgstr "Все 8 ячеек заняты. Выбор открывает список Раскладка: выберите ячейку и нажмите Перезаписать."
+
+msgid "button_layout.choose_slot"
+msgstr "Выбрать ячейку"
+
+msgid "button_layout.ready_made"
+msgstr "Готовые"
+
+msgid "button_layout.profiles"
+msgstr "Профили: занято {0} из {1}"
+
+msgid "button_layout.profile"
+msgstr "Профиль {0}"
+
+msgid "button_layout.empty"
+msgstr "Пусто"
+
+msgid "button_layout.in_use"
+msgstr "Используется"
+
+msgid "button_layout.missing_count"
+msgstr "Не хватает: {0}"
+
+msgid "button_layout.not_on_pad"
+msgstr "Нет на этом контроллере: {0}."
+
+msgid "button_layout.not_on_pad_short"
+msgstr "{0}, нет на этом контроллере"
+
+msgid "button_layout.applied_missing"
+msgstr "Применено. Нет на этом контроллере: {0}."
+
+msgid "button_layout.combined"
+msgstr "{0} на {1}"
+
+msgid "button_layout.no_combined"
+msgstr "Нет совмещённых кнопок"
+
+msgid "button_layout.each_button"
+msgstr "Что делает каждая кнопка"
+
+msgid "button_layout.saving_stores"
+msgstr "Что будет сохранено здесь"
+
+msgid "button_layout.use_preset_detail"
+msgstr "Выбор применяет её. Готовые раскладки нельзя изменить или удалить."
+
+msgid "button_layout.use_profile_detail"
+msgstr "Выбор применяет {0}. Перезаписать заменит его текущей раскладкой. Удалить очистит ячейку."
+
+msgid "button_layout.use_current_detail"
+msgstr "В {0} ваша текущая раскладка. Удалить очистит ячейку."
+
+msgid "button_layout.empty_detail"
+msgstr "Выбор сохранит сюда текущую раскладку ({0}) вместе с кнопками Тренировки и копиями дополнительных кнопок."
+
+msgid "button_layout.use"
+msgstr "Применить"
+
+msgid "button_layout.save_here"
+msgstr "Сохранить сюда"
+
+msgid "button_layout.saved_as"
+msgstr "Сохранено как {0}."
+
+msgid "button_layout.overwrite"
+msgstr "Перезаписать"
+
+msgid "button_layout.delete"
+msgstr "Удалить"
+
+msgid "button_layout.keep_it"
+msgstr "Оставить"
+
+msgid "button_layout.overwrite_heading"
+msgstr "Перезаписать {0}?"
+
+msgid "button_layout.overwrite_text"
+msgstr "В {0} будет ваша текущая раскладка ({1}). Прежняя раскладка ({2}) пропадёт. Текущая раскладка останется как есть."
+
+msgid "button_layout.delete_heading"
+msgstr "Удалить {0}?"
+
+msgid "button_layout.delete_text"
+msgstr "{0} ({1}) будет очищен без возможности вернуть. Текущая раскладка останется как есть."
+
+msgid "button_layout.delete_in_use_text"
+msgstr "{0} ({1}) будет очищен без возможности вернуть. Текущая раскладка останется как есть, но больше не будет сохранена."
+
+msgid "button_layout.overwritten"
+msgstr "Теперь в {0} ваша текущая раскладка."
+
+msgid "button_layout.deleted"
+msgstr "{0} удалён. Ячейка пуста. Раскладка осталась как есть."
+
+msgid "button_layout.refused_game"
+msgstr "Идёт игра. Завершите её или выйдите, чтобы изменить раскладку."
+
+msgid "button_layout.refused_menu"
+msgstr "Откройте это из главного меню, чтобы изменить раскладку."
 
 msgid "button_layout.custom"
 msgstr "Своя"
@@ -7752,7 +7896,7 @@ msgid "button_layout.waiting"
 msgstr "Нажмите кнопку..."
 
 msgid "button_layout.press_cancel"
-msgstr "Двиньте стик или нажмите Start для отмены."
+msgstr "Двиньте стик или нажмите Esc для отмены."
 
 msgid "button_layout.assigned"
 msgstr "{0} теперь на {1}."

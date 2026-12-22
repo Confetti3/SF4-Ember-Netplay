@@ -2827,7 +2827,10 @@ msgid "training.key.pad_back"
 msgstr "View na padzie"
 
 msgid "training.key.pad_back.detail"
-msgstr "Krótkie View (Share, Create, Minus, Select) resetuje pozycję, przytrzymanie ją zapisuje. Wyłączone zostawia View walce, do plinku na przycisku, który też wysyła View; klawisze powyżej nadal działają."
+msgstr "Krótkie View (Share, Create, Minus, Select) resetuje pozycję, przytrzymanie ją zapisuje. Wyłączone zostawia View walce, do plinku na przycisku, który też wysyła View; klawisze powyżej nadal działają. Wyłączone zostawia też Idź teraz, gdy pokój cię wzywa, klawiszowi Enter."
+
+msgid "training.key.pad_back.layout"
+msgstr "Twój układ przycisków daje View atak, więc tutaj View nie resetuje ani nie zapisuje. Aby to zmienić, otwórz Układ przycisków i użyj {0}."
 
 msgid "training.dummy.action"
 msgstr "Manekin"
@@ -7700,11 +7703,152 @@ msgstr "Zmień jeden przycisk"
 msgid "button_layout.edit_button_detail"
 msgstr "Wybierz i naciśnij przycisk, aby dokładnie wybrać jego ataki. Możesz użyć dowolnej kombinacji lub wyłączyć przycisk."
 
-msgid "button_layout.preset"
-msgstr "Preset"
+msgid "button_layout.view_fight"
+msgstr "{0} w walkach"
 
-msgid "button_layout.preset_detail"
-msgstr "Wybierz gotowy układ. Domyślny to układ samej gry."
+msgid "button_layout.view_fight_detail"
+msgstr "Wybierz atak powyżej, a potem naciśnij {0}, aby {0} wykonywał go w walkach, na przykład 3P dla wszystkich trzech ciosów. Menu gry i Ember zachowują {0}, a przytrzymanie {0} i naciśnięcie Start nadal otwiera sterowanie treningiem."
+
+msgid "button_layout.start_fight_detail"
+msgstr "Wybierz atak powyżej, a potem naciśnij {0}, aby {0} wykonywał go w walkach. Menu gry zachowują {0}. W walce offline przytrzymaj {1} i naciśnij {0}, aby wstrzymać grę; w meczu pokoju {0} nie otwiera już Embera, robi to F10. W treningu nie otwiera też pauzy gry: w tym celu oddaj {0} grze."
+
+msgid "button_layout.view_game"
+msgstr "Jak w grze"
+
+msgid "button_layout.view_give_back"
+msgstr "Oddaj {0}"
+
+msgid "button_layout.view_give_back_detail"
+msgstr "{0} znów robi to, co przypisuje mu ekran przycisków gry, także w walkach."
+
+msgid "button_layout.view_given_back"
+msgstr "{0} znów należy do gry."
+
+msgid "button_layout.system_game_screen"
+msgstr "Select i Start"
+
+msgid "button_layout.system_game_screen_detail"
+msgstr "Gra sama odczytuje ten kontroler, więc Select i Start robią to, co przypisuje im ekran przycisków gry."
+
+msgid "button_layout.layout"
+msgstr "Układ"
+
+msgid "button_layout.layout_detail"
+msgstr "Wybierz, aby użyć gotowego układu lub jednego z profili albo zapisać ten układ w miejscu na profil."
+
+msgid "button_layout.list_title"
+msgstr "UKŁAD"
+
+msgid "button_layout.save_profile"
+msgstr "Zapisz jako profil"
+
+msgid "button_layout.save_profile_detail"
+msgstr "Zapisuje ten układ w pierwszym wolnym miejscu, {0} ({1}). Inne miejsce wybierz na liście Układ."
+
+msgid "button_layout.save_profile_saved"
+msgstr "Już zapisano jako {0}. Zmień przycisk, aby zapisać inny układ."
+
+msgid "button_layout.save_profile_full"
+msgstr "Wszystkie 8 miejsc jest zajętych. Wybór otwiera listę Układ: wskaż miejsce i wybierz Nadpisz."
+
+msgid "button_layout.choose_slot"
+msgstr "Wybierz miejsce"
+
+msgid "button_layout.ready_made"
+msgstr "Gotowe"
+
+msgid "button_layout.profiles"
+msgstr "Profile: zajęte {0} z {1}"
+
+msgid "button_layout.profile"
+msgstr "Profil {0}"
+
+msgid "button_layout.empty"
+msgstr "Puste"
+
+msgid "button_layout.in_use"
+msgstr "W użyciu"
+
+msgid "button_layout.missing_count"
+msgstr "Brakuje: {0}"
+
+msgid "button_layout.not_on_pad"
+msgstr "Brak na tym kontrolerze: {0}."
+
+msgid "button_layout.not_on_pad_short"
+msgstr "{0}, brak na tym kontrolerze"
+
+msgid "button_layout.applied_missing"
+msgstr "Zastosowano. Brak na tym kontrolerze: {0}."
+
+msgid "button_layout.combined"
+msgstr "{0} na {1}"
+
+msgid "button_layout.no_combined"
+msgstr "Brak przycisków łączonych"
+
+msgid "button_layout.each_button"
+msgstr "Co robi każdy przycisk"
+
+msgid "button_layout.saving_stores"
+msgstr "Co zostanie tu zapisane"
+
+msgid "button_layout.use_preset_detail"
+msgstr "Wybór go używa. Gotowych układów nie można zmienić ani usunąć."
+
+msgid "button_layout.use_profile_detail"
+msgstr "Wybór używa: {0}. Nadpisz zastępuje go obecnym układem. Usuń opróżnia miejsce."
+
+msgid "button_layout.use_current_detail"
+msgstr "{0} zawiera obecny układ. Usuń opróżnia miejsce."
+
+msgid "button_layout.empty_detail"
+msgstr "Wybór zapisuje tu obecny układ ({0}) wraz z przyciskami Treningu i kopiami dodatkowych przycisków."
+
+msgid "button_layout.use"
+msgstr "Użyj"
+
+msgid "button_layout.save_here"
+msgstr "Zapisz tutaj"
+
+msgid "button_layout.saved_as"
+msgstr "Zapisano jako {0}."
+
+msgid "button_layout.overwrite"
+msgstr "Nadpisz"
+
+msgid "button_layout.delete"
+msgstr "Usuń"
+
+msgid "button_layout.keep_it"
+msgstr "Zostaw"
+
+msgid "button_layout.overwrite_heading"
+msgstr "Nadpisać: {0}?"
+
+msgid "button_layout.overwrite_text"
+msgstr "{0} będzie zawierać obecny układ ({1}). Dawny układ ({2}) przepadnie. Obecny układ zostaje bez zmian."
+
+msgid "button_layout.delete_heading"
+msgstr "Usunąć: {0}?"
+
+msgid "button_layout.delete_text"
+msgstr "{0} ({1}) zostanie opróżniony i nie da się go przywrócić. Obecny układ zostaje bez zmian."
+
+msgid "button_layout.delete_in_use_text"
+msgstr "{0} ({1}) zostanie opróżniony i nie da się go przywrócić. Obecny układ zostaje bez zmian, ale nie jest już zapisany."
+
+msgid "button_layout.overwritten"
+msgstr "{0} zawiera teraz obecny układ."
+
+msgid "button_layout.deleted"
+msgstr "Usunięto: {0}. Miejsce jest puste. Układ zostaje bez zmian."
+
+msgid "button_layout.refused_game"
+msgstr "Trwa gra. Dokończ ją lub wyjdź, aby zmienić układ."
+
+msgid "button_layout.refused_menu"
+msgstr "Otwórz to z menu głównego, aby zmienić układ."
 
 msgid "button_layout.custom"
 msgstr "Własny"
@@ -7752,7 +7896,7 @@ msgid "button_layout.waiting"
 msgstr "Naciśnij przycisk..."
 
 msgid "button_layout.press_cancel"
-msgstr "Porusz gałką lub naciśnij Start, aby anulować."
+msgstr "Porusz gałką lub naciśnij Esc, aby anulować."
 
 msgid "button_layout.assigned"
 msgstr "{0} jest teraz na {1}."

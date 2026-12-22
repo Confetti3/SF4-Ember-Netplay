@@ -370,7 +370,7 @@ private:
     // A notice's buttons carry results, not actions (GameMenu::TakeNoticeResult). Every
     // draw of the menu is followed by AnswerDialog, which does what the result says with
     // what the notice's owner left in dialogContext_.
-    void AnswerDialog(const Submit& submit);
+    void AnswerDialog(const ShellView& view, const Submit& submit);
     // The launch-time update check and its question (ApplicationShell__Updates.cxx).
     // UpdateLaunchCheck asks the service for the check on the first Home and puts the
     // question up when the offer is due and the player is free to answer; a closed
@@ -426,6 +426,9 @@ private:
         // What leaving a layout with unassigned attacks logs, and for which session.
         std::string log;
         netplay::Generation generation;
+        // The profile slot an Overwrite or Delete question asks about, and which it asks.
+        unsigned profileSlot = 0;
+        enum class ProfileWrite { Overwrite, Delete } profileWrite = ProfileWrite::Overwrite;
     } dialogContext_;
     // Whether the selector the shell is about to show was opened just now, not
     // reshown after a match or an overlay, so it starts on its first page.
@@ -839,17 +842,32 @@ std::string memberAsk_;
     bool DrawButtonLayout(const ShellView& view, const Submit& submit);
     bool ControllerActivate(const MenuAction& action, const ShellView& view, const Submit& submit);
     bool SavePreferences(const ShellView& view, const Submit& submit);
-    // bound and extras replace the pad's bound buttons and extra button copies; none keeps them.
-    bool ChangeLayout(const gamepads::PadView& pad, const std::optional<gamepads::ButtonLayout>& layout,
-        const ShellView& view, const Submit& submit, const std::string& log, const std::optional<gamepads::BoundButtons>& bound = {},
-        const std::optional<gamepads::ExtraCopies>& extras = {});
+    // Gives the pad this layout, or none to play the game's layout again.
+    bool ChangeLayout(const gamepads::PadView& pad, const std::optional<gamepads::LayoutProfile>& layout,
+        const ShellView& view, const Submit& submit, const std::string& log);
     // Binds an action to a layout button, refusing one another action of its group has and, for one
     // that needs a free button, one the layout gives an attack.
     void ChangeBoundButton(const gamepads::PadView& pad, gamepads::BoundAction action, unsigned button, const ShellView& view, const Submit& submit);
+    // Puts an attack on a system button (View, Start) in fights, or with none gives it back to the game; row flashes.
+    bool ChangeSystemFight(const gamepads::PadView& pad, gamepads::SystemButton button, const std::optional<std::uint32_t>& mask, const std::string& row,
+        const ShellView& view, const Submit& submit);
     // Sets an extra button to copy the layout button a choice names, or nothing for "off".
     void ChangeExtraCopy(const gamepads::PadView& pad, unsigned extra, const std::string& choice, const ShellView& view, const Submit& submit);
     void LayoutLog(const ShellView& view, const Submit& submit, std::string text);
     void FailSave();
+    // Puts a layout in a profile slot, or empties it; saved as a layout change is.
+    void WriteProfile(unsigned slot, const std::optional<gamepads::LayoutProfile>& profile);
+    // Saves the layout in use in a slot and says so, unless a slot holds it already (LayoutInUse).
+    bool SaveProfile(unsigned slot, const gamepads::PadView& pad);
+    // Button layout's Layout list, a screen of its own, open only while the layout can be edited.
+    bool DrawLayoutList(const gamepads::PadView& pad, const ShellView& view, const Submit& submit);
+    // The Layout list's answer to a press on a row: Use, Save here, or (X, Y) the question to overwrite or delete.
+    void LayoutListAction(const MenuAction& action, const gamepads::PadView& pad, const ShellView& view, const Submit& submit);
+    // The question's Overwrite or Delete (NoticeResult::WriteProfile), with what dialogContext_ holds;
+    // nothing once the layout can no longer be edited.
+    void AnswerProfileWrite(const ShellView& view);
+    // A Button layout screen's menu, its status the save state and any notice; then its question's answer.
+    MenuAction DrawLayoutMenu(const char* title, const std::vector<MenuEntry>& rows, const GameMenu::Detail& detail, const ShellView& view, const Submit& submit);
     void BeginPadSetup(const gamepads::PadView& pad,const ShellView& view,const Submit& submit);
     void UpdatePadSetup(const ShellView& view,const Submit& submit,bool visible);
     bool DrawPadSetup(const ShellView& view,const Submit& submit);

@@ -544,13 +544,14 @@ void ApplicationShell::HandleAdjust(const MenuAction& a,const ShellView& v,const
 
 // What a notice's button does once the menu has drawn the frame it closed on.
 // The buttons carry no actions of their own, only results (NoticeResult).
-void ApplicationShell::AnswerDialog(const Submit& submit) {
+void ApplicationShell::AnswerDialog(const ShellView& view, const Submit& submit) {
  const NoticeResult result=menu_.TakeNoticeResult();
  switch(result){
  case NoticeResult::CreatePublicRoom:openPublicCreate_=true;break;
  case NoticeResult::ReportPlayer:reports_.Confirm();break;
  case NoticeResult::HideGameSettings:{std::string diagnostic;platform::HideGameSettingsCardForever(diagnostic);break;}
  case NoticeResult::OpenButtonLayout:if(dialogContext_.pad)OpenButtonLayout(*dialogContext_.pad);break;
+ case NoticeResult::WriteProfile:AnswerProfileWrite(view);break;
  case NoticeResult::LeaveButtonLayout:{
   commands::Pad log;log.generation=dialogContext_.generation;log.padAction.kind=gamepads::ControllerRequest::Kind::LayoutLog;
   log.padAction.log=dialogContext_.log;submit(std::move(log));menu_.navigation.Return();break;
@@ -925,7 +926,7 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
  // any other press leaves it.
  menu_.toastFocused=toastFocus_!=0;
  auto a=menu_.Draw(title.c_str(),rows,status.c_str(),profilePreview,grid.columns,portraits,board,false,grid.cardHeight,statusTone,screen=="home"||screen=="welcome");
- AnswerDialog(submit);
+ AnswerDialog(v,submit);
  FollowChatEditor(a,v,submit,rows);
  if(const unsigned pressed=menu_.toastPressed){
   if(pressed&(MenuInput::Select|MenuInput::Back))toastAsked_={toastFocus_,pressed&MenuInput::Select?0:~std::size_t(0)};

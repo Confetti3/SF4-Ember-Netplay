@@ -44,6 +44,7 @@ inline bool LoadPlayerPreferences(const nlohmann::json& saved, PlayerPreferences
     setting([&] { preferences.buttonPrompts = ReadButtonPrompts(saved); });
     setting([&] { preferences.controllerMappings = ReadControllerMappings(saved); });
     setting([&] { preferences.buttonLayouts = gamepads::ReadLayouts(saved, [&](unsigned index, gamepads::LayoutLoadError error) { if (rejected) rejected(index, error); }); });
+    setting([&] { preferences.layoutProfiles = gamepads::ReadProfiles(saved); });
     setting([&] {
         const int hudSize = saved.value("matchHudSize", 1);
         preferences.matchHudSize = hudSize >= 0 && hudSize <= 2 ? hudSize : 1;
@@ -102,6 +103,7 @@ inline nlohmann::json PlayerPreferencesJson(const PlayerPreferences& preferences
     for (int part = 0; part < GameThemePartCount; ++part) values[GameThemeKeys[part]] = preferences.gameThemes[part];
     values["controllerMappings"] = preferences.controllerMappings;
     values["buttonLayouts"] = gamepads::LayoutsToJson(preferences.buttonLayouts);
+    values["layoutProfiles"] = gamepads::ProfilesToJson(preferences.layoutProfiles);
     if (preferences.record.available) values["onlineRecord"] = ProfileRecordJson(preferences.record);
     return values;
 }

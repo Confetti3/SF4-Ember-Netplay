@@ -22,6 +22,7 @@ static void EveryPreferenceCompared() {
         {"buttonPrompts", [](PlayerPreferences& p) { p.buttonPrompts = decltype(p.buttonPrompts)::Nintendo; }},
         {"controllerMappings", [](PlayerPreferences& p) { p.controllerMappings["guid"] = "mapping"; }},
         {"buttonLayouts", [](PlayerPreferences& p) { sf4e::gamepads::StoredLayout layout; layout.identity.guid = "guid"; p.buttonLayouts.push_back(layout); }},
+        {"layoutProfiles", [](PlayerPreferences& p) { p.layoutProfiles[2] = sf4e::gamepads::LayoutProfile{}; }},
         {"matchHudSize", [](PlayerPreferences& p) { p.matchHudSize = 2; }},
         {"panelKey", [](PlayerPreferences& p) { p.panelKey = 3; }},
         {"matchHudAnchor", [](PlayerPreferences& p) { p.matchHudAnchor = 1; }},

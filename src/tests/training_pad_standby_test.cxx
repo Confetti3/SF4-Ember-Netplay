@@ -36,6 +36,27 @@ struct Chord {
 
 int main() {
     using training::Mode;
+    // Back that is the fight's (View off in Training, or an attack on it in
+    // the layout): its tap and hold neither reset nor save, and holding it
+    // then pressing Start is still the chord, whose Start the game never takes.
+    {
+        input::TrainingPadGesture pad; double now = 0;
+        const auto step = [&](std::uint32_t physical, bool open = false, double seconds = 1.0 / 60) {
+            now += seconds; return pad.Update(physical, open, now, input::TrainingCall::None, false, 0, true);
+        };
+        const auto back = input::PhysicalBack, both = input::PhysicalBack | input::PhysicalStart;
+        CHECK(!step(back).Any() && !step(0).Any());
+        step(back); CHECK(!step(back, false, .6).Any() && !step(0).Any());
+        step(back); auto e = step(both);
+        CHECK(e.open && !e.reset && !e.save && (e.owned & input::PhysicalStart));
+        step(0); step(back, true); e = step(both, true); CHECK(e.close);
+        // Nor is it go now when a room's banner offers it: the press is the fight's.
+        step(0);
+        e = pad.Update(back, false, now += .05, input::TrainingCall::GoNow, false, 0, true);
+        CHECK(!e.goNow && !e.down);
+        CHECK(!pad.Update(0, false, now += .05, input::TrainingCall::GoNow, false, 0, true).Any());
+        CHECK(pad.Update(back, false, now += .05, input::TrainingCall::GoNow).goNow);
+    }
     // Standby: the recording starts; the controls stay shut, the Start is
     // still the chord's so the game never pauses on it, and Back neither
     // resets nor saves.
@@ -86,10 +107,14 @@ int main() {
         input::TrainingButtons buttons;
         buttons[gamepads::TrainingResetButton].mask = input::xinput::LS; buttons[gamepads::TrainingSaveButton].mask = input::xinput::RS;
         input::TrainingButtonPresses presses;
-        const auto press = [&](std::uint32_t physical, bool open = false) { return presses.Update(physical, buttons, open, input::TrainingCall::None, true); };
+        const auto press = [&](std::uint32_t physical, bool open = false, bool backFights = false) { return presses.Update(physical, buttons, open, input::TrainingCall::None, true, backFights); };
         CHECK(press(input::xinput::LS) == std::vector<Kind>{Kind::Reset} && !Fired(press(input::xinput::LS), Kind::Reset) && !Fired(press(0), Kind::Reset));
         CHECK(Fired(press(input::xinput::RS), Kind::Save) && !Fired(press(input::xinput::RS), Kind::Save) && !Fired(press(0), Kind::Save));
         CHECK(!Fired(press(input::PhysicalBack | input::xinput::RS), Kind::Save) && !Fired(press(0), Kind::Save));
+        // Back held blocks them only while it is the gesture's: one that is the
+        // fight's is held with the attack on it, and a press under it counts.
+        CHECK(Fired(press(input::PhysicalBack | input::xinput::LS, false, true), Kind::Reset) && Fired(press(input::PhysicalBack | input::xinput::RS, false, true), Kind::Save) &&
+            !Fired(press(0, false, true), Kind::Save));
         CHECK(!Fired(press(input::xinput::LS, true), Kind::Reset) && !Fired(press(input::xinput::LS), Kind::Reset) && !Fired(press(0), Kind::Reset) && Fired(press(input::xinput::LS), Kind::Reset));
     }
     // Record and Play are posted as the position events are, under the owner

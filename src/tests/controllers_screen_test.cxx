@@ -19,42 +19,42 @@ static void Rows() {
     OrderPadRows(pads);
     for (unsigned i = 0; i < pads.size(); ++i) CHECK(pads[i].id == i + 1);
     auto pad = pads.front(); pad.gameplay = true;
-    auto row = ControllerRow(pad, true, true);
+    auto row = ControllerRow(pad, {}, true, true);
     CHECK(row.id == "pad-1" && row.userText && row.detailText == DetailText::Name);
     CHECK(row.value == "Yours" && row.detail == loc::Tf("controllers.detail_yours", 1));
     CHECK(row.choices.size() == 3 && row.choices[0].id == "play" && !row.choices[0].enabled);
     CHECK(row.choices[0].detail == loc::T("controllers.choice_play_current"));
     CHECK(row.choices[2].id == "setup" && row.choices[2].enabled);
     pad.gameplay = false; pad.customMapping = true;
-    row = ControllerRow(pad, true, true);
+    row = ControllerRow(pad, {}, true, true);
     CHECK(row.value.empty() && row.detail == loc::Tf("controllers.detail_other", 1) + "\n" + loc::T("controllers.detail_custom"));
     CHECK(row.choices.size() == 4 && row.choices[3].id == "forget" && row.choices[3].enabled);
-    row = ControllerRow(pad, false, false);
+    row = ControllerRow(pad, {}, false, false);
     CHECK(!row.choices[0].enabled && row.choices[0].detail == loc::T("settings.leave_room_to_edit"));
     CHECK(!row.choices[2].enabled && row.choices[2].detail == loc::T("settings.leave_room_to_edit"));
     CHECK(row.choices[1].enabled && !row.choices[3].enabled && row.choices[3].detail == loc::T("settings.leave_room_to_edit"));
     pad.customMapping = false; pad.state = RowState::Steam;
-    row = ControllerRow(pad, true, true);
+    row = ControllerRow(pad, {}, true, true);
     CHECK(row.value == "Steam Input" && row.detail == loc::T("controllers.detail_steam"));
     CHECK(!row.choices[2].enabled && row.choices[2].detail == loc::T("controllers.choice_setup_steam"));
     pad.state = RowState::Unmapped;
-    row = ControllerRow(pad, false, true);
+    row = ControllerRow(pad, {}, false, true);
     CHECK(row.value == "Not set up" && row.detail == loc::T("controllers.detail_unmapped") && row.choices.empty() && row.enabled && !row.info);
-    row = ControllerRow(pad, true, false);
+    row = ControllerRow(pad, {}, true, false);
     CHECK(!row.enabled && row.detail == loc::T("settings.leave_room_to_edit"));
-    pad.state = RowState::NotInUse; row = ControllerRow(pad, true, true);
+    pad.state = RowState::NotInUse; row = ControllerRow(pad, {}, true, true);
     CHECK(row.info && row.value == "Not in use" && row.detail == loc::T("controllers.detail_full"));
-    pad.state = RowState::Absent; row = ControllerRow(pad, true, true);
+    pad.state = RowState::Absent; row = ControllerRow(pad, {}, true, true);
     CHECK(row.info && row.value == "Not connected" && row.detail == loc::T("controllers.detail_absent"));
     pad.state = RowState::GameRead; pad.gameplay = true;
-    row = ControllerRow(pad, true, true, Layer::GameReads);
+    row = ControllerRow(pad, {}, true, true, Layer::GameReads);
     CHECK(row.info && row.value == "Yours" && row.detail == loc::T("controllers.detail_game_read") && row.choices.empty());
-    row = ControllerRow(pad, true, true, Layer::Active);
+    row = ControllerRow(pad, {}, true, true, Layer::Active);
     CHECK(!row.info && row.choices.size() == 2 && row.choices[0].id == "layout" && !row.choices[0].enabled && row.choices[1].id == "setup");
-    CHECK(ControllerRows(Layer::Active, {}, true, true)[0].id == "pads-none");
-    const auto off = ControllerRows(Layer::GameReads, {}, true, true);
+    CHECK(ControllerRows(Layer::Active, {}, {}, true, true)[0].id == "pads-none");
+    const auto off = ControllerRows(Layer::GameReads, {}, {}, true, true);
     CHECK(off.size() == 2 && off[0].id == "pads-game" && off[1].id == "pads-none");
-    CHECK(ControllerRows(Layer::Failed, {pad}, true, true)[0].id == "pads-unavailable");
+    CHECK(ControllerRows(Layer::Failed, {pad}, {}, true, true)[0].id == "pads-unavailable");
     CHECK(LayerPending(false, true) && LayerPending(true, false) && !LayerPending(true, true) && !LayerPending(false, false));
     const auto controller = ControllerSettingRows({}, "DualSense", pads, true, true, true);
     const auto buttons = ButtonSettingRows({}, "DualSense", input::PadXInput, {Brand::PlayStation}, pads, true, true);
@@ -86,7 +86,23 @@ static void LayoutEntryStates() {
     };
     auto row = player(input::PadXInput, Layer::Active);
     CHECK(row.enabled && row.value == loc::T("button_layout.game_layout") && row.detail == loc::Tf("player.button_layout_detail", pad.name));
-    pad.layout = DefaultLayout; row = player(input::PadXInput, Layer::Active); CHECK(row.value == loc::T("button_layout.preset.default"));
+    pad.stored = LayoutProfile{}; row = player(input::PadXInput, Layer::Active); CHECK(row.value == loc::T("button_layout.preset.default"));
+    // A profile holding the pad's layout names it, on the Player row and the Controllers row alike.
+    netplay::PlayerPreferences saved; saved.layoutProfiles[2] = CurrentLayout(pad);
+    const auto profile = loc::Tf("button_layout.profile", "3");
+    CHECK(ButtonSettingRows(saved, pad.name, input::PadXInput, pad.brand, {pad}, false, false, Layer::Active)[0].value == profile);
+    CHECK(ControllerRow(pad, saved.layoutProfiles, true, true).detail.find(loc::Tf("controllers.detail_layout", profile)) != std::string::npos);
+    // In offline Training the game reads the layout less its Training buttons
+    // (TrainingTable), and the pad still plays, and names, the profile it holds.
+    {
+        auto training = pad; LayoutProfile layout; layout.bound[TrainingResetButton] = 0;
+        training.stored = layout; training.table = TrainingTable(layout.buttons, layout.bound);
+        CHECK(training.table != layout.buttons);
+        netplay::PlayerPreferences held; held.layoutProfiles[4] = layout;
+        const auto fifth = loc::Tf("button_layout.profile", "5");
+        CHECK(ButtonSettingRows(held, training.name, input::PadXInput, training.brand, {training}, false, false, Layer::Active)[0].value == fifth);
+        CHECK(ControllerRow(training, held.layoutProfiles, true, true).detail.find(loc::Tf("controllers.detail_layout", fifth)) != std::string::npos);
+    }
     pad.state = RowState::GameRead; row = player(input::PadDirectInput, Layer::Active);
     CHECK(row.enabled && row.value.empty() && row.detail == loc::Tf("player.button_layout_setup", pad.name));
     row = player(input::PadKeyboard, Layer::Active); CHECK(!row.enabled && row.quiet && row.detail == loc::T("player.button_layout_keyboard"));
@@ -101,8 +117,11 @@ static void LayoutEntryStates() {
     CHECK(physical[0] == "Button 4" && physical[1] == "Hat right 2" && physical[2] == "Axis 1 +" && physical[3] == "Axis 2 -" && physical[4] == "Trigger axis 3");
     CHECK(physical[5] == "RB" && physical[6] == "Axis 5 +");
     CHECK(LayoutButtonNames(pad, ButtonPrompts::Nintendo)[0] == "B");
-    netplay::PlayerPreferences a, b; a.buttonLayouts = b.buttonLayouts = {{pad.identity, DefaultLayout, 1}};
+    netplay::PlayerPreferences a, b; a.buttonLayouts = b.buttonLayouts = {{{DefaultLayout}, pad.identity, 1}};
     CHECK(SamePreferences(a, b)); b.buttonLayouts[0].buttons[0] = 0; CHECK(!SamePreferences(a, b) && OnlyRoomSettingsChanged(a, b));
+    // A saved profile is a room setting too: a room sends it and keeps it.
+    a = b; b.layoutProfiles[2] = LayoutProfile{}; CHECK(!SamePreferences(a, b) && OnlyRoomSettingsChanged(a, b));
+    a.CopyRoomSettings(b); CHECK(a.layoutProfiles == b.layoutProfiles);
 }
 static void Held() {
     State state;
@@ -186,7 +205,7 @@ static void InventoryProjection() {
     CHECK(pads[0].brand == PromptBrand(Brand::PlayStation, PlayStationArt::PS5) && pads[0].held == std::vector<std::string>({"A"}));
     // Held as the game reads it: the touchpad also holds the button it copies.
     PadFrame touch = ps; touch.state = {}; touch.state.extras[static_cast<unsigned>(Extra::Touchpad)] = true;
-    touch.extras[static_cast<unsigned>(Extra::Touchpad)] = 2;
+    touch.stored = LayoutProfile{}; touch.stored->extras[static_cast<unsigned>(Extra::Touchpad)] = 2;
     pads = inventory.Build(Layer::Active, {touch}, {}, {}, gameplay, ps.pad.identity, true);
     CHECK(pads.size() == 1 && pads[0].held == std::vector<std::string>({"X", "touchpad"}));
     pads = inventory.Build(Layer::Active, {}, {}, {}, gameplay, ps.pad.identity, true);
@@ -205,7 +224,7 @@ static void InventoryProjection() {
     pads = inventory.Build(Layer::Active, {xbox}, {}, {}, {}, {}, true);
     CHECK(pads.size() == 1 && pads[0].state == RowState::Steam && pads[0].picture == "controller_xbox360");
     CHECK(pads[0].brand == PromptBrand{Brand::Xbox} && pads[0].name == "Xbox 360 controller");
-    auto row = ControllerRow(pads[0], true, true);
+    auto row = ControllerRow(pads[0], {}, true, true);
     CHECK(row.value == "Steam Input" && !row.choices[2].enabled && row.choices[2].detail == loc::T("controllers.choice_setup_steam"));
     xbox.pad.type = Type::Unknown;
     pads = inventory.Build(Layer::Active, {xbox}, {}, {}, {}, {}, true);

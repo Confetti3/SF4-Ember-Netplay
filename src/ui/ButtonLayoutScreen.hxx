@@ -11,7 +11,7 @@ constexpr std::array<LayoutFunction, 11> LayoutFunctions = {{
     {"throw", "button_layout.throw", 0x50}, {"focus", "button_layout.focus", 0xA0},
     {"red-focus", "button_layout.red_focus", 0xB0}
 }};
-std::string LayoutName(const std::optional<gamepads::ButtonLayout>& layout);
+std::string LayoutName(const std::optional<gamepads::LayoutProfile>& layout);
 // Each bound action's row on the page, in gamepads::BoundAction order: its id
 // and the locale keys of its label and detail.
 struct BoundActionRow { const char* id; const char* label; const char* detail; };
@@ -30,6 +30,17 @@ inline bool TrainingClears(unsigned action) {
 }
 inline std::optional<gamepads::BoundAction> BoundActionOfRow(const std::string& id) {
     for (unsigned action = 0; action < gamepads::BoundActionCount; ++action) if (id == BoundActionRows[action].id) return static_cast<gamepads::BoundAction>(action);
+    return {};
+}
+// Each system button's rows, in gamepads::SystemButton order: its fight row,
+// the row that gives it back to the game, and the locale key of the fight
+// row's detail ({0} the button, {1} View's name).
+struct SystemButtonRow { const char* fightRow; const char* gameRow; const char* detailKey; };
+constexpr std::array<SystemButtonRow, gamepads::SystemButtonCount> SystemButtonRows = {{
+    {"view-fight", "view-game", "button_layout.view_fight_detail"},
+    {"start-fight", "start-game", "button_layout.start_fight_detail"}}};
+inline std::optional<gamepads::SystemButton> SystemButtonOfGameRow(const std::string& id) {
+    for (unsigned button = 0; button < gamepads::SystemButtonCount; ++button) if (id == SystemButtonRows[button].gameRow) return static_cast<gamepads::SystemButton>(button);
     return {};
 }
 // A capture is an index into LayoutFunctions, or a bound action numbered after them.
@@ -66,7 +77,7 @@ std::string CopyTargetName(const gamepads::PadView& pad, int copy);
 // An extra button held now that copies nothing, so a capture cannot take it.
 inline std::optional<unsigned> UncopiedExtraHeld(const gamepads::PadView& pad) {
     for (unsigned extra = 0; extra < gamepads::ExtraCount; ++extra)
-        if (!gamepads::CopiedButton(pad.extras, extra, pad.has) && std::find(pad.held.begin(), pad.held.end(), gamepads::ExtraIds[extra]) != pad.held.end()) return extra;
+        if (!gamepads::CopiedButton(gamepads::CurrentLayout(pad).extras, extra, pad.has) && std::find(pad.held.begin(), pad.held.end(), gamepads::ExtraIds[extra]) != pad.held.end()) return extra;
     return {};
 }
 // The row id of an extra button's copy choice, and the extra button a row id names.
@@ -79,7 +90,9 @@ inline std::optional<unsigned> ExtraOfRow(const std::string& id) {
 // button_layout.waiting in Ember and every other row dims; the row that just
 // took a press shows its value in Ember for a moment. Empty ids mark nothing.
 struct LayoutRowMarks { std::string waiting, flash; };
-std::vector<MenuEntry> ButtonLayoutRows(const gamepads::PadView& pad, bool editable, const LayoutRowMarks& marks = {});
+// refused says why a row the player cannot edit is locked (a game is running, away from the main menu, in a room).
+std::vector<MenuEntry> ButtonLayoutRows(const gamepads::PadView& pad, const gamepads::LayoutProfiles& profiles, bool editable,
+    const std::string& refused, const LayoutRowMarks& marks = {});
 std::vector<MenuEntry> ButtonEditorRows(const gamepads::PadView& pad, unsigned button, bool editable);
 void DrawButtonLayoutDetail(const gamepads::PadView& pad, gamepads::ButtonPrompts prompts, bool capture);
 // The card over the list while a capture waits: what to press (press_for, or

@@ -2827,7 +2827,10 @@ msgid "training.key.pad_back"
 msgstr "View sur la manette"
 
 msgid "training.key.pad_back.detail"
-msgstr "Un appui sur View (Share, Create, Minus, Select) réinitialise la position, un maintien l'enregistre. Désactivé laisse View au combat, pour un plink sur un bouton qui envoie aussi View ; les touches ci-dessus marchent toujours."
+msgstr "Un appui sur View (Share, Create, Minus, Select) réinitialise la position, un maintien l'enregistre. Désactivé laisse View au combat, pour un plink sur un bouton qui envoie aussi View ; les touches ci-dessus marchent toujours. Désactivé laisse aussi Y aller, quand un salon vous rappelle, à Entrée."
+
+msgid "training.key.pad_back.layout"
+msgstr "Votre disposition des boutons donne une attaque à View, donc ici View ne réinitialise ni n'enregistre. Pour changer cela, ouvrez Disposition des boutons et utilisez {0}."
 
 msgid "training.dummy.action"
 msgstr "Mannequin"
@@ -7700,11 +7703,152 @@ msgstr "Modifier un bouton"
 msgid "button_layout.edit_button_detail"
 msgstr "Sélectionnez, puis appuyez sur un bouton pour choisir précisément ses attaques. Vous pouvez combiner toutes les attaques ou désactiver le bouton."
 
-msgid "button_layout.preset"
-msgstr "Préréglage"
+msgid "button_layout.view_fight"
+msgstr "{0} en combat"
 
-msgid "button_layout.preset_detail"
-msgstr "Sélectionnez une disposition prédéfinie. Par défaut correspond à la disposition du jeu."
+msgid "button_layout.view_fight_detail"
+msgstr "Choisissez une attaque ci-dessus, puis appuyez sur {0} pour la mettre sur {0} en combat, comme 3P pour les trois poings. Les menus du jeu et Ember gardent {0}, et maintenir {0} puis appuyer sur Start ouvre toujours les commandes d'entraînement."
+
+msgid "button_layout.start_fight_detail"
+msgstr "Choisissez une attaque ci-dessus, puis appuyez sur {0} pour la mettre sur {0} en combat. Les menus du jeu gardent {0}. En combat hors ligne, maintenez {1} puis appuyez sur {0} pour mettre en pause ; dans le match d'un salon, {0} n'ouvre plus Ember, F10 le fait. En entraînement, {0} n'ouvre pas non plus la pause du jeu : rendez {0} au jeu pour cela."
+
+msgid "button_layout.view_game"
+msgstr "Celui du jeu"
+
+msgid "button_layout.view_give_back"
+msgstr "Rendre {0}"
+
+msgid "button_layout.view_give_back_detail"
+msgstr "{0} refait ce que lui donne l'écran des boutons du jeu, en combat aussi."
+
+msgid "button_layout.view_given_back"
+msgstr "{0} est de nouveau au jeu."
+
+msgid "button_layout.system_game_screen"
+msgstr "Select et Start"
+
+msgid "button_layout.system_game_screen_detail"
+msgstr "Le jeu lit cette manette lui-même, donc Select et Start font ce que leur donne l'écran des boutons du jeu."
+
+msgid "button_layout.layout"
+msgstr "Disposition"
+
+msgid "button_layout.layout_detail"
+msgstr "Sélectionnez pour choisir une disposition prédéfinie ou un de vos profils, ou pour enregistrer cette disposition dans un emplacement de profil."
+
+msgid "button_layout.list_title"
+msgstr "DISPOSITION"
+
+msgid "button_layout.save_profile"
+msgstr "Enregistrer comme profil"
+
+msgid "button_layout.save_profile_detail"
+msgstr "Enregistre cette disposition dans le premier emplacement libre, {0} ({1}). Pour un autre emplacement, choisissez-le dans la liste Disposition."
+
+msgid "button_layout.save_profile_saved"
+msgstr "Déjà enregistrée comme {0}. Modifiez un bouton pour enregistrer une autre disposition."
+
+msgid "button_layout.save_profile_full"
+msgstr "Les 8 emplacements sont pris. Sélectionner ouvre la liste Disposition : choisissez un emplacement, puis Remplacer."
+
+msgid "button_layout.choose_slot"
+msgstr "Choisir un emplacement"
+
+msgid "button_layout.ready_made"
+msgstr "Prédéfinies"
+
+msgid "button_layout.profiles"
+msgstr "Profils : {0} sur {1} utilisés"
+
+msgid "button_layout.profile"
+msgstr "Profil {0}"
+
+msgid "button_layout.empty"
+msgstr "Vide"
+
+msgid "button_layout.in_use"
+msgstr "Utilisée"
+
+msgid "button_layout.missing_count"
+msgstr "Manquants : {0}"
+
+msgid "button_layout.not_on_pad"
+msgstr "Absent de cette manette : {0}."
+
+msgid "button_layout.not_on_pad_short"
+msgstr "{0}, absent de cette manette"
+
+msgid "button_layout.applied_missing"
+msgstr "Appliquée. Absent de cette manette : {0}."
+
+msgid "button_layout.combined"
+msgstr "{0} sur {1}"
+
+msgid "button_layout.no_combined"
+msgstr "Aucun bouton combiné"
+
+msgid "button_layout.each_button"
+msgstr "Ce que fait chaque bouton"
+
+msgid "button_layout.saving_stores"
+msgstr "Ce qui sera enregistré ici"
+
+msgid "button_layout.use_preset_detail"
+msgstr "Sélectionner l'utilise. Les dispositions prédéfinies ne peuvent être ni modifiées ni supprimées."
+
+msgid "button_layout.use_profile_detail"
+msgstr "Sélectionner utilise {0}. Remplacer y met votre disposition actuelle. Supprimer vide l'emplacement."
+
+msgid "button_layout.use_current_detail"
+msgstr "{0} contient votre disposition actuelle. Supprimer vide l'emplacement."
+
+msgid "button_layout.empty_detail"
+msgstr "Sélectionner enregistre ici votre disposition actuelle ({0}), avec ses boutons d'Entraînement et ses copies de boutons supplémentaires."
+
+msgid "button_layout.use"
+msgstr "Utiliser"
+
+msgid "button_layout.save_here"
+msgstr "Enregistrer ici"
+
+msgid "button_layout.saved_as"
+msgstr "Enregistrée comme {0}."
+
+msgid "button_layout.overwrite"
+msgstr "Remplacer"
+
+msgid "button_layout.delete"
+msgstr "Supprimer"
+
+msgid "button_layout.keep_it"
+msgstr "Le garder"
+
+msgid "button_layout.overwrite_heading"
+msgstr "Remplacer {0} ?"
+
+msgid "button_layout.overwrite_text"
+msgstr "{0} contiendra votre disposition actuelle ({1}). Son ancienne disposition ({2}) sera perdue. Votre disposition actuelle reste telle quelle."
+
+msgid "button_layout.delete_heading"
+msgstr "Supprimer {0} ?"
+
+msgid "button_layout.delete_text"
+msgstr "{0} ({1}) est vidé et ne pourra pas être récupéré. Votre disposition actuelle reste telle quelle."
+
+msgid "button_layout.delete_in_use_text"
+msgstr "{0} ({1}) est vidé et ne pourra pas être récupéré. Votre disposition actuelle reste telle quelle, mais elle n'est plus enregistrée."
+
+msgid "button_layout.overwritten"
+msgstr "{0} contient maintenant votre disposition actuelle."
+
+msgid "button_layout.deleted"
+msgstr "{0} supprimé. L'emplacement est vide. Votre disposition reste telle quelle."
+
+msgid "button_layout.refused_game"
+msgstr "Une partie est en cours. Terminez-la ou quittez-la pour changer votre disposition."
+
+msgid "button_layout.refused_menu"
+msgstr "Ouvrez ceci depuis le menu principal pour changer votre disposition."
 
 msgid "button_layout.custom"
 msgstr "Personnalisée"
@@ -7752,7 +7896,7 @@ msgid "button_layout.waiting"
 msgstr "Appuyez sur un bouton..."
 
 msgid "button_layout.press_cancel"
-msgstr "Bougez le stick ou appuyez sur Start pour annuler."
+msgstr "Bougez le stick ou appuyez sur Esc pour annuler."
 
 msgid "button_layout.assigned"
 msgstr "{0} est maintenant sur {1}."

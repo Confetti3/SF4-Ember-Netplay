@@ -50,7 +50,7 @@ void Update(const Inventory& inventory) {
             Log(spdlog::level::info, fmt::format("Input: layout for guid {} matched '{}' id {} by guid only; path updated",
                 pad.identity.guid, pad.identity.name, pad.id));
         }
-        placements[pad.slot] = LayoutPlacement{pad.identity, SlotTable(layout, GameTable(owners, records, pad.slot), training), pad.id};
+        placements[pad.slot] = LayoutPlacement{pad.identity, PlacedTable(layout, GameTable(owners, records, pad.slot), training), pad.id};
     }
     const auto writes = SlotWritePlan(owners, placements, occupied);
     const auto previous = owners;
@@ -64,8 +64,10 @@ void Update(const Inventory& inventory) {
             else Log(spdlog::level::info, fmt::format("Input: slot {} back to the game's table ('{}' id {} has no layout)", write.slot + 1, pad.identity.name, pad.id));
         }
         else {
-            Log(spdlog::level::info, fmt::format("Input: layout for '{}' id {} applied to slot {}: {}", pad.identity.name, pad.id,
-                write.slot + 1, LayoutDescription(FightFunctions(placements[write.slot]->buttons))));
+            const auto& system = placements[write.slot]->table.system;
+            const auto name = [&](SystemButton button) { return system[button] ? FightName(*system[button]) : std::string("game"); };
+            Log(spdlog::level::info, fmt::format("Input: layout for '{}' id {} applied to slot {}: {} View={} Start={}", pad.identity.name, pad.id,
+                write.slot + 1, LayoutDescription(FightFunctions(placements[write.slot]->table.buttons)), name(ViewButton), name(StartButton)));
             const auto old = std::find_if(lastSlots.begin(), lastSlots.end(), [&](const LastSlot& placed) { return Same(placed.identity, pad.identity); });
             if (old != lastSlots.end() && old->slot != static_cast<int>(write.slot))
                 Log(spdlog::level::info, fmt::format("Input: '{}' id {} moved from slot {} to slot {}; layout written to slot {}{}",
@@ -81,12 +83,12 @@ void Update(const Inventory& inventory) {
 }
 void Read(PadFrame& frame, const Inventory& inventory) {
     const auto match = FindLayout(layouts, frame.pad.identity, Connected(inventory));
-    if (match.index) { frame.layout = layouts[*match.index].buttons; frame.bound = layouts[*match.index].bound; frame.extras = layouts[*match.index].extras; }
-    frame.table = frame.layout.value_or(DefaultLayout);
+    if (match.index) frame.stored = layouts[*match.index];
+    frame.table = frame.stored ? frame.stored->buttons : DefaultLayout;
     if (frame.pad.slot < 0) return;
     const auto records = Dimps::Pad::BindingRecords();
     ReadFightSlot(records, frame.pad.slot, frame.table);
-    frame.game = GameTable(owners, records, frame.pad.slot);
+    frame.game = GameTable(owners, records, frame.pad.slot).buttons;
 }
 void LendGameTables(GameTableUse use) {
     if (gameTables.Open(use, owners, Dimps::Pad::BindingRecords()) && use == GameTableUse::ButtonScreen)

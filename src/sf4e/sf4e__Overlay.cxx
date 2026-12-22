@@ -824,7 +824,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     layers.showMatchHud = snapshot.preferences.showMatchHud;
     layers.trainingRoom = trainingRoom;
     if (called && inRoom) layers.challenger = sf4e::ui::DescribeChallenger(snapshot.Room(), call);
-    if (offerGoNow) layers.challenger.goNowGlyph = sf4e::ui::GoNowGlyph(focused ? sf4e::ui::MenuPromptDevice() : sf4e::input::PadXInput);
+    if (offerGoNow) layers.challenger.goNowGlyph = sf4e::ui::GoNowGlyph(focused ? sf4e::ui::MenuPromptDevice() : sf4e::input::PadXInput, sf4e::gamepads::BackFights(sf4e::ui::TrainingPadBackOn(), snapshot.trainingButtons.viewFights));
     layers.controllerWarning = snapshot.gameplayInputError; layers.captionShown = snapshot.replays.captionShown &&
         (exporting || snapshot.preferences.classEmblems); // a watched replay's plates are there for its classes
     layers.padHint = snapshot.padHint;

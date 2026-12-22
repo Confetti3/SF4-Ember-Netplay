@@ -350,7 +350,7 @@ void UpdateLocked(bool rebuild) {
             if (pad.slot >= 0) {
                 next[pad.slot].id = pad.id;
                 // The layout's extra button copies reach what the game reads, not the held glyphs.
-                next[pad.slot].fields = settingUp ? XInputFields{} : MapToXInput(WithExtraCopies(frame.state, frame.extras));
+                next[pad.slot].fields = settingUp ? XInputFields{} : MapToXInput(WithExtraCopies(frame.state, CurrentLayout(frame).extras));
             }
         }
         RawState rawState;

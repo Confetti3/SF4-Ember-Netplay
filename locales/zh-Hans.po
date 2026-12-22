@@ -2827,7 +2827,10 @@ msgid "training.key.pad_back"
 msgstr "手柄上的 View"
 
 msgid "training.key.pad_back.detail"
-msgstr "轻按 View (Share, Create, Minus, Select) 重置位置，长按保存位置。关闭后 View 交给对战，可用同时发送 View 的按键进行 plink；上面的按键仍然有效。"
+msgstr "轻按 View (Share, Create, Minus, Select) 重置位置，长按保存位置。关闭后 View 交给对战，可用同时发送 View 的按键进行 plink；上面的按键仍然有效。 关闭后，房间召回时的立即前往也只能用 Enter。"
+
+msgid "training.key.pad_back.layout"
+msgstr "按钮布局给 View 指定了攻击，所以这里 View 既不重置也不保存。要更改，请打开按钮布局并使用 {0}。"
 
 msgid "training.dummy.action"
 msgstr "木桩"
@@ -7700,11 +7703,152 @@ msgstr "更改单个按钮"
 msgid "button_layout.edit_button_detail"
 msgstr "选择后按下一个按钮，以准确指定它使用的攻击。可使用任意攻击组合，也可停用按钮。"
 
-msgid "button_layout.preset"
-msgstr "预设"
+msgid "button_layout.view_fight"
+msgstr "对战中的 {0}"
 
-msgid "button_layout.preset_detail"
-msgstr "选择现成的布局。“默认”是游戏原本的布局。"
+msgid "button_layout.view_fight_detail"
+msgstr "在上方选择一个攻击，然后按 {0}，对战中 {0} 就会使出该攻击，例如 3P 即三个拳同时按。游戏菜单和 Ember 中 {0} 保持不变，按住 {0} 再按 Start 仍会打开训练控制。"
+
+msgid "button_layout.start_fight_detail"
+msgstr "在上方选择一个攻击，然后按 {0}，对战中 {0} 就会使出该攻击。游戏菜单中 {0} 保持不变。离线对战中按住 {1} 再按 {0} 可暂停；房间的比赛中 {0} 不再打开 Ember，请用 F10。训练模式中 {0} 也不会打开游戏暂停：如需暂停，请把 {0} 还给游戏。"
+
+msgid "button_layout.view_game"
+msgstr "游戏自带"
+
+msgid "button_layout.view_give_back"
+msgstr "交还 {0}"
+
+msgid "button_layout.view_give_back_detail"
+msgstr "{0} 恢复为游戏自带按键设置中的功能，对战中也一样。"
+
+msgid "button_layout.view_given_back"
+msgstr "{0} 已交还给游戏。"
+
+msgid "button_layout.system_game_screen"
+msgstr "Select 与 Start"
+
+msgid "button_layout.system_game_screen_detail"
+msgstr "此控制器由游戏直接读取，因此 Select 与 Start 按游戏自带按键设置中的功能动作。"
+
+msgid "button_layout.layout"
+msgstr "布局"
+
+msgid "button_layout.layout_detail"
+msgstr "选择以使用现成的布局或你的某个配置，或把这个布局保存到配置栏位。"
+
+msgid "button_layout.list_title"
+msgstr "布局"
+
+msgid "button_layout.save_profile"
+msgstr "另存为配置"
+
+msgid "button_layout.save_profile_detail"
+msgstr "把这个布局保存到第一个空栏位 {0}（{1}）。要用其他栏位，请在布局列表中选择。"
+
+msgid "button_layout.save_profile_saved"
+msgstr "已保存为 {0}。更改一个按钮才能保存不同的布局。"
+
+msgid "button_layout.save_profile_full"
+msgstr "8 个栏位都已使用。选择会打开布局列表：选一个栏位，再选覆盖。"
+
+msgid "button_layout.choose_slot"
+msgstr "选择栏位"
+
+msgid "button_layout.ready_made"
+msgstr "现成布局"
+
+msgid "button_layout.profiles"
+msgstr "配置：已用 {0}/{1}"
+
+msgid "button_layout.profile"
+msgstr "配置 {0}"
+
+msgid "button_layout.empty"
+msgstr "空"
+
+msgid "button_layout.in_use"
+msgstr "使用中"
+
+msgid "button_layout.missing_count"
+msgstr "缺少：{0}"
+
+msgid "button_layout.not_on_pad"
+msgstr "此控制器没有：{0}。"
+
+msgid "button_layout.not_on_pad_short"
+msgstr "{0}（此控制器没有）"
+
+msgid "button_layout.applied_missing"
+msgstr "已应用。此控制器没有：{0}。"
+
+msgid "button_layout.combined"
+msgstr "{0} 在 {1}"
+
+msgid "button_layout.no_combined"
+msgstr "没有组合按钮"
+
+msgid "button_layout.each_button"
+msgstr "每个按钮的作用"
+
+msgid "button_layout.saving_stores"
+msgstr "将保存在这里的内容"
+
+msgid "button_layout.use_preset_detail"
+msgstr "选择即使用。现成布局不能更改或删除。"
+
+msgid "button_layout.use_profile_detail"
+msgstr "选择即使用 {0}。覆盖会换成你当前的布局。删除会清空栏位。"
+
+msgid "button_layout.use_current_detail"
+msgstr "{0} 保存的就是你当前的布局。删除会清空栏位。"
+
+msgid "button_layout.empty_detail"
+msgstr "选择会把你当前的布局（{0}）连同训练按钮和额外按钮的复制一起保存到这里。"
+
+msgid "button_layout.use"
+msgstr "使用"
+
+msgid "button_layout.save_here"
+msgstr "保存到这里"
+
+msgid "button_layout.saved_as"
+msgstr "已保存为 {0}。"
+
+msgid "button_layout.overwrite"
+msgstr "覆盖"
+
+msgid "button_layout.delete"
+msgstr "删除"
+
+msgid "button_layout.keep_it"
+msgstr "保留"
+
+msgid "button_layout.overwrite_heading"
+msgstr "覆盖 {0}？"
+
+msgid "button_layout.overwrite_text"
+msgstr "{0} 将保存你当前的布局（{1}）。它原来的布局（{2}）会丢失。你当前的布局保持不变。"
+
+msgid "button_layout.delete_heading"
+msgstr "删除 {0}？"
+
+msgid "button_layout.delete_text"
+msgstr "{0}（{1}）会被清空且无法恢复。你当前的布局保持不变。"
+
+msgid "button_layout.delete_in_use_text"
+msgstr "{0}（{1}）会被清空且无法恢复。你当前的布局保持不变，但不再被保存。"
+
+msgid "button_layout.overwritten"
+msgstr "{0} 现在保存着你当前的布局。"
+
+msgid "button_layout.deleted"
+msgstr "已删除 {0}。栏位已清空。你的布局保持不变。"
+
+msgid "button_layout.refused_game"
+msgstr "游戏正在进行。结束或退出游戏后才能更改按键布局。"
+
+msgid "button_layout.refused_menu"
+msgstr "请从主菜单打开此页面以更改按键布局。"
 
 msgid "button_layout.custom"
 msgstr "自定义"
@@ -7752,7 +7896,7 @@ msgid "button_layout.waiting"
 msgstr "请按下按钮..."
 
 msgid "button_layout.press_cancel"
-msgstr "移动摇杆或按 Start 取消。"
+msgstr "移动摇杆或按 Esc 取消。"
 
 msgid "button_layout.assigned"
 msgstr "{0} 现已分配到 {1}。"

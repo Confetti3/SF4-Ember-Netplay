@@ -2827,7 +2827,10 @@ msgid "training.key.pad_back"
 msgstr "パッドのView"
 
 msgid "training.key.pad_back.detail"
-msgstr "View (Share, Create, Minus, Select)を短く押すと位置をリセット、長押しで保存します。オフにするとViewは対戦に渡り、Viewも送るボタンでのプリンクに使えます。上のキーはそのまま使えます。"
+msgstr "View (Share, Create, Minus, Select)を短く押すと位置をリセット、長押しで保存します。オフにするとViewは対戦に渡り、Viewも送るボタンでのプリンクに使えます。上のキーはそのまま使えます。 オフにすると、ルームから呼ばれたときの今すぐ戻るもEnterだけになります。"
+
+msgid "training.key.pad_back.layout"
+msgstr "ボタン配置でViewに攻撃が割り当てられているため、ここではViewでリセットも保存もしません。変更するには、ボタン配置の{0}を使います。"
 
 msgid "training.dummy.action"
 msgstr "ダミー"
@@ -7700,11 +7703,152 @@ msgstr "1つのボタンを変更"
 msgid "button_layout.edit_button_detail"
 msgstr "選択してからボタンを押し、そのボタンの攻撃を細かく選びます。自由に攻撃を組み合わせたり、ボタンを無効にしたりできます。"
 
-msgid "button_layout.preset"
-msgstr "プリセット"
+msgid "button_layout.view_fight"
+msgstr "対戦中の{0}"
 
-msgid "button_layout.preset_detail"
-msgstr "用意された配置を選びます。「標準」はゲーム本来の配置です。"
+msgid "button_layout.view_fight_detail"
+msgstr "上の攻撃を選んでから{0}を押すと、対戦中の{0}にその攻撃を割り当てます。たとえば3Pならパンチ3つ同時押しです。ゲームのメニューとEmberでは{0}のままで、{0}を押しながらStartを押すと引き続きトレーニングの操作を開きます。"
+
+msgid "button_layout.start_fight_detail"
+msgstr "上の攻撃を選んでから{0}を押すと、対戦中の{0}にその攻撃を割り当てます。ゲームのメニューでは{0}のままです。オフラインの対戦では{1}を押しながら{0}を押すとポーズします。ルームの試合では{0}でEmberは開かず、F10で開きます。トレーニングではゲームのポーズも開きません。ポーズするには{0}をゲームに戻してください。"
+
+msgid "button_layout.view_game"
+msgstr "ゲームの設定"
+
+msgid "button_layout.view_give_back"
+msgstr "{0}を戻す"
+
+msgid "button_layout.view_give_back_detail"
+msgstr "{0}は対戦中も含め、ゲーム本体のボタン設定どおりの動作に戻ります。"
+
+msgid "button_layout.view_given_back"
+msgstr "{0}はゲームの設定に戻りました。"
+
+msgid "button_layout.system_game_screen"
+msgstr "SelectとStart"
+
+msgid "button_layout.system_game_screen_detail"
+msgstr "このコントローラーはゲームが直接読み取るため、SelectとStartはゲーム本体のボタン設定どおりに動作します。"
+
+msgid "button_layout.layout"
+msgstr "配置"
+
+msgid "button_layout.layout_detail"
+msgstr "用意された配置か自分のプロファイルを選ぶか、この配置をプロファイルのスロットに保存します。"
+
+msgid "button_layout.list_title"
+msgstr "配置"
+
+msgid "button_layout.save_profile"
+msgstr "プロファイルとして保存"
+
+msgid "button_layout.save_profile_detail"
+msgstr "この配置を最初の空きスロット {0} に保存します（{1}）。別のスロットには配置リストで選んでください。"
+
+msgid "button_layout.save_profile_saved"
+msgstr "{0} として保存済みです。別の配置を保存するにはボタンを変更してください。"
+
+msgid "button_layout.save_profile_full"
+msgstr "8つのスロットはすべて使用中です。選択で配置リストが開きます。スロットを選んで上書きを選んでください。"
+
+msgid "button_layout.choose_slot"
+msgstr "スロットを選ぶ"
+
+msgid "button_layout.ready_made"
+msgstr "用意された配置"
+
+msgid "button_layout.profiles"
+msgstr "プロファイル：{1} 中 {0} 使用"
+
+msgid "button_layout.profile"
+msgstr "プロファイル {0}"
+
+msgid "button_layout.empty"
+msgstr "空き"
+
+msgid "button_layout.in_use"
+msgstr "使用中"
+
+msgid "button_layout.missing_count"
+msgstr "不足：{0}"
+
+msgid "button_layout.not_on_pad"
+msgstr "このコントローラーにないボタン：{0}。"
+
+msgid "button_layout.not_on_pad_short"
+msgstr "{0}（このコントローラーにない）"
+
+msgid "button_layout.applied_missing"
+msgstr "適用しました。このコントローラーにないボタン：{0}。"
+
+msgid "button_layout.combined"
+msgstr "{1} に {0}"
+
+msgid "button_layout.no_combined"
+msgstr "同時押しボタンなし"
+
+msgid "button_layout.each_button"
+msgstr "各ボタンの役割"
+
+msgid "button_layout.saving_stores"
+msgstr "ここに保存される内容"
+
+msgid "button_layout.use_preset_detail"
+msgstr "選択で使用します。用意された配置は変更も削除もできません。"
+
+msgid "button_layout.use_profile_detail"
+msgstr "選択で {0} を使用します。上書きで今の配置に置き換え、削除でスロットを空にします。"
+
+msgid "button_layout.use_current_detail"
+msgstr "{0} には今の配置が入っています。削除でスロットを空にします。"
+
+msgid "button_layout.empty_detail"
+msgstr "選択で今の配置（{0}）を、トレーニングのボタンと追加ボタンのコピーと一緒にここへ保存します。"
+
+msgid "button_layout.use"
+msgstr "使用"
+
+msgid "button_layout.save_here"
+msgstr "ここに保存"
+
+msgid "button_layout.saved_as"
+msgstr "{0} として保存しました。"
+
+msgid "button_layout.overwrite"
+msgstr "上書き"
+
+msgid "button_layout.delete"
+msgstr "削除"
+
+msgid "button_layout.keep_it"
+msgstr "残す"
+
+msgid "button_layout.overwrite_heading"
+msgstr "{0} を上書きしますか？"
+
+msgid "button_layout.overwrite_text"
+msgstr "{0} に今の配置（{1}）が入ります。以前の配置（{2}）は失われます。今の配置はそのままです。"
+
+msgid "button_layout.delete_heading"
+msgstr "{0} を削除しますか？"
+
+msgid "button_layout.delete_text"
+msgstr "{0}（{1}）は空になり、元に戻せません。今の配置はそのままです。"
+
+msgid "button_layout.delete_in_use_text"
+msgstr "{0}（{1}）は空になり、元に戻せません。今の配置はそのままですが、保存はされなくなります。"
+
+msgid "button_layout.overwritten"
+msgstr "{0} に今の配置が入りました。"
+
+msgid "button_layout.deleted"
+msgstr "{0} を削除しました。スロットは空です。配置はそのままです。"
+
+msgid "button_layout.refused_game"
+msgstr "ゲーム中です。配置を変えるには、ゲームを終えるか抜けてください。"
+
+msgid "button_layout.refused_menu"
+msgstr "配置を変えるには、メインメニューから開いてください。"
 
 msgid "button_layout.custom"
 msgstr "カスタム"
@@ -7752,7 +7896,7 @@ msgid "button_layout.waiting"
 msgstr "ボタンを押してください..."
 
 msgid "button_layout.press_cancel"
-msgstr "スティックを動かすか Start を押すとキャンセルします。"
+msgstr "スティックを動かすか Esc を押すとキャンセルします。"
 
 msgid "button_layout.assigned"
 msgstr "{0} を {1} に割り当てました。"
