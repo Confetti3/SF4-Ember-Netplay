@@ -45,11 +45,8 @@ std::size_t MatchupCount(const std::vector<MenuEntry>& rows){
 // least height however narrow they are; the rows scroll across past that.
 float CabinetCell(float width,float s){return (std::max)(LeastCabinet*s*.75f,(width-7*CabinetGap*s)/8);}
 bool RowsScrollAcross(float width,float s){return 8*CabinetCell(width,s)+7*CabinetGap*s>width+.5f;}
-// `a` toward `b` by `t` (0 to 1): the shades of a part between two of the palette's roles.
-ImU32 Mix(ImU32 a,ImU32 b,float t) {
-    const ImVec4 x=ImGui::ColorConvertU32ToFloat4(a),y=ImGui::ColorConvertU32ToFloat4(b);
-    return ImGui::ColorConvertFloat4ToU32(ImVec4(x.x+(y.x-x.x)*t,x.y+(y.y-x.y)*t,x.z+(y.z-x.z)*t,x.w+(y.w-x.w)*t));
-}
+// The shades of a part between two of the palette's roles.
+using v2::color::Mix;
 
 // A cabinet drawn as an upright seen from the front: the lit marquee and the
 // control panel stand a little proud of the body, as on a real cabinet, so

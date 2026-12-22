@@ -8,6 +8,7 @@
 #include "ButtonLayoutTypes.hxx"
 #include "MenuButtons.hxx"
 #include "SystemChord.hxx"
+#include "TrainingShortcutFlags.hxx"
 #include "PadKind.hxx"
 #include "TrainingCallInput.hxx"
 
@@ -17,7 +18,8 @@
 // configured Select and Start (F-002 in
 // docs/reports/2026-09-08_reverse-USF4-menu-input-report.md):
 // - Back tapped, let go within half a second, resets the position;
-// - Back held half a second saves it;
+// - Back held half a second saves it as it is let go, so a press that
+//   becomes a chord or a corner late is never also a save;
 // - Back pressed with Left or Right held resets to that side's corner, as
 //   SF6's Select with a direction does: the saved position moved to the wall
 //   with the dummy's back to it, or the player's with Down held too
@@ -33,9 +35,18 @@
 // record (TrainingPadInput). While recording it opens them as ever, which
 // ends the recording and keeps it.
 //
-// Start first and Back after is the game's pause, so only a Start that goes
-// down while Back is already held counts, and a Back pressed during the
-// pause's Start does nothing here. A Back that goes down while the game is
+// Start alone, in a Training fight with no call and no pause up, is Ember's
+// first: let go within half a second it opens the Training menu (startTap),
+// or closes it when it was open as Start went down. Held half a second it is
+// the game's (startHold): from that sample Start is no longer the gesture's,
+// so the game sees it go down and opens its own pause menu. While it is held
+// short of that, startHeld counts the seconds for the HUD's fill
+// (StartHoldShown, StartHoldFill). With the menu open there is no hold: the
+// release closes it. A Back pressed under such a Start does nothing here and
+// the Start then opens nothing either; it stays the gesture's until let go.
+// Under the call and under the pause Start is the game's, as ever, except
+// that a tap still closes the menu when it is open over the pause (Ember holds
+// every button then, so the game never had that Start). A Back that goes down while the game is
 // paused is its menu's, and neither resets nor saves however it ends. With
 // the controls open, Back alone does nothing here: inside them the menu's
 // own Back button goes back.
@@ -102,8 +113,30 @@ struct TrainingPadEvents {
     // player, not the dummy, has its back to it.
     int wall = 0;
     bool backToWall = false;
+    // Start alone: let go under half a second (it is also open or close), or
+    // held half a second (the game's from then on). startHeld: the seconds a
+    // Start that may still be a tap has been down, -1 for none.
+    bool startTap = false, startHold = false;
+    double startHeld = -1;
+    // The fill of the HUD's "Hold for game menu" bar, 0 to 1 (StartHoldFill).
+    float startFill = 0;
     bool Any() const { return down || reset || save || open || close || goNow || record || wall; }
 };
+// A shortcut that is Off does nothing: the View press's reset, save, corner and
+// record (the chord and the player's own button) are dropped from the events.
+inline void ApplyShortcutFlags(TrainingPadEvents& events, const ShortcutFlags& flags) {
+    if (!flags.padBack) events.reset = events.save = false;
+    if (events.wall && !(events.backToWall ? flags.cornerYou : flags.cornerDummy)) { events.wall = 0; events.backToWall = false; }
+    if (!flags.record) events.record = false;
+}
+// The HUD shows a Start that may still be a tap once it has been down this long,
+// and fills its bar from then to TrainingPadGesture::HoldSeconds.
+constexpr double StartHoldShowSeconds = .12;
+inline bool StartHoldShown(double held) { return held >= StartHoldShowSeconds; }
+inline float StartHoldFill(double held) {
+    const double fill = (held - StartHoldShowSeconds) / (.5 - StartHoldShowSeconds);
+    return static_cast<float>(fill < 0 ? 0 : fill > 1 ? 1 : fill);
+}
 class TrainingPadGesture {
 public:
     static constexpr double HoldSeconds = .5;
@@ -134,23 +167,49 @@ public:
             if (call == TrainingCall::None) (openAtPress_ ? events.close : events.open) = true;
             used_ = true; armed_ = false;
         }
-        // Held half a second is a save, whether a sample sees Back still down
-        // then or the release is the first sample past it.
+        // Let go alone: under half a second a reset, else a save, also when
+        // the release is the first sample past it. Neither fires while held.
         const bool held = now - downAt_ >= HoldSeconds;
-        if (back && !used_ && held) { events.save = true; used_ = true; }
         if (!back && back_ && !used_) (held ? events.save : events.reset) = true;
         if (startOwned_) events.owned |= PhysicalStart;
         if (!start) startOwned_ = false;
+        StartAlone(events, back, start, open, now, call, paused);
         const bool quick = (physical & controls) != 0;
         if (quick && !quick_ && !back && call == TrainingCall::None) { (open ? events.close : events.open) = true; events.pressed = true; }
         if (quick) events.owned |= controls;
         back_ = back; start_ = start; quick_ = quick;
         return events;
     }
+    // Shortcut Settings: with taps off a Start alone is the game's (the menu is
+    // still closed by it); with the hold off a Start is a tap however long it is held.
+    void SetStartRules(bool taps, bool holds) { startTaps_ = taps; startHolds_ = holds; }
     // The pad changed, lost focus or left Training: a press under way is
     // dropped, and a button still held counts only once it is pressed again.
-    void Reset() { *this = TrainingPadGesture{}; back_ = start_ = used_ = quick_ = true; chord_.Reset(); }
+    void Reset() { const bool taps = startTaps_, holds = startHolds_; *this = TrainingPadGesture{}; back_ = start_ = used_ = quick_ = true; chord_.Reset(); startTaps_ = taps; startHolds_ = holds; }
 private:
+    // Start pressed with Back up: a tap or a hold (see the top of this file).
+    void StartAlone(TrainingPadEvents& events, bool back, bool start, bool open, double now, TrainingCall call, bool paused) {
+        if (start && !start_ && !back && call == TrainingCall::None && (!paused || open) && (startTaps_ || open)) {
+            alone_ = true; aloneOpen_ = open; aloneSpent_ = false; aloneAt_ = now; events.pressed = true;
+        }
+        if (!alone_) return;
+        if (back) aloneSpent_ = true;
+        if (start) {
+            const double held = now - aloneAt_;
+            if (startHolds_ && !aloneOpen_ && !aloneSpent_ && held >= HoldSeconds) { events.startHold = true; alone_ = false; return; }
+            events.owned |= PhysicalStart;
+            if (startHolds_ && !aloneOpen_ && !aloneSpent_) { events.startHeld = held; events.startFill = StartHoldFill(held); }
+            return;
+        }
+        // Let go: a tap, unless Back came under it.
+        events.owned |= PhysicalStart;
+        if (!aloneSpent_) { events.startTap = true; (aloneOpen_ ? events.close : events.open) = true; }
+        alone_ = false;
+    }
+    // alone_: a Start pressed alone is under way; aloneOpen_: the menu was open
+    // as it went down; aloneSpent_: Back came under it, so it opens nothing.
+    bool alone_ = false, aloneOpen_ = false, aloneSpent_ = false, startTaps_ = true, startHolds_ = true;
+    double aloneAt_ = 0;
     bool back_ = false, start_ = false, armed_ = false, used_ = false, openAtPress_ = false, quick_ = false;
     // startOwned_: the Start held now went down under the gesture's Back.
     SystemChord chord_;
@@ -228,11 +287,15 @@ public:
         return OpenUnder(epoch, true);
     }
     std::uint32_t Epoch() const { std::lock_guard<std::mutex> lock(mutex_); return epoch_; }
+    // How long a Start that may still be a tap has been down (TrainingPadEvents::startHeld),
+    // for the HUD's "Hold for game menu" bar; -1 for none. Set by the game thread each poll.
+    void SetStartHeld(double seconds) { std::lock_guard<std::mutex> lock(mutex_); startHeld_ = seconds; }
+    double StartHeld() const { std::lock_guard<std::mutex> lock(mutex_); return startHeld_; }
     bool Focused() const { std::lock_guard<std::mutex> lock(mutex_); return focused_; }
-    void Invalidate() { std::lock_guard<std::mutex> lock(mutex_); ++epoch_; events_.clear(); }
+    void Invalidate() { std::lock_guard<std::mutex> lock(mutex_); ++epoch_; events_.clear(); startHeld_ = -1; }
     // The window procedure's, on WM_ACTIVATEAPP. Losing the focus closes the
     // controls in the same step that ends the epoch.
-    void LoseFocus() { std::lock_guard<std::mutex> lock(mutex_); ++epoch_; events_.clear(); open_ = false; focused_ = false; }
+    void LoseFocus() { std::lock_guard<std::mutex> lock(mutex_); ++epoch_; events_.clear(); open_ = false; focused_ = false; startHeld_ = -1; }
     void GainFocus() { std::lock_guard<std::mutex> lock(mutex_); ++epoch_; events_.clear(); focused_ = true; }
     // False when it is dropped: posted under an owner that has gone, or full.
     bool Post(const TrainingPadEvent& event) {
@@ -261,6 +324,7 @@ private:
     // The window starts with the focus, as the overlay assumes.
     bool focused_ = true;
     std::uint32_t epoch_ = 0;
+    double startHeld_ = -1;
     std::vector<TrainingPadEvent> events_;
 };
 
@@ -302,8 +366,9 @@ public:
         Result result;
         result.events = gesture_.Update(physical, controls.Open(), now, call, paused, controlsButton, backFights);
         if (result.events.pressed) { owner_ = current; place_[0] = place[0]; place_[1] = place[1]; }
-        held_ = (physical & PhysicalBack) != 0;
-        if (result.events.open && standby) { result.events.open = false; result.events.record = true; }
+        held_ = (physical & (PhysicalBack | PhysicalStart)) != 0;
+        // Start alone opens the menu on standby too; the chord and the controls button record there.
+        if (result.events.open && standby && !result.events.startTap) { result.events.open = false; result.events.record = true; }
         else if ((result.events.open || result.events.close) && !controls.Accept(result.events.open, owner_.epoch))
             result.events.open = result.events.close = false;
         result.owner = owner_; result.place[0] = place_[0]; result.place[1] = place_[1];
@@ -311,6 +376,8 @@ public:
     }
     // The pad changed, lost focus or left Training (TrainingPadGesture::Reset).
     void Reset() { gesture_.Reset(); held_ = false; }
+    // Shortcut Settings' Start rules (TrainingPadGesture::SetStartRules).
+    void SetStartRules(bool taps, bool holds) { gesture_.SetStartRules(taps, holds); }
 private:
     TrainingPadGesture gesture_;
     PadOwner owner_;

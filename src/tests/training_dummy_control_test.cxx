@@ -23,7 +23,7 @@ DummyPlan Plan(const std::vector<std::string>& steps) {
     const auto compiled = Compile(steps);
     ReplyChoice reply; reply.moves = compiled.frames; reply.offset = compiled.offset; reply.anchor = compiled.anchor; reply.hold = compiled.hold;
     DummyPlan plan; plan.when = 4; plan.choices = {reply};
-    Require(ValidDummyPlan(plan), "A typed reply made no plan");
+    Require(ValidReplyPlans(MigratePlan(plan)), "A typed reply made no plan");
     return plan;
 }
 // Frames a typed reply plays before its first move takes effect.
@@ -225,7 +225,7 @@ int main() {
             // stun that holds it in none. gap: an update that moved the battle
             // more than a frame on, which the runtime does not observe
             // (TrainingRuntime.cxx, AfterUpdate), -1 for none. next: a plan
-            // that replaces it from the frame given (a DummyPlan command).
+            // that replaces it from the frame given (a DummyPlans command).
             const auto play = [&recorded](Dummy& dummy, DummyPlan reply, int timing, const std::vector<unsigned>& statuses, unsigned charge,
                                  int gap = -1, const DummyPlan* next = nullptr, int nextAt = -1) {
                 DummyWatch& watch = dummy.watch; Session& session = dummy.session;
@@ -268,7 +268,7 @@ int main() {
                     if (seen.held) held = true;
                     else if (held && run.free < 0) run.free = frame;
                     // The production decision, as the runtime makes it each observed frame.
-                    const ReplyStep decision = dummy.replies.Observe(reply, seen, session, 0);
+                    const ReplyStep decision = dummy.replies.Observe(MigratePlan(reply), seen, session, 0);
                     run.dropped = run.dropped || decision.stopped != ReplyDrop::None;
                     began = began || decision.started;
                 }

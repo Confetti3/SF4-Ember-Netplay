@@ -2,6 +2,7 @@
 #include "../ui/ApplicationShell.hxx"
 #include "../ui/Theme.hxx"
 #include "../ui/TrainingPanel.hxx"
+#include "../ui/TrainingRows.hxx"
 #include "../ui/OverlayPresentation.hxx"
 #include "../ui/OverlayLayers.hxx"
 #include "../ui/FighterSelector.hxx"
@@ -51,7 +52,8 @@ bool WindowDrawn(const char* name) {
 namespace {
 // What lies behind a training shot's panel: the game as it is, or under the dimming a
 // confirmation modal draws (ModalWindowDimBg is the palette's ink, 72% opaque; see MenuDialogs.cxx).
-enum class Background { Plain, ModalDim };
+// FullWindow is the SF6-style Training look, which dims the whole fight on purpose by any amount up to the ink.
+enum class Background { Plain, ModalDim, FullWindow };
 constexpr unsigned GameBackground = 0x2d2f31, ModalInk = 0x141312;
 constexpr float ModalDimAlpha = static_cast<int>(.72f * 255) / 255.f;
 inline unsigned ExpectedBackground(bool dimmed, float ratio) {
@@ -73,7 +75,22 @@ inline bool GameBackgroundHolds(unsigned first, unsigned second, bool dimmed, fl
             if (std::abs(static_cast<int>((pixel >> shift) & 0xff) - static_cast<int>((want >> shift) & 0xff)) > tolerance) return false;
     return true;
 }
+// The corner is the game background pulled toward the ink by one amount in every channel (0 to 1), within a rounding step.
+inline bool GameDimmedHolds(unsigned first, unsigned second) {
+    const auto channel = [](unsigned pixel, int shift) { return static_cast<int>((pixel >> shift) & 0xff); };
+    if (std::abs(channel(first, 16) - channel(second, 16)) > 2 || std::abs(channel(first, 8) - channel(second, 8)) > 2 || std::abs(channel(first, 0) - channel(second, 0)) > 2) return false;
+    const int game = channel(GameBackground, 16), ink = channel(ModalInk, 16);
+    const float amount = static_cast<float>(game - channel(first, 16)) / static_cast<float>(game - ink);
+    if (amount < -.05f || amount > 1.05f) return false;
+    for (int shift = 0; shift <= 16; shift += 8) {
+        const float g = static_cast<float>(channel(GameBackground, shift)), i = static_cast<float>(channel(ModalInk, shift));
+        if (std::fabs(g + (i - g) * amount - static_cast<float>(channel(first, shift))) > 2.5f) return false;
+    }
+    return true;
+}
 inline void CheckBackgroundExpectation() {
+    Require(GameDimmedHolds(GameBackground, GameBackground) && GameDimmedHolds(ModalInk, ModalInk) && GameDimmedHolds(ExpectedBackground(true, .5f), ExpectedBackground(true, .5f)), "Full-window dim was refused");
+    Require(!GameDimmedHolds(0x000000, 0x000000) && !GameDimmedHolds(0x2d2f31 + 0x000a00, 0x2d2f31 + 0x000a00) && !GameDimmedHolds(ModalInk, GameBackground) && !GameDimmedHolds(0xffffff, 0xffffff), "Something other than the dim passed outside the full-window look");
     const unsigned dim = ExpectedBackground(true, 1.f);
     Require(GameBackgroundHolds(GameBackground, GameBackground, false, 0) && !GameBackgroundHolds(dim, dim, false, 0), "Plain background check is not exact");
     Require(GameBackgroundHolds(dim, dim, true, 1.f) && GameBackgroundHolds(ExpectedBackground(true, .3f), ExpectedBackground(true, .3f), true, .3f), "Intended modal dim was refused");
@@ -156,7 +173,7 @@ struct Renderer {
             const auto at=[&](int x,int y){return *reinterpret_cast<const unsigned*>(static_cast<const char*>(pixels.pBits)+y*pixels.Pitch+x*4)&0xffffff;};
             // A modal dim is drawn at DimBgRatio of its full alpha, which is still rising a few frames in.
             const float ratio=background==Background::ModalDim?GImGui->DimBgRatio:0.f;
-            if(!GameBackgroundHolds(at(5,5),at(width-6,height-6),background==Background::ModalDim,ratio)){
+            if(!(background==Background::FullWindow?GameDimmedHolds(at(5,5),at(width-6,height-6)):GameBackgroundHolds(at(5,5),at(width-6,height-6),background==Background::ModalDim,ratio))){
                 char hex[32];std::snprintf(hex,sizeof(hex),"%06x/%06x",at(5,5),at(width-6,height-6));
                 throw std::runtime_error("Training rendering altered the game outside its panel: "+name+" corners="+hex);}
         }
@@ -386,6 +403,7 @@ void StressAtlas(Renderer& renderer, int iterations, unsigned seed) {
 #include "ui_render_room_points.hxx"
 #include "ui_render_random_card.hxx"
 #include "ui_render_training.hxx"
+#include "ui_render_training_look.hxx"
 #include "ui_render_overlay.hxx"
 #include "ui_render_training_room.hxx"
 #include "ui_render_replays.hxx"
@@ -806,7 +824,7 @@ int main(int argc, char** argv) {
                             view.publicRooms.admission.room.id=ticket.roomId;
                         }
                         return true;},[&]{selector.Draw(pick,true,art.get(),availability,&stage,view.canEditSelection,{},&stagePool,selectorContent,false,&randomPick);});
-                    else if(mode==1)DrawTrainingFlyout(training,[&](training::Command c){trainingCommand=c;return acceptTraining;},{},netplay::TrainingWidthAuto,cameraMusic);
+                    else if(mode==1){DrawTrainingHoldIndicator(trainingStartHeld);DrawTrainingFlyout(training,[&](training::Command c){trainingCommand=c;return acceptTraining;},{},netplay::TrainingWidthAuto,cameraMusic);}
                     else if(mode==4)DrawRecoveryMenu(recoveryMenu,recoveryState,recoveryMessage,recoveryUpdates,Tone::Error,false,true,&recoveryPick,recoveryReport);
                     if(mode==8)DrawReportPreviewMode(reportPanel,reportState);
                     else if(mode!=0&&mode!=4) {
@@ -831,10 +849,14 @@ int main(int argc, char** argv) {
                     }
                     if(mode==1){
                         auto* flyout=FindWindow("###TrainingControls");
-                        Require(flyout->Size.x<=size.w*.8f+1&&flyout->Size.y<=size.h*.8f+1,"Training flyout covers too much game");
-                        Require(std::abs(flyout->Pos.x*2+flyout->Size.x-size.w)<=2&&std::abs(flyout->Pos.y*2+flyout->Size.y-size.h)<=2,"Training flyout is not centred");
+                        // The row table's pages take the whole screen (the SF6-style look); Music,
+                        // the phone remote and the readers keep the centred window.
+                        const bool whole=flyout->Pos.x<=1&&flyout->Pos.y<=1&&flyout->Size.x>=size.w-1&&flyout->Size.y>=size.h-1;
+                        Require(whole||(flyout->Size.x<=size.w*.8f+1&&flyout->Size.y<=size.h*.8f+1),"Training flyout covers too much game");
+                        Require(whole||(std::abs(flyout->Pos.x*2+flyout->Size.x-size.w)<=2&&std::abs(flyout->Pos.y*2+flyout->Size.y-size.h)<=2),"Training flyout is not centred");
                         // Laid out to the window's edges, its hint bar over the bottom padding.
-                        Require(flyout->ScrollMax.y<flyout->WindowPadding.y+1,"Training footer displaced by overflowing content");
+                        if(flyout->ScrollMax.y>=flyout->WindowPadding.y+1)throw std::runtime_error("Training footer displaced by overflowing content on "+TrainingNavigation().Screen()+
+                            (shot?std::string(" (")+shot+")":std::string())+" by "+std::to_string(flyout->ScrollMax.y)+" pixels");
                         for(auto* window:GImGui->Windows){
                             if(window->LastFrameActive!=ImGui::GetFrameCount()||window->RootWindow!=flyout)continue;
                             Require(window->Pos.x>=flyout->Pos.x-1&&window->Pos.y>=flyout->Pos.y-1&&
@@ -853,7 +875,7 @@ int main(int argc, char** argv) {
                             ((std::string(shot)=="table-delay-checking" || std::string(shot)=="table-delay-retry" ||
                               std::string(shot)=="table-recover-updating" || std::string(shot)=="table-recover-leaving") &&
                              ((size.w==1280&&size.dpi==1) || (size.w==1920&&size.dpi==1.5f) || size.w==640))))
-                        renderer.Capture(output+shot+"-"+localePass.name+"-"+std::to_string(size.w)+"-"+std::to_string(static_cast<int>(size.dpi*100))+".bmp",size.w,size.h,mode==1||mode==2,mode==1&&TrainingNavigation().Confirming()?Background::ModalDim:Background::Plain);
+                        renderer.Capture(output+shot+"-"+localePass.name+"-"+std::to_string(size.w)+"-"+std::to_string(static_cast<int>(size.dpi*100))+".bmp",size.w,size.h,mode==1||mode==2,(mode==1||mode==2)&&training_rows::HasPage(TrainingNavigation().Screen())&&!TrainingNavigation().Reading()?Background::FullWindow:mode==1&&TrainingNavigation().Confirming()?Background::ModalDim:Background::Plain);
                 }
             };
             // A Settings panel's screen ("tab-gameplay/defaults") is shot without its slash.
@@ -1335,6 +1357,7 @@ int main(int argc, char** argv) {
             }
             CheckHomeRendering(shell,view,mode,size,draw);
             ShootTraining(training,fighters,trainingCommand,acceptTraining,mode,size,draw,io,[&](float dpi){ApplyTheme(dpi);renderer.Invalidate();});
+            ShootTrainingLook(training,trainingCommand,mode,size,draw);
             CheckOverlayVisibility(training,overlayLayers,overlayTooltip,mode,draw);
             ShootReplayControls(training,overlayLayers,mode,size.h,draw);
             ShootCameraPanel(cameraAvailable,cameraCover,cameraBar,cameraMusic,cameraShell,overlayLayers,mode,draw);

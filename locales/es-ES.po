@@ -549,12 +549,6 @@ msgstr "Chat"
 msgid "screen.room_settings"
 msgstr "Ajustes de la sala"
 
-msgid "screen.dummy_recording"
-msgstr "Grabar al sparring"
-
-msgid "screen.input_history"
-msgstr "Hist. comandos"
-
 msgid "room.wait.leaving"
 msgstr "Saliendo de la sala. Esperando a que se cierre la conexión..."
 
@@ -2715,6 +2709,9 @@ msgstr "Restablecer"
 msgid "training.hint.save"
 msgstr "Guardar"
 
+msgid "training.hint.hold_game_menu"
+msgstr "Mantén para el menú del juego"
+
 msgid "training.save_recording"
 msgstr "Guardar grabación como"
 
@@ -2744,9 +2741,6 @@ msgstr "No hay grabaciones guardadas."
 
 msgid "training.dummy_recording"
 msgstr "Grabar al sparring"
-
-msgid "training.dummy_recording.detail"
-msgstr "Graba los controles de P1 en P2 y luego reprodúcelos. No hace falta ningún ajuste del juego: Ember pasa el sparring a la entrada de P2 mientras graba o reproduce."
 
 msgid "training.input_history"
 msgstr "Hist. comandos"
@@ -2778,6 +2772,261 @@ msgstr "Restablecer posición"
 msgid "training.position.reset.detail"
 msgstr "Devuelve a ambos luchadores a donde se guardaron."
 
+msgid "training.menu.why.not_in_fight"
+msgstr "Disponible cuando empiece el combate."
+
+msgid "training.menu.why.no_position"
+msgstr "Guarda primero una posición."
+
+msgid "training.menu.tab.basic"
+msgstr "Ajustes básicos"
+
+msgid "training.menu.tab.dummy"
+msgstr "Ajustes del muñeco"
+
+msgid "training.menu.tab.recording"
+msgstr "Ajustes de grabación"
+
+msgid "training.menu.tab.reversal"
+msgstr "Ajustes de reversal"
+
+msgid "training.menu.tab.display"
+msgstr "Pantalla"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "Arrinconar al muñeco"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "Izquierda y Derecha eligen la pared. Seleccionar pone al muñeco en esa esquina, a ti delante, y vuelve al combate."
+
+msgid "training.menu.basic.corner_you"
+msgstr "Arrinconarte"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "Izquierda y Derecha eligen la pared. Seleccionar te pone en esa esquina, al muñeco delante, y vuelve al combate."
+
+msgid "training.menu.basic.wall.left"
+msgstr "Pared izquierda"
+
+msgid "training.menu.basic.wall.right"
+msgstr "Pared derecha"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "Ajustes de atajos"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "Los botones y teclas que funcionan durante el combate, y las teclas que restablecen y guardan la posición."
+
+msgid "training.menu.disp.count"
+msgstr "{0} de {1}"
+
+msgid "training.menu.disp.live"
+msgstr "Vista en vivo"
+
+msgid "training.menu.disp.live.value"
+msgstr "Mantén {0}"
+
+msgid "training.menu.disp.live.detail"
+msgstr "Mantén {0} para ocultar este menú y ver el combate. Al soltar, vuelve."
+
+msgid "training.menu.preview"
+msgstr "Vista previa"
+
+msgid "training.menu.preview.meter"
+msgstr "El medidor de frames tal y como se dibujará."
+
+msgid "training.menu.preview.boxes"
+msgstr "Las cajas que mostrará el combate."
+
+msgid "training.menu.preview.inputs"
+msgstr "Cómo se mostrarán las entradas."
+
+msgid "training.menu.preview.data"
+msgstr "El panel de datos con sus partes."
+
+msgid "training.menu.preview.hud"
+msgstr "Los números del HUD con este tamaño."
+
+msgid "training.menu.preview.live"
+msgstr "Mantén {0}: vista en vivo"
+
+msgid "training.menu.disp.meter"
+msgstr "Medidor de frames"
+
+msgid "training.menu.dummy.controls"
+msgstr "Control"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "Quién mueve al muñeco: él mismo, la CPU o un segundo jugador con el mando del Jugador 2."
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "Muñeco"
+
+msgid "training.menu.dummy.action"
+msgstr "Acción"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "Qué hace el muñeco mientras Control está en Muñeco."
+
+msgid "training.menu.rec.carousel"
+msgstr "Modo"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "Izquierda y Derecha cambian entre grabar y reproducir."
+
+msgid "training.menu.rec.playback"
+msgstr "Reproducción"
+
+msgid "training.menu.rec.slot.target"
+msgstr "Graba aquí"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "{0} frames grabados. Izquierda y Derecha lo activan o desactivan para Reproducir y los reversals."
+
+msgid "training.menu.rec.slot.empty"
+msgstr "Todavía no hay nada grabado en este hueco."
+
+msgid "training.menu.rec.slot.choose"
+msgstr "Seleccionar hace que este sea el hueco que graba."
+
+msgid "training.menu.rec.slot.play"
+msgstr "Seleccionar reproduce este hueco."
+
+msgid "training.menu.rec.start.detail"
+msgstr "Tras la espera graba desde tu siguiente pulsación; Con la primera entrada empieza en el primer botón o dirección tras la espera."
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "Segundos que se cuentan en pantalla antes de que empiece la grabación."
+
+msgid "training.menu.rec.mode.detail"
+msgstr "Reproduce el hueco una vez, o una y otra vez hasta detenerlo."
+
+msgid "training.menu.rev.carousel"
+msgstr "Reversal"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "Izquierda y Derecha muestran Al levantarse, Al bloquear o Al recibir golpe. Los tres pueden estar activos a la vez."
+
+msgid "training.menu.rev.on.detail"
+msgstr "El muñeco responde con un movimiento cuando esto ocurre."
+
+msgid "training.menu.rev.with.detail"
+msgstr "Con qué responde el muñeco: cualquier hueco activo, uno solo, o las grabaciones activas."
+
+msgid "training.menu.rev.slots"
+msgstr "Huecos de respuesta"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "Ocho huecos de movimientos escritos que los reversals pueden usar."
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0} de {1} activos"
+
+msgid "training.menu.rev.order.detail"
+msgstr "El orden en que se usan los huecos escritos. Las grabaciones siguen el Orden de reproducción."
+
+msgid "training.menu.sc.func"
+msgstr "Botón de función"
+
+msgid "training.menu.sc.func.detail"
+msgstr "Pulsa para restablecer la posición; mantén y suelta para guardarla."
+
+msgid "training.menu.sc.menu"
+msgstr "Abrir menú de entrenamiento"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Pulsa Start, o F6, para abrir y cerrar este menú."
+
+msgid "training.menu.sc.game_menu"
+msgstr "Menú del juego"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Mantén Start medio segundo para abrir el menú de pausa del propio juego."
+
+msgid "training.menu.sc.corner"
+msgstr "Esquina"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "Mantén el botón de función y pulsa Izquierda o Derecha: el muñeco va a esa esquina. Con Abajo, vas tú."
+
+msgid "training.menu.sc.corner_you"
+msgstr "Tu esquina"
+
+msgid "training.menu.sc.menu.why"
+msgstr "Déjalo activado mientras el mando no tenga otro botón para el menú."
+
+msgid "training.menu.sc.record.detail"
+msgstr "Graba en el hueco elegido, o detiene la grabación."
+
+msgid "training.menu.sc.play.detail"
+msgstr "Reproduce la grabación elegida, o la detiene."
+
+msgid "training.menu.sc.hud"
+msgstr "Ocultar HUD"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "Oculta y muestra el HUD de entrenamiento."
+
+msgid "training.menu.why.not_reported"
+msgstr "El juego todavía no lo ha indicado."
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "Control no está en Muñeco."
+
+msgid "training.menu.why.needs_block"
+msgstr "Necesita un reversal Al bloquear."
+
+msgid "training.menu.why.music_hook"
+msgstr "El enganche de música está desactivado."
+
+msgid "training.menu.why.slot_empty"
+msgstr "El hueco elegido está vacío."
+
+msgid "training.menu.why.no_files"
+msgstr "No hay grabaciones guardadas."
+
+msgid "training.menu.why.reversal_off"
+msgstr "Activa primero el reversal {0}."
+
+msgid "training.menu.why.slots_empty"
+msgstr "Todos los huecos ya están vacíos."
+
+msgid "training.menu.why.meter_off"
+msgstr "El medidor está desactivado."
+
+msgid "training.menu.why.needs_classic"
+msgstr "Necesita el medidor Clásico."
+
+msgid "training.menu.why.check_running"
+msgstr "No mientras una comprobación está en curso."
+
+msgid "training.menu.why.record_combo"
+msgstr "Graba un combo primero."
+
+msgid "training.countdown"
+msgstr "La grabación empieza"
+
+msgid "training.menu.restore"
+msgstr "Restaurar valores predeterminados"
+
+msgid "training.menu.restore.detail"
+msgstr "Todos los ajustes de esta página vuelven a como estaban al principio. Las ranuras, grabaciones y la posición guardada se conservan."
+
+msgid "training.menu.restored"
+msgstr "Valores predeterminados restaurados"
+
+msgid "training.menu.rev.shared"
+msgstr "Común a los tres"
+
+msgid "training.menu.hint.game_menu"
+msgstr "Mantener: menú del juego"
+
+msgid "training.menu.hint.flip"
+msgstr "Sí / No"
+
+msgid "training.menu.live"
+msgstr "Mantener: vista en directo"
+
 msgid "training.position.saved"
 msgstr "Posición guardada."
 
@@ -2789,24 +3038,6 @@ msgstr "Izquierda y Derecha lo cambian; se aplica al juego al instante."
 
 msgid "training.reply"
 msgstr "Respuesta del muñeco"
-
-msgid "training.reply.detail"
-msgstr "Lo que el muñeco hace por sí mismo en cuanto vuelve a estar libre, para castigar un combo fallido o un remate inseguro: ejecuta una de las ranuras de respuesta activas, o las grabaciones activas mientras ninguna ranura lo esté."
-
-msgid "training.reply.hit"
-msgstr "Tras un combo fallado"
-
-msgid "training.reply.block"
-msgstr "Tras bloquear"
-
-msgid "training.reply.rise"
-msgstr "Al levantarse"
-
-msgid "training.reply.any"
-msgstr "Siempre que se recupere"
-
-msgid "training.reply.block_count"
-msgstr "Tras varios bloqueos"
 
 msgid "training.reply.blocks"
 msgstr "Bloqueos antes de responder"
@@ -2844,8 +3075,32 @@ msgstr "Frames tras el primer frame libre del muñeco en los que cae el botón d
 msgid "training.reply.order"
 msgstr "Orden de respuesta"
 
-msgid "training.reply.order.detail"
-msgstr "Cómo elige el muñeco entre las ranuras activas: al azar, cada ranura según su peso, o en orden, una tras otra."
+msgid "training.menu.rev.mode.wake"
+msgstr "Al levantarse"
+
+msgid "training.menu.rev.mode.block"
+msgstr "Al bloquear"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "Al recibir golpe"
+
+msgid "training.menu.rev.wake.on"
+msgstr "Respuesta al levantarse"
+
+msgid "training.menu.rev.block.on"
+msgstr "Respuesta al bloquear"
+
+msgid "training.menu.rev.hit.on"
+msgstr "Respuesta al recibir golpe"
+
+msgid "training.menu.rev.with"
+msgstr "Responder con"
+
+msgid "training.menu.rev.with.any"
+msgstr "Cualquier ranura"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "Grabaciones"
 
 msgid "training.reply.slot"
 msgstr "Ranura de respuesta {0}"
@@ -2997,9 +3252,6 @@ msgstr "Recarga"
 msgid "training.close_controls"
 msgstr "Cerrar menú de práctica"
 
-msgid "training.close_controls.detail"
-msgstr "Cierra Ember y, si está abierto, el menú de pausa de SF4 para reanudar."
-
 msgid "training.back_to_room"
 msgstr "Volver a la sala"
 
@@ -3009,17 +3261,8 @@ msgstr "Sal del entrenamiento y vuelve a {0}. Tu asiento en la sala se mantiene.
 msgid "training.slot"
 msgstr "Ranura {0}"
 
-msgid "training.slot_selected"
-msgstr "Ranura {0} / SELECCIONADA"
-
-msgid "training.slot.detail"
-msgstr "{0} frames grabados. Elegir activa o desactiva la ranura: Repro. y la respuesta del muñeco usan las ranuras activadas. Las ranuras se conservan para este luchador del muñeco hasta cerrar el juego."
-
 msgid "training.slot.empty"
 msgstr "Vacía"
-
-msgid "training.slot.empty_detail"
-msgstr "Nada grabado. Elegir escoge esta ranura para Grabar."
 
 msgid "training.record"
 msgstr "Grabar"
@@ -3027,17 +3270,11 @@ msgstr "Grabar"
 msgid "training.record.overwrite"
 msgstr "Sobrescribe esta ranura y vuelve al entrenamiento."
 
-msgid "training.record.choose"
-msgstr "Izquierda y Derecha eligen la ranura donde grabar; las filas de abajo también la usan."
-
 msgid "training.record.standby_detail"
 msgstr "En espera: P1 controla al muñeco y vuelves al entrenamiento. {0} o {1} empieza a grabar, y lo mismo otra vez lo para."
 
 msgid "training.play"
 msgstr "Repro."
-
-msgid "training.play.on_detail"
-msgstr "Reproduce una ranura activada, elegida según el orden de reproducción, y vuelve al entrenamiento. Las grabaciones siguen el lado al que mira el muñeco. Izquierda y Derecha eligen si se repite; cada repetición elige de nuevo."
 
 msgid "training.order"
 msgstr "Orden de reproducción"
@@ -3053,9 +3290,6 @@ msgstr "Cómo Repro. y la respuesta del muñeco eligen entre las ranuras activad
 
 msgid "training.play.once"
 msgstr "Una vez"
-
-msgid "training.no_recordings_on"
-msgstr "No hay grabaciones activadas"
 
 msgid "training.stop"
 msgstr "Parar"
@@ -3092,6 +3326,18 @@ msgstr "En espera: P1 controla al muñeco. {0} o {1} empieza a grabar."
 
 msgid "training.standby"
 msgstr "En espera"
+
+msgid "training.menu.rec.start"
+msgstr "Empezar a grabar"
+
+msgid "training.menu.rec.start.standby"
+msgstr "Tras la espera"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "Con la primera entrada"
+
+msgid "training.menu.rec.countdown"
+msgstr "Cuenta atrás"
 
 msgid "training.recording_suspended"
 msgstr "Grabación pausada mientras están abiertos los controles"
@@ -3281,12 +3527,6 @@ msgstr "Tamaño del HUD"
 
 msgid "training.meter.hud_size.detail"
 msgstr "Ajusta el tamaño del texto y las barras del HUD de entrenamiento. Tamaño interfaz también lo agranda."
-
-msgid "training.meter.settings"
-msgstr "Ajustes del medidor"
-
-msgid "training.meter.settings.detail"
-msgstr "Dónde está el medidor, cuánto guarda hacia atrás y qué hace tras una pausa."
 
 msgid "training.meter.classic"
 msgstr "Medidor clásico"
@@ -6626,14 +6866,8 @@ msgstr "Música Ultra"
 msgid "training.data.ultra_music.detail"
 msgstr "La música cambia a su pista Ultra mientras ambos Ultras están listos. Desactivado mantiene la música del escenario. Entrenamiento y partidas en salas de práctica."
 
-msgid "training.color_key"
-msgstr "Clave de colores"
-
 msgid "training.dummy"
 msgstr "Muñeco"
-
-msgid "training.position"
-msgstr "Posición"
 
 msgid "training.start_frames"
 msgstr "Inicio {0} f"
@@ -10643,9 +10877,6 @@ msgstr "Máquinas {0} y {1}"
 
 msgid "training.combo_check"
 msgstr "Comprobar combo"
-
-msgid "training.combo_check.detail"
-msgstr "Ejecuta tu combo contra otros luchadores como muñeco, de pie y agachado, y muestra cuántos golpes conectaron en cada uno."
 
 msgid "training.combo_check.record"
 msgstr "Tu combo"

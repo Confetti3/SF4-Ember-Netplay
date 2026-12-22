@@ -1,4 +1,5 @@
 #include "TrainingPanel.hxx"
+#include "TrainingMeterParts.hxx"
 #include "Theme.hxx"
 #include "GameMenu.hxx"
 #include "MenuRows.hxx"
@@ -18,40 +19,7 @@
 namespace sf4e { namespace ui {
 namespace {
 using namespace training;
-ImU32 PhaseColor(Phase phase) {
-    switch (phase) {
-    case Phase::Neutral: return IM_COL32(100, 112, 110, 255);
-    case Phase::Movement: return IM_COL32(88, 160, 204, 255);
-    case Phase::Attack: return palette::Ember;
-    case Phase::Guard: return IM_COL32(109, 151, 241, 255);
-    case Phase::Hit: return IM_COL32(232, 91, 103, 255);
-    case Phase::Down: return IM_COL32(178, 123, 210, 255);
-    default: return IM_COL32(220, 206, 166, 255);
-    }
-}
-ImU32 CellAlpha(ImU32 color, bool idle) {
-    return (color & ~IM_COL32_A_MASK) | (static_cast<ImU32>(idle ? 130 : 215) << IM_COL32_A_SHIFT);
-}
-// What a bar cell and the F6 colour key both draw for a phase; idle is dimmer.
-ImU32 BarColor(Phase phase) { return CellAlpha(PhaseColor(phase), phase == Phase::Neutral); }
-// Angled bars: an attack's startup, active and recovery in the theme's green,
-// Ember and amber, and an attack whose script names no boundary in Muted.
-// Hitstun and blockstun keep the flat bars' colours, as does every other kind.
-ImU32 KindColor(MeterKind kind) {
-    switch (kind) {
-    case MeterKind::Startup: return palette::Ready;
-    case MeterKind::Active: return palette::Ember;
-    case MeterKind::Recovery: return ImGui::ColorConvertFloat4ToU32(ToneColor(Tone::Pending));
-    case MeterKind::Attack: return palette::Muted;
-    case MeterKind::Neutral: return PhaseColor(Phase::Neutral);
-    case MeterKind::Movement: return PhaseColor(Phase::Movement);
-    case MeterKind::Guard: return PhaseColor(Phase::Guard);
-    case MeterKind::Hit: return PhaseColor(Phase::Hit);
-    case MeterKind::Down: case MeterKind::Rise: return PhaseColor(Phase::Down);
-    default: return PhaseColor(Phase::Unknown);
-    }
-}
-ImU32 AngledColor(MeterKind kind) { return CellAlpha(KindColor(kind), kind == MeterKind::Neutral); }
+using namespace meter_parts;
 // Text with a dark edge, to read on any fill.
 void Edged(ImDrawList* draw, float size, ImVec2 at, ImU32 colour, const char* text) {
     for (const ImVec2 offset : {ImVec2(-1, 0), ImVec2(1, 0), ImVec2(0, -1), ImVec2(0, 1)})
@@ -141,14 +109,6 @@ void DrawHitMarks(ImDrawList* draw, const std::vector<HitMark>& marks, const flo
         // The number tucks into the font's own space above its digits.
         const float textTop = mark.side ? top : y + toward - 1.5f * unit;
         for (const float bold : {0.f, 1.f}) Edged(draw, size, ImVec2(mark.from + bold, textTop), colour, mark.text.c_str());
-    }
-}
-constexpr ImU32 StopColor = IM_COL32(120, 200, 255, 235);
-// The stop line's dashes, slanted by slant, over a box from origin height tall.
-void StopLine(ImDrawList* draw, ImVec2 origin, float height, float slant) {
-    for (int dash = 0; dash < 3; ++dash) {
-        const float a = dash / 3.f, b = a + 1 / 6.f;
-        draw->AddLine(ImVec2(origin.x + slant * (1 - a), origin.y + height * a), ImVec2(origin.x + slant * (1 - b), origin.y + height * b), StopColor, (std::max)(1.f, height / 10));
     }
 }
 // On a bar: a dotted line where frames left out of the bars (hitstop, a
@@ -647,92 +607,6 @@ std::string TrainingFrameData(const training::MeterView& meter, int side) {
     if (!meter.meatyValid[side]) text += "\n" + std::string(loc::T("training.meter.meaty")) + ": --";
     return text;
 }
-unsigned TrainingCellColor(const training::MeterCell& cell, bool angled) {
-    return angled ? AngledColor(cell.kind) : BarColor(cell.phase);
-}
-// The key lists what the bars draw, with the colour they draw it in. Idle has
-// no entry: it is the dim gap between moves and has no label.
-std::vector<TrainingKeyEntry> TrainingColorKeyEntries(bool angled) {
-    struct Named { Phase phase; MeterKind kind; const char* label; };
-    static const Named plain[] = {{Phase::Attack, MeterKind::Attack, "training.meter.attack"}, {Phase::Hit, MeterKind::Hit, "training.meter.hit"},
-        {Phase::Guard, MeterKind::Guard, "training.meter.block"}, {Phase::Down, MeterKind::Down, "training.meter.knockdown"},
-        {Phase::Movement, MeterKind::Movement, "training.meter.move"}, {Phase::Unknown, MeterKind::Sequence, "training.meter.throw"}};
-    static const Named angledKinds[] = {{Phase::Attack, MeterKind::Startup, "training.startup"}, {Phase::Attack, MeterKind::Active, "training.meter.active"},
-        {Phase::Attack, MeterKind::Recovery, "training.meter.recovery"}, {Phase::Attack, MeterKind::Attack, "training.meter.attack_unsplit"},
-        {Phase::Hit, MeterKind::Hit, "training.meter.hit"}, {Phase::Guard, MeterKind::Guard, "training.meter.block"},
-        {Phase::Down, MeterKind::Down, "training.meter.knockdown"}, {Phase::Movement, MeterKind::Movement, "training.meter.move"},
-        {Phase::Unknown, MeterKind::Sequence, "training.meter.throw"}};
-    std::vector<TrainingKeyEntry> entries;
-    // In the bars' own colours: TrainingCellColor of a cell of that kind or phase.
-    const auto add = [&](const Named& named) { MeterCell cell; cell.kind = named.kind; cell.phase = named.phase; entries.push_back({named.label, named.phase, named.kind, TrainingCellColor(cell, angled)}); };
-    if (angled) for (const auto& named : angledKinds) add(named);
-    else for (const auto& named : plain) add(named);
-    return entries;
-}
-void DrawTrainingColorKey(bool angled) {
-    const float h = ImGui::GetTextLineHeight();
-    for (const auto& entry : TrainingColorKeyEntries(angled)) {
-        const ImVec2 at = ImGui::GetCursorScreenPos();
-        ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(at.x, at.y + h * .2f), ImVec2(at.x + h * .6f, at.y + h * .8f), entry.color);
-        ImGui::Dummy(ImVec2(h * .6f, h)); ImGui::SameLine(0, 4 * Scale());
-        ImGui::TextUnformatted(loc::T(entry.label));
-    }
-    // Not a colour: the dotted line where hitstop was left out of the bars.
-    const ImVec2 at = ImGui::GetCursorScreenPos();
-    StopLine(ImGui::GetWindowDrawList(), ImVec2(at.x + h * .15f, at.y + h * .2f), h * .6f, angled ? h * .21f : 0);
-    ImGui::Dummy(ImVec2(h * .6f, h)); ImGui::SameLine(0, 4 * Scale());
-    ImGui::TextUnformatted(loc::T("training.meter.hitstop"));
-}
-// The match is ready: across the middle of the screen while the battle is
-// about to be taken away, while the call stands. Under it, smaller: who sat
-// down, and go now when it can be pressed.
-void ChallengerBanner(const training::View& view, const ChallengerCall& call) {
-    if (view.leavingIn <= 0 || !call.called) return;
-    const auto* vp = ImGui::GetMainViewport();
-    auto* draw = ImGui::GetForegroundDrawList();
-    auto* font = ImGui::GetFont();
-    const char* text = loc::T("training.challenger");
-    // A long translation in a narrow window shrinks to nine tenths of its width.
-    const float tall = vp->Size.y * .075f, wide = font->CalcTextSizeA(tall, FLT_MAX, 0, text).x;
-    const float size = wide > vp->Size.x * .9f ? tall * vp->Size.x * .9f / wide : tall;
-    const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0, text);
-    const float small = size * .4f, glyph = small * 1.4f, gap = small * 1.5f;
-    const auto goLabel = call.goNowGlyph ? PromptLabel(call.goNowGlyph, loc::T("training.go_now"), MenuPromptBrand()) : std::string();
-    const char* goNow = call.goNowGlyph ? goLabel.c_str() : nullptr;
-    const float goWidth = goNow ? glyph + small * .35f + font->CalcTextSizeA(small, FLT_MAX, 0, goNow).x : 0;
-    if (goNow) ReportMenuText("challenger-go-now", small, glyph, goWidth, vp->Size.x * .9f);
-    std::string who = call.opponent;
-    if (const auto* fighter = who.empty() ? nullptr : selection::FindFighter(call.fighter)) who += "  \xC2\xB7  " + std::string(fighter->name);
-    // Only the name gives way, so go now is never pushed off the screen.
-    const float whoRoom = vp->Size.x * .9f - goWidth - (goNow ? gap : 0);
-    if (!who.empty() && font->CalcTextSizeA(small, FLT_MAX, 0, who.c_str()).x > whoRoom) {
-        const char* end = nullptr;
-        font->CalcTextSizeA(small, (std::max)(1.f, whoRoom - font->CalcTextSizeA(small, FLT_MAX, 0, "...").x), 0, who.c_str(), nullptr, &end);
-        who = std::string(who.c_str(), end) + "...";
-    }
-    const float whoWidth = who.empty() ? 0 : font->CalcTextSizeA(small, FLT_MAX, 0, who.c_str()).x;
-    const bool second = !who.empty() || goNow;
-    const float y = vp->Pos.y + vp->Size.y * .42f, band = size * 1.8f, below = second ? glyph + size * .3f : 0;
-    draw->AddRectFilled(ImVec2(vp->Pos.x, y - (band - extent.y) / 2), ImVec2(vp->Pos.x + vp->Size.x, y + (band + extent.y) / 2 + below), IM_COL32(0, 0, 0, 170));
-    const ImVec2 at(vp->Pos.x + (vp->Size.x - extent.x) / 2, y);
-    // Lit and dim by turns, as the game's banner flashes.
-    const ImU32 colour = (view.leavingIn / 8) % 2 ? IM_COL32(255, 214, 72, 255) : palette::Ember;
-    for (const ImVec2 offset : {ImVec2(-2, 0), ImVec2(2, 0), ImVec2(0, -2), ImVec2(0, 2)})
-        draw->AddText(font, size, ImVec2(at.x + offset.x, at.y + offset.y), IM_COL32(10, 10, 10, 255), text);
-    draw->AddText(font, size, at, colour, text);
-    if (!second) return;
-    const float lineY = y + extent.y + size * .25f;
-    float x = vp->Pos.x + (vp->Size.x - whoWidth - goWidth - (whoWidth && goWidth ? gap : 0)) / 2;
-    if (!who.empty()) {
-        NoteUserText(call.opponent);
-        draw->AddText(font, small, ImVec2(x, lineY + (glyph - small) / 2), palette::Ivory, who.c_str());
-        x += whoWidth + gap;
-    }
-    if (goNow) {
-        DrawPromptGlyph(draw, call.goNowGlyph, ImVec2(x, lineY), glyph, MenuArt(), glyph / 32);
-        draw->AddText(font, small, ImVec2(x + glyph + small * .35f, lineY + (glyph - small) / 2), palette::Ivory, goNow);
-    }
-}
 float TrainingHudScale() {
     // Small is the size the HUD had before it could be chosen; standard sets its
     // text 22 pixels tall at 1080p, and large 28.
@@ -740,44 +614,6 @@ float TrainingHudScale() {
     const auto* vp = ImGui::GetMainViewport();
     const float window = (std::min)(vp->Size.y / 900.f, vp->Size.x / 1200.f);
     return (std::max)(.65f, window * sizes[TrainingMeterOptions().size] * InterfaceScale());
-}
-void DrawTrainingRoomStatus(const TrainingRoomStatus& status) {
-    if (status.Empty()) return;
-    const auto* vp = ImGui::GetMainViewport();
-    const float hudScale = TrainingHudScale();
-    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x / 2, vp->Pos.y + vp->Size.y * TrainingRoomStatusTop), ImGuiCond_Always, ImVec2(.5f, 0));
-    ImGui::SetNextWindowBgAlpha(TrainingHudBackground);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(6 * hudScale, 3 * hudScale));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
-    if (ImGui::Begin("Training room status", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs |
-        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing)) {
-        ImGui::SetWindowFontScale(.8f * hudScale / Scale());
-        // The players' names give way so the line stays within two fifths of
-        // the screen, clear of the gauges at the sides. Ember's own words keep
-        // their room; the two names share what is left: half each, and either
-        // takes what the other does not need. Each keeps at least a letter and
-        // "...", so where Ember's words alone fill that room (a narrow screen,
-        // a long translation) the line is those words and the two shortest
-        // names; the render test holds every translation within nine tenths of
-        // the screen.
-        const auto width = [](const std::string& text) { return ImGui::CalcTextSize(text.c_str()).x; };
-        const bool hasRoom = !status.room.empty(), hasOpponent = !status.opponent.empty();
-        const std::string mark = "W";
-        const float fixed = width(TrainingRoomLine(status, hasRoom ? mark : std::string(), mark)) - (hasRoom ? width(mark) : 0) - (hasOpponent ? width(mark) : 0);
-        const float spare = (std::max)(0.f, vp->Size.x * .4f - fixed), least = width("W...");
-        const float roomWidth = hasRoom ? width(status.room) : 0, opponentWidth = hasOpponent ? width(status.opponent) : 0;
-        const float half = hasRoom && hasOpponent ? spare / 2 : spare;
-        const float roomFits = (std::min)(roomWidth, (std::max)(half, spare - (std::min)(opponentWidth, half)));
-        const float opponentFits = (std::min)(opponentWidth, spare - roomFits);
-        const std::string line = TrainingRoomLine(status, hasRoom ? FitLabel(status.room, (std::max)(least, roomFits)) : std::string(),
-            hasOpponent ? FitLabel(status.opponent, (std::max)(least, opponentFits)) : std::string());
-        ReportMenuText("training-room-line", ImGui::GetTextLineHeight(), ImGui::GetTextLineHeight(), width(line), vp->Size.x * .9f);
-        NoteUserText(line);
-        ImGui::TextDisabled("%s", line.c_str());
-        ImGui::SetWindowFontScale(1.f);
-    }
-    ImGui::End();
-    ImGui::PopStyleVar(2);
 }
 // What the lab is doing on standby, or while it records or plays a slot: a
 // hollow or red dot, or a green arrow, the slot, how far along it is and, for
@@ -879,27 +715,6 @@ void DrawMatchMeter(const training::View& view) {
     options.classicInputs = options.classicInputs && view.replayInputs;
     MeterWindow(view, hudScale, TrainingMeterWidth(hudScale), vp->Pos.y + vp->Size.y * TrainingMeterBottom(), options);
 }
-void DrawMatchKeysNotice(std::initializer_list<const char*> keys) {
-    const auto* vp=ImGui::GetMainViewport();
-    const float hudScale=TrainingHudScale();
-    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x+vp->Size.x/2,vp->Pos.y+vp->Size.y*TrainingMeterBottom()+4*hudScale),ImGuiCond_Always,ImVec2(.5f,0));
-    ImGui::SetNextWindowBgAlpha(TrainingHudBackground);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(4*hudScale,3*hudScale));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0.f);
-    if(ImGui::Begin(MatchKeysWindow,nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoInputs|ImGuiWindowFlags_NoSavedSettings|
-        ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoFocusOnAppearing)) {
-        ImGui::SetWindowFontScale(.8f*hudScale/Scale());
-        // Ember's own words, so each line must fit the screen in every language.
-        for(const char* key:keys){
-            const char* line=loc::T(key);
-            ReportMenuText(key,ImGui::GetTextLineHeight(),ImGui::GetTextLineHeight(),ImGui::CalcTextSize(line).x,vp->Size.x*.9f);
-            ImGui::TextDisabled("%s",line);
-        }
-        ImGui::SetWindowFontScale(1.f);
-    }
-    ImGui::End();
-    ImGui::PopStyleVar(2);
-}
 // Each fighter's pad beside the meter, P1 left and P2 right of it: the stick
 // in an octagonal gate with a fading line through the directions it took
 // over the last InputTrail frames, eight arrows with the held one lit, or
@@ -979,6 +794,7 @@ float TrainingMeterBottom() { return TrainingMeterOptions().position / 100.f; }
 float TrainingMeterWidth(float hudScale) { return (std::min)(620 * hudScale, ImGui::GetMainViewport()->Size.x * .75f); }
 TrainingHudInput DrawTrainingHud(const training::View& view, bool called, bool backToRoom) {
     if (!view.available) return {};
+    DrawTrainingCountdown(view);
     const auto* vp = ImGui::GetMainViewport();
     const float hudScale = TrainingHudScale();
     const float width = TrainingMeterWidth(hudScale);

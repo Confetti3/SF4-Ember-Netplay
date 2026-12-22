@@ -549,12 +549,6 @@ msgstr "Chat"
 msgid "screen.room_settings"
 msgstr "Configurações da sala"
 
-msgid "screen.dummy_recording"
-msgstr "Gravação do boneco"
-
-msgid "screen.input_history"
-msgstr "Histórico de comandos"
-
 msgid "room.wait.leaving"
 msgstr "Saindo da sala. Aguardando o encerramento da conexão..."
 
@@ -2715,6 +2709,9 @@ msgstr "Restaurar"
 msgid "training.hint.save"
 msgstr "Salvar"
 
+msgid "training.hint.hold_game_menu"
+msgstr "Segure para o menu do jogo"
+
 msgid "training.save_recording"
 msgstr "Salvar gravação como"
 
@@ -2744,9 +2741,6 @@ msgstr "Nenhuma gravação salva."
 
 msgid "training.dummy_recording"
 msgstr "Gravação do boneco"
-
-msgid "training.dummy_recording.detail"
-msgstr "Grave os controles do P1 no P2 e depois reproduza. Nenhuma configuração do jogo é necessária: o Ember passa o boneco para a entrada do P2 enquanto grava ou reproduz."
 
 msgid "training.input_history"
 msgstr "Histórico de comandos"
@@ -2778,6 +2772,261 @@ msgstr "Restaurar posição"
 msgid "training.position.reset.detail"
 msgstr "Devolve os dois lutadores a onde foram salvos."
 
+msgid "training.menu.why.not_in_fight"
+msgstr "Disponível quando a luta começar."
+
+msgid "training.menu.why.no_position"
+msgstr "Salve uma posição primeiro."
+
+msgid "training.menu.tab.basic"
+msgstr "Ajustes básicos"
+
+msgid "training.menu.tab.dummy"
+msgstr "Ajustes do boneco"
+
+msgid "training.menu.tab.recording"
+msgstr "Ajustes de gravação"
+
+msgid "training.menu.tab.reversal"
+msgstr "Ajustes de reversal"
+
+msgid "training.menu.tab.display"
+msgstr "Exibição na tela"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "Encurralar o boneco"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "Esquerda e Direita escolhem a parede. Selecionar põe o boneco nesse canto, você na frente dele, e volta à luta."
+
+msgid "training.menu.basic.corner_you"
+msgstr "Encurralar a si mesmo"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "Esquerda e Direita escolhem a parede. Selecionar põe você nesse canto, o boneco na sua frente, e volta à luta."
+
+msgid "training.menu.basic.wall.left"
+msgstr "Parede esquerda"
+
+msgid "training.menu.basic.wall.right"
+msgstr "Parede direita"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "Ajustes de atalhos"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "Os botões e teclas que funcionam durante a luta, e as teclas que restauram e salvam a posição."
+
+msgid "training.menu.disp.count"
+msgstr "{0} de {1}"
+
+msgid "training.menu.disp.live"
+msgstr "Visão ao vivo"
+
+msgid "training.menu.disp.live.value"
+msgstr "Segure {0}"
+
+msgid "training.menu.disp.live.detail"
+msgstr "Segure {0} para esconder este menu e ver a luta. Ao soltar, ele volta."
+
+msgid "training.menu.preview"
+msgstr "Prévia"
+
+msgid "training.menu.preview.meter"
+msgstr "O medidor de frames como será desenhado."
+
+msgid "training.menu.preview.boxes"
+msgstr "As caixas que a luta vai mostrar."
+
+msgid "training.menu.preview.inputs"
+msgstr "Como os comandos serão mostrados."
+
+msgid "training.menu.preview.data"
+msgstr "O painel de dados com suas partes."
+
+msgid "training.menu.preview.hud"
+msgstr "Os números do HUD neste tamanho."
+
+msgid "training.menu.preview.live"
+msgstr "Segure {0}: visão ao vivo"
+
+msgid "training.menu.disp.meter"
+msgstr "Medidor de frames"
+
+msgid "training.menu.dummy.controls"
+msgstr "Controle"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "Quem move o boneco: ele mesmo, a CPU ou um segundo jogador no controle do Jogador 2."
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "Boneco"
+
+msgid "training.menu.dummy.action"
+msgstr "Ação"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "O que o boneco faz enquanto Controle está em Boneco."
+
+msgid "training.menu.rec.carousel"
+msgstr "Modo"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "Esquerda e Direita alternam entre gravar e reproduzir."
+
+msgid "training.menu.rec.playback"
+msgstr "Reprodução"
+
+msgid "training.menu.rec.slot.target"
+msgstr "Grava aqui"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "{0} frames gravados. Esquerda e Direita ligam ou desligam para Reproduzir e os reversals."
+
+msgid "training.menu.rec.slot.empty"
+msgstr "Ainda não há nada gravado neste slot."
+
+msgid "training.menu.rec.slot.choose"
+msgstr "Selecionar faz deste o slot que grava."
+
+msgid "training.menu.rec.slot.play"
+msgstr "Selecionar reproduz este slot."
+
+msgid "training.menu.rec.start.detail"
+msgstr "Após espera grava a partir do próximo toque; Na primeira entrada começa no primeiro botão ou direção após a espera."
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "Segundos contados na tela antes de a gravação começar."
+
+msgid "training.menu.rec.mode.detail"
+msgstr "Reproduz o slot uma vez, ou repetidamente até parar."
+
+msgid "training.menu.rev.carousel"
+msgstr "Reversal"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "Esquerda e Direita mostram Ao levantar, Na defesa ou Ao ser atingido. Os três podem estar ligados ao mesmo tempo."
+
+msgid "training.menu.rev.on.detail"
+msgstr "O boneco responde com um golpe quando isso acontece."
+
+msgid "training.menu.rev.with.detail"
+msgstr "Com o que o boneco responde: qualquer slot ligado, um slot, ou as gravações ligadas."
+
+msgid "training.menu.rev.slots"
+msgstr "Slots de resposta"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "Oito slots de golpes digitados que os reversals podem usar."
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0} de {1} ligados"
+
+msgid "training.menu.rev.order.detail"
+msgstr "A ordem em que os slots digitados tocam. Gravações seguem a Ordem de reprodução."
+
+msgid "training.menu.sc.func"
+msgstr "Botão de função"
+
+msgid "training.menu.sc.func.detail"
+msgstr "Toque para restaurar a posição; segure e solte para salvá-la."
+
+msgid "training.menu.sc.menu"
+msgstr "Abrir menu de treino"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Toque Start, ou aperte F6, para abrir e fechar este menu."
+
+msgid "training.menu.sc.game_menu"
+msgstr "Menu do jogo"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Segure Start por meio segundo para abrir o menu de pausa do próprio jogo."
+
+msgid "training.menu.sc.corner"
+msgstr "Canto"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "Segure o botão de função e aperte Esquerda ou Direita: o boneco vai para esse canto. Com Baixo, vai você."
+
+msgid "training.menu.sc.corner_you"
+msgstr "Seu canto"
+
+msgid "training.menu.sc.menu.why"
+msgstr "Deixe ativado enquanto o controle não tiver outro botão para o menu."
+
+msgid "training.menu.sc.record.detail"
+msgstr "Grava no slot selecionado, ou para a gravação."
+
+msgid "training.menu.sc.play.detail"
+msgstr "Reproduz a gravação selecionada, ou a para."
+
+msgid "training.menu.sc.hud"
+msgstr "Ocultar HUD"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "Oculta e mostra o HUD de treino."
+
+msgid "training.menu.why.not_reported"
+msgstr "O jogo ainda não informou."
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "Controle não está em Boneco."
+
+msgid "training.menu.why.needs_block"
+msgstr "Precisa de um reversal Na defesa."
+
+msgid "training.menu.why.music_hook"
+msgstr "O gancho de música está desligado."
+
+msgid "training.menu.why.slot_empty"
+msgstr "O slot selecionado está vazio."
+
+msgid "training.menu.why.no_files"
+msgstr "Nenhuma gravação salva."
+
+msgid "training.menu.why.reversal_off"
+msgstr "Ligue primeiro o reversal {0}."
+
+msgid "training.menu.why.slots_empty"
+msgstr "Todos os slots já estão vazios."
+
+msgid "training.menu.why.meter_off"
+msgstr "O medidor está desligado."
+
+msgid "training.menu.why.needs_classic"
+msgstr "Precisa do medidor Clássico."
+
+msgid "training.menu.why.check_running"
+msgstr "Não enquanto uma verificação estiver rodando."
+
+msgid "training.menu.why.record_combo"
+msgstr "Grave um combo primeiro."
+
+msgid "training.countdown"
+msgstr "A gravação começa"
+
+msgid "training.menu.restore"
+msgstr "Restaurar padrões"
+
+msgid "training.menu.restore.detail"
+msgstr "Todas as configurações desta página voltam ao início. Slots, gravações e a posição salva ficam."
+
+msgid "training.menu.restored"
+msgstr "Padrões restaurados"
+
+msgid "training.menu.rev.shared"
+msgstr "Comum aos três"
+
+msgid "training.menu.hint.game_menu"
+msgstr "Segurar: menu do jogo"
+
+msgid "training.menu.hint.flip"
+msgstr "Liga / Desliga"
+
+msgid "training.menu.live"
+msgstr "Segurar: visão ao vivo"
+
 msgid "training.position.saved"
 msgstr "Posição salva."
 
@@ -2789,24 +3038,6 @@ msgstr "Esquerda e Direita mudam; vale no jogo na hora."
 
 msgid "training.reply"
 msgstr "Resposta do boneco"
-
-msgid "training.reply.detail"
-msgstr "O que o boneco faz sozinho assim que fica livre de novo, para punir um combo perdido ou um final inseguro: ele executa um dos espaços de resposta ativos, ou as gravações ativas enquanto nenhum espaço estiver ligado."
-
-msgid "training.reply.hit"
-msgstr "Após um combo perdido"
-
-msgid "training.reply.block"
-msgstr "Após defender"
-
-msgid "training.reply.rise"
-msgstr "Ao levantar"
-
-msgid "training.reply.any"
-msgstr "Sempre que se recuperar"
-
-msgid "training.reply.block_count"
-msgstr "Após várias defesas"
 
 msgid "training.reply.blocks"
 msgstr "Defesas antes da resposta"
@@ -2844,8 +3075,32 @@ msgstr "Frames depois do primeiro frame livre do boneco em que cai o botão da r
 msgid "training.reply.order"
 msgstr "Ordem da resposta"
 
-msgid "training.reply.order.detail"
-msgstr "Como o boneco escolhe entre os espaços ativos: ao acaso, cada espaço pelo seu peso, ou em ordem, um após o outro."
+msgid "training.menu.rev.mode.wake"
+msgstr "Ao levantar"
+
+msgid "training.menu.rev.mode.block"
+msgstr "Na defesa"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "Ao ser atingido"
+
+msgid "training.menu.rev.wake.on"
+msgstr "Resposta ao levantar"
+
+msgid "training.menu.rev.block.on"
+msgstr "Resposta na defesa"
+
+msgid "training.menu.rev.hit.on"
+msgstr "Resposta ao ser atingido"
+
+msgid "training.menu.rev.with"
+msgstr "Responder com"
+
+msgid "training.menu.rev.with.any"
+msgstr "Qualquer espaço"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "Gravações"
 
 msgid "training.reply.slot"
 msgstr "Espaço de resposta {0}"
@@ -2997,9 +3252,6 @@ msgstr "Recarga"
 msgid "training.close_controls"
 msgstr "Fechar controles de treino"
 
-msgid "training.close_controls.detail"
-msgstr "Feche o Ember e depois o menu de pausa do SF4 para continuar, se estiver aberto."
-
 msgid "training.back_to_room"
 msgstr "Voltar à sala"
 
@@ -3009,17 +3261,8 @@ msgstr "Saia do Treino e volte para {0}. Seu lugar na sala é mantido."
 msgid "training.slot"
 msgstr "Espaço {0}"
 
-msgid "training.slot_selected"
-msgstr "Espaço {0} / SELECIONADO"
-
-msgid "training.slot.detail"
-msgstr "{0} frames gravados. Selecionar liga ou desliga o espaço: Reproduzir e a resposta do boneco usam os espaços ligados. Os espaços ficam com este lutador do boneco até o jogo fechar."
-
 msgid "training.slot.empty"
 msgstr "Vazio"
-
-msgid "training.slot.empty_detail"
-msgstr "Nada gravado. Selecionar escolhe este espaço para Gravar."
 
 msgid "training.record"
 msgstr "Gravar"
@@ -3027,17 +3270,11 @@ msgstr "Gravar"
 msgid "training.record.overwrite"
 msgstr "Sobrescreva este espaço ocupado e volte ao treino."
 
-msgid "training.record.choose"
-msgstr "Esquerda e Direita escolhem o espaço onde gravar; as linhas abaixo também o usam."
-
 msgid "training.record.standby_detail"
 msgstr "Em espera: P1 controla o boneco e o treino continua. {0} ou {1} começa a gravar, e o mesmo de novo para."
 
 msgid "training.play"
 msgstr "Reproduzir"
-
-msgid "training.play.on_detail"
-msgstr "Reproduz um espaço ligado, escolhido na ordem de reprodução, e volta ao treino. As gravações seguem o lado para onde o boneco olha. Esquerda e Direita escolhem se repete; cada repetição escolhe de novo."
 
 msgid "training.order"
 msgstr "Ordem de reprodução"
@@ -3053,9 +3290,6 @@ msgstr "Como Reproduzir e a resposta do boneco escolhem entre os espaços ligado
 
 msgid "training.play.once"
 msgstr "Uma vez"
-
-msgid "training.no_recordings_on"
-msgstr "Nenhuma gravação está ligada"
 
 msgid "training.stop"
 msgstr "Parar"
@@ -3092,6 +3326,18 @@ msgstr "Em espera: P1 controla o boneco. {0} ou {1} começa a gravar."
 
 msgid "training.standby"
 msgstr "Em espera"
+
+msgid "training.menu.rec.start"
+msgstr "Iniciar gravação"
+
+msgid "training.menu.rec.start.standby"
+msgstr "Após a espera"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "Na primeira entrada"
+
+msgid "training.menu.rec.countdown"
+msgstr "Contagem regressiva"
 
 msgid "training.recording_suspended"
 msgstr "Gravação suspensa enquanto os controles estão abertos"
@@ -3281,12 +3527,6 @@ msgstr "Tamanho do HUD"
 
 msgid "training.meter.hud_size.detail"
 msgstr "Define o tamanho do texto e das barras do HUD de treino. O tamanho da interface também o aumenta."
-
-msgid "training.meter.settings"
-msgstr "Configurações do medidor"
-
-msgid "training.meter.settings.detail"
-msgstr "Onde o medidor fica, quanto guarda para trás e o que faz após uma pausa."
 
 msgid "training.meter.classic"
 msgstr "Medidor clássico"
@@ -6626,14 +6866,8 @@ msgstr "Música Ultra"
 msgid "training.data.ultra_music.detail"
 msgstr "A música muda para a faixa Ultra enquanto os dois Ultras estão prontos. Desligado mantém a música do cenário. Treino e partidas em salas de prática."
 
-msgid "training.color_key"
-msgstr "Legenda de cores"
-
 msgid "training.dummy"
 msgstr "Boneco"
-
-msgid "training.position"
-msgstr "Posição"
 
 msgid "training.start_frames"
 msgstr "Início {0} q"
@@ -10643,9 +10877,6 @@ msgstr "Fliperamas {0} e {1}"
 
 msgid "training.combo_check"
 msgstr "Verificar combo"
-
-msgid "training.combo_check.detail"
-msgstr "Executa seu combo contra outros lutadores como boneco, em pé e agachado, e mostra quantos golpes acertaram em cada um."
 
 msgid "training.combo_check.record"
 msgstr "Seu combo"

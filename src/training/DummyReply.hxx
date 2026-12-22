@@ -11,14 +11,14 @@
 // each observed frame (TrainingRuntime.cxx, AfterUpdate), which the tests call too.
 namespace sf4e { namespace training {
 inline bool SameInput(const Input& a, const Input& b) { return a.mapped == b.mapped && a.raw == b.raw && a.wait == b.wait && a.offset == b.offset; }
-// Whether two plans reply the same way.
-inline bool SamePlan(const DummyPlan& a, const DummyPlan& b) {
+// Whether two reversals reply the same way, whatever stun they answer: the
+// same chance, timing and choices.
+inline bool SameReply(const ReversalPlan& a, const ReversalPlan& b) {
     const auto same = [](const ReplyChoice& x, const ReplyChoice& y) {
         return x.offset == y.offset && x.anchor == y.anchor && x.hold == y.hold && x.weight == y.weight &&
             x.moves.size() == y.moves.size() && std::equal(x.moves.begin(), x.moves.end(), y.moves.begin(), SameInput);
     };
-    return a.when == b.when && a.blocks == b.blocks && a.chance == b.chance && a.timing == b.timing && a.order == b.order &&
-        a.choices.size() == b.choices.size() && std::equal(a.choices.begin(), a.choices.end(), b.choices.begin(), same);
+    return a.chance == b.chance && a.timing == b.timing && a.choices.size() == b.choices.size() && std::equal(a.choices.begin(), a.choices.end(), b.choices.begin(), same);
 }
 // The reply made for one stretch of stun, from the frame the stretch is first
 // seen until the reply begins: the slot it plays (ReplySlot for typed moves,
@@ -26,13 +26,15 @@ inline bool SamePlan(const DummyPlan& a, const DummyPlan& b) {
 // schedule made from that copy, so it waits for the frames it will play
 // whatever the slots do meanwhile. It is
 // dropped if the plan, the slots (their revision) or what the session plays
-// (its epoch) change before it begins, and when its stretch ends.
+// (its epoch) change before it begins, and when its stretch ends. trigger:
+// the reversal it replies for (Reversal), whose plan and the order of the
+// choices it was made with; the stun it answers is the schedule's.
 struct PendingReply {
     unsigned stretch = 0;
-    int slot = -1, choice = -1;
+    int slot = -1, choice = -1, trigger = -1;
     std::vector<Input> frames;
     ReplySchedule schedule;
-    DummyPlan plan;
+    ReversalPlan plan; Order order = Order::Random;
     std::uint64_t revision = 0, epoch = 0;
 };
 // Why a reply went before it played out, for the log: HitAgain, the dummy was
@@ -55,18 +57,24 @@ inline const char* ReplyDropName(ReplyDrop why) {
 // What one frame's decision did. stopped: why a new stun ended the reply that
 // played; dropped: why the pending reply went before it began; none: the
 // stretch was to reply with a recording and no slot that is on can be one;
-// declined: the stretch's chance roll said no reply.
-struct ReplyStep { ReplyDrop stopped = ReplyDrop::None, dropped = ReplyDrop::None; bool made = false, started = false, none = false, declined = false; };
-// Whether the plan replies to the stretch: to what holds the dummy, else to
-// what it came out of. Typed replies that all begin with a hold (a charge)
+// declined: the stretch's chance roll said no reply. trigger: the reversal
+// that decided, when one did this frame.
+struct ReplyStep { ReplyDrop stopped = ReplyDrop::None, dropped = ReplyDrop::None; bool made = false, started = false, none = false, declined = false; int trigger = -1; };
+inline const char* ReversalName(int reversal) {
+    return reversal == static_cast<int>(Reversal::WakeUp) ? "wake-up" : reversal == static_cast<int>(Reversal::OnBlock) ? "on block" : "on hit";
+}
+// Whether a reversal replies to the stretch: to what holds the dummy, else
+// to what it came out of. Typed replies that all begin with a hold (a charge)
 // and reply on getting up begin with a hit, which may knock the dummy down,
 // so the hold goes in from the hit; its move waits for the knockdown
 // (ReplyFirstMoveDue), and it is let go if the hit ends standing.
 // One choice without a hold would be made on the hit and played as it ends.
-inline bool RepliesTo(const DummyPlan& plan, const DummySeen& seen, bool recordingsHold = false) {
+inline bool RepliesTo(const ReplyPlans& plans, int reversal, const DummySeen& seen, bool recordingsHold = false) {
+    const ReversalPlan& plan = plans.by[reversal];
     const bool hold = plan.choices.empty() ? recordingsHold :
         std::all_of(plan.choices.begin(), plan.choices.end(), [](const ReplyChoice& choice) { return choice.hold >= 0; });
-    return StunTriggers(plan.when, plan.blocks, seen) || (plan.when == 3 && seen.held == 1 && hold);
+    const bool wake = reversal == static_cast<int>(Reversal::WakeUp);
+    return StunTriggers(ReversalTrigger(plans, reversal), plans.blocks, seen) || (wake && seen.held == 1 && hold);
 }
 // Whether every recording that can be a reply begins with a hold (RecordingHold).
 inline bool RecordingsHold(const RecordingBank& bank) {
@@ -87,7 +95,7 @@ inline std::string ReplyFrameTrace(int frame, const FighterSample& dummy, const 
         ") action " + std::to_string(dummy.action) + " posture " + std::to_string(dummy.posture) + " combo damage " + std::to_string(dummy.comboDamage) +
         " | stretch " + std::to_string(seen.stretch) + " held " + std::to_string(seen.held) + " until " + std::to_string(seen.until) +
         " free " + std::to_string(seen.free) + " out " + std::to_string(seen.out) + " blocks " + std::to_string(seen.blocks) + " | pending " + (pending ? "yes" : "no") + ", replying " + (replying ? "yes" : "no");
-    if (step.made) line += ", reply decided";
+    if (step.made) line += std::string(", reply decided (") + ReversalName(step.trigger) + ")";
     if (step.declined) line += ", chance said no reply";
     if (step.none) line += ", no recording to reply with";
     if (step.started) line += ", reply began";
@@ -95,39 +103,77 @@ inline std::string ReplyFrameTrace(int frame, const FighterSample& dummy, const 
     if (step.stopped != ReplyDrop::None) line += std::string(", playing reply stopped: ") + ReplyDropName(step.stopped);
     return line;
 }
+// Whether a reversal answers the stretch now (RepliesTo). Wake-up's hold from
+// the hit is taken only while On hit is off, so a charge is never let go for
+// a hit On hit then answers.
+inline bool ReversalAnswers(const ReplyPlans& plans, int reversal, const DummySeen& seen, const Session& session) {
+    const ReversalPlan& plan = plans.by[reversal];
+    if (!plan.on) return false;
+    const bool wake = reversal == static_cast<int>(Reversal::WakeUp);
+    if (wake && plans[Reversal::OnHit].on) return StunTriggers(ReversalTrigger(plans, reversal), plans.blocks, seen);
+    return RepliesTo(plans, reversal, seen, plan.choices.empty() && wake && seen.held == 1 && RecordingsHold(session.Bank()));
+}
+// Vary stance as the dummy is freed: by what it came out of, when that
+// cause's reversal is on and varies its stance.
+inline bool VaryStance(const ReplyPlans& plans, const DummySeen& seen) {
+    for (int i = 0; i < ReversalCount; ++i)
+        if (seen.freed && seen.freed == ReversalWhen[i]) return plans.by[i].on && plans.by[i].varyStance;
+    return false;
+}
 class ReplyDecision {
 public:
     // Each observed frame, once the session has committed it. roll: any
-    // random number; each stretch rolls its chance once, as it is first seen
-    // to be one the plan replies to.
-    ReplyStep Observe(const DummyPlan& plan, const DummySeen& seen, Session& session, unsigned roll) {
+    // random number. The reversals are asked in their order (Wake-up, On
+    // block, On hit) and the first that answers owns the stretch; it rolls
+    // its chance once, and a stretch it declines has no reply. A hit that
+    // ends in a knockdown is one stretch: Wake-up takes it over at the
+    // knockdown only while no On hit reply has begun, and a reply waiting
+    // that would play the same for Wake-up carries over.
+    ReplyStep Observe(const ReplyPlans& plans, const DummySeen& seen, Session& session, unsigned roll) {
         ReplyStep step;
-        const bool repliesTo = RepliesTo(plan, seen, plan.choices.empty() && plan.when == 3 && seen.held == 1 && RecordingsHold(session.Bank()));
-        // Hit again, or the stretch turned out to be none the plan replies
-        // to: a reply already begun is dropped, and a new stretch decides anew.
+        bool answers[ReversalCount];
+        int first = -1;
+        for (int i = 0; i < ReversalCount; ++i) {
+            answers[i] = ReversalAnswers(plans, i, seen, session);
+            if (answers[i] && first < 0) first = i;
+        }
+        // Hit again, or the stretch turned out to be none a reversal replies
+        // to (or its own was turned off): a reply already begun is dropped,
+        // and a new stretch decides anew.
         if (session.Replying()) {
             if (seen.held && seen.stretch != decided_) step.stopped = ReplyDrop::HitAgain;
-            else if (seen.stretch == decided_ && !repliesTo) step.stopped = ReplyDrop::NotRepliedTo;
+            else if (seen.stretch == decided_ && (first < 0 || (owner_ >= 0 && !plans.by[owner_].on))) step.stopped = ReplyDrop::NotRepliedTo;
             if (step.stopped != ReplyDrop::None) session.StopReply();
         }
         if (pending_) {
-            step.dropped = seen.stretch != reply_.stretch ? ReplyDrop::NewStretch : !repliesTo ? ReplyDrop::NotRepliedTo :
-                !SamePlan(plan, reply_.plan) ? ReplyDrop::PlanChanged : session.Bank().Revision() != reply_.revision ? ReplyDrop::SlotsChanged :
+            const int own = reply_.trigger;
+            if (seen.stretch == reply_.stretch && !answers[own] && first >= 0 && first != own && SameReply(plans.by[first], reply_.plan)) {
+                reply_.trigger = owner_ = first; reply_.plan = plans.by[first];
+                reply_.schedule.when = ReversalTrigger(plans, first); reply_.schedule.blocks = plans.blocks;
+            }
+            const int trigger = reply_.trigger;
+            // The same reply, for the same stun (On block's count included), drawn in the same order.
+            const bool same = SameReply(plans.by[trigger], reply_.plan) && plans.order == reply_.order &&
+                ReversalTrigger(plans, trigger) == reply_.schedule.when && (reply_.schedule.when != BlockCountReply || plans.blocks == reply_.schedule.blocks);
+            step.dropped = seen.stretch != reply_.stretch ? ReplyDrop::NewStretch : !answers[trigger] ? ReplyDrop::NotRepliedTo :
+                !same ? ReplyDrop::PlanChanged : session.Bank().Revision() != reply_.revision ? ReplyDrop::SlotsChanged :
                 session.Epoch() != reply_.epoch ? ReplyDrop::PlayChanged : ReplyDrop::None;
             if (step.dropped != ReplyDrop::None) Reset();
         }
         // Only from the stun or its free frame: a plan changed while the dummy
         // stands free long after a stun (a block count lowered) makes no reply for it.
-        if (!pending_ && repliesTo && seen.stretch != decided_ && (seen.held || !seen.free)) {
-            decided_ = seen.stretch;
-            if (roll % 100 < static_cast<unsigned>(plan.chance)) { step.made = Make(plan, seen.stretch, session); step.none = !step.made; }
-            else step.declined = true;
+        const bool fresh = seen.stretch != decided_, takeOver = !fresh && !begun_ && !declined_ && first != owner_;
+        if (!pending_ && first >= 0 && (fresh || takeOver) && (seen.held || !seen.free)) {
+            if (fresh) begun_ = declined_ = false;
+            decided_ = seen.stretch; owner_ = step.trigger = first;
+            if (roll % 100 < static_cast<unsigned>(plans.by[first].chance)) { step.made = Make(plans, first, seen.stretch, session); step.none = !step.made; }
+            else step.declined = declined_ = true;
         }
         if (pending_ && ReplyBegins(reply_.schedule, seen)) {
             pending_ = false;
             // Ember plays the reply from the next update, and the dummy from the pad.
             step.started = session.Reply(std::move(reply_.frames), reply_.schedule, reply_.slot);
-            if (step.started) choices_.Commit(reply_.choice);
+            if (step.started) { choices_.Commit(reply_.choice); begun_ = true; }
         }
         return step;
     }
@@ -137,30 +183,35 @@ public:
     void Seed(unsigned seed) { choices_.Seed(seed); }
     const PendingReply* Pending() const { return pending_ ? &reply_ : nullptr; }
 private:
-    // The stretch of stun a reply was last decided for, so each gets one roll.
+    // The stretch of stun a reply was last decided for, the reversal that
+    // owns it, and whether its reply began or its roll said no.
     unsigned decided_ = 0;
+    int owner_ = -1;
+    bool begun_ = false, declined_ = false;
     bool pending_ = false;
     PendingReply reply_;
     // Which of the plan's choices plays, as the session picks a recording:
     // proposed when the reply is made, moved on once it starts.
     SlotPicker choices_{3};
-    bool Make(const DummyPlan& plan, unsigned stretch, Session& session) {
+    bool Make(const ReplyPlans& plans, int trigger, unsigned stretch, Session& session) {
+        const ReversalPlan& plan = plans.by[trigger];
         PendingReply reply;
-        reply.stretch = stretch; reply.plan = plan; reply.revision = session.Bank().Revision(); reply.epoch = session.Epoch();
+        reply.stretch = stretch; reply.trigger = trigger; reply.plan = plan; reply.order = plans.order; reply.revision = session.Bank().Revision(); reply.epoch = session.Epoch();
         if (!plan.choices.empty()) {
             int weights[SlotCount] = {};
             for (std::size_t i = 0; i < plan.choices.size(); ++i) weights[i] = plan.choices[i].weight;
-            reply.choice = choices_.Peek((1u << plan.choices.size()) - 1u, plan.order, weights);
+            reply.choice = choices_.Peek((1u << plan.choices.size()) - 1u, plans.order, weights);
             const ReplyChoice& choice = plan.choices[reply.choice];
-            reply.slot = ReplySlot; reply.frames = choice.moves; reply.schedule = ChoiceSchedule(choice, plan.timing); reply.schedule.when = plan.when; reply.schedule.blocks = plan.blocks;
+            reply.slot = ReplySlot; reply.frames = choice.moves; reply.schedule = ChoiceSchedule(choice, plan.timing);
         } else {
             reply.slot = session.PeekReply();
             if (reply.slot < 0) return false;
             reply.frames = session.Bank().Slot(reply.slot);
-            reply.schedule = RecordingSchedule(reply.frames, plan.timing); reply.schedule.when = plan.when; reply.schedule.blocks = plan.blocks;
+            reply.schedule = RecordingSchedule(reply.frames, plan.timing);
             // Its own copy's leading hold repeats until the first move is due.
             if (reply.schedule.hold >= 0) reply.frames[reply.schedule.hold].wait = WaitReply;
         }
+        reply.schedule.when = ReversalTrigger(plans, trigger); reply.schedule.blocks = plans.blocks;
         reply_ = std::move(reply); pending_ = true;
         return true;
     }

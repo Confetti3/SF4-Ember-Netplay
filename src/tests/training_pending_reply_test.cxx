@@ -27,15 +27,18 @@ DummySeen Free(unsigned stretch, int free) {
 const std::vector<Input> Jab = Frames({0x40, 0});
 const std::vector<Input> Dragon = Frames({8, 8, 8, 2, 2, 2, 10, 10, 10, 0x40a, 10, 0});
 struct Bench {
-    Session session; ReplyDecision replies; DummyPlan plan;
+    Session session; ReplyDecision replies; ReplyPlans plans;
     explicit Bench(std::initializer_list<std::vector<Input>> slots, Order order = Order::InOrder) {
         RecordingBank bank; int slot = 0;
         for (const auto& frames : slots) bank.Replace(slot++, frames);
         bank.SetOrder(order);
         session.Enter(std::move(bank)); session.SetReady(true); session.SetCheckpoint(true);
-        plan.when = 4;
+        for (auto& reversal : plans.by) reversal.on = true;
     }
-    ReplyStep Step(const DummySeen& seen) { return replies.Observe(plan, seen, session, 0); }
+    ReplyStep Step(const DummySeen& seen) { return replies.Observe(plans, seen, session, 0); }
+    // One reversal alone, as a new set has it but on.
+    ReversalPlan& Only(Reversal reversal) { plans = {}; plans[reversal].on = true; return plans[reversal]; }
+    void Choices(const std::vector<ReplyChoice>& choices) { for (auto& reversal : plans.by) reversal.choices = choices; }
     bool Send(Action action, std::function<void(Command&)> fill = {}) {
         Command command; command.action = action; command.generation = session.GetView().generation;
         if (fill) fill(command);
@@ -85,9 +88,11 @@ int main() {
             // The plan going from a recording to typed moves drops it too.
             Bench bench({Dragon});
             ReplyChoice jab; jab.moves = Jab; jab.anchor = 0;
-            DummyPlan typed = bench.plan; typed.choices = {jab};
-            Require(ValidDummyPlan(typed), "The typed plan was not valid");
-            Require(bench.Stretch(1, [&] { bench.plan = typed; }) == 1000, "A plan changed to typed moves kept the recorded reply");
+            const ReplyPlans recorded = bench.plans;
+            bench.Choices({jab});
+            const ReplyPlans typed = bench.plans; bench.plans = recorded;
+            Require(ValidReplyPlans(typed), "The typed plan was not valid");
+            Require(bench.Stretch(1, [&] { bench.plans = typed; }) == 1000, "A plan changed to typed moves kept the recorded reply");
             // The next stretch replies with the typed moves.
             Require(bench.Stretch(2) == 2 && bench.session.GetView().active == ReplySlot, "The typed plan did not reply after the change");
         }
@@ -101,7 +106,7 @@ int main() {
             };
             FighterSample idle; idle.valid = true; idle.status = ActorStatus::Stand; idle.action = 0;
             const auto run = [&](int blocks, bool gap) {
-                Bench bench({Jab}); bench.plan.when = BlockCountReply; bench.plan.blocks = blocks;
+                Bench bench({Jab}); bench.Only(Reversal::OnBlock); bench.plans.blocks = blocks;
                 DummyWatch watch;
                 // One block seen to its end first, so its blockstun is timed.
                 for (int frame = 0; frame < 10; ++frame) bench.Step(watch.Observe(block(static_cast<float>(frame)), 100));
@@ -123,11 +128,11 @@ int main() {
             Require(run(2, false) == 3, "A reply to two blocks did not begin in the first stun after them long enough to answer");
             // The count lowered while the dummy stands free after two blocks:
             // no reply for those, and the next block that makes two is replied to.
-            Bench lowered({Jab}); lowered.plan.when = BlockCountReply; lowered.plan.blocks = 3;
+            Bench lowered({Jab}); lowered.Only(Reversal::OnBlock); lowered.plans.blocks = 3;
             DummySeen two = Held(1, 5); two.blocks = 2;
             lowered.Step(two);
             for (int free = 0; free < 5; ++free) { DummySeen out = Free(1, free); out.blocks = 2; Require(!lowered.Step(out).made, "Two blocks were replied to with three asked"); }
-            lowered.plan.blocks = 2;
+            lowered.plans.blocks = 2;
             DummySeen later = Free(1, 5); later.blocks = 2;
             const auto stale = lowered.Step(later);
             Require(!stale.made && !stale.started && !lowered.session.Replying(), "A reply was made for blocks long over when the count was lowered");
@@ -139,7 +144,7 @@ int main() {
             // stun still begins, on the free frame plus timing less its lead
             // and the input lag, here two frames after it.
             Bench bench({Jab});
-            bench.plan.timing = MaxReplyTiming;
+            for (auto& reversal : bench.plans.by) reversal.timing = MaxReplyTiming;
             for (int i = 0; i < 5; ++i) Require(!bench.Step(Held(1, -1)).started, "A reply to a stun not timed began in it");
             int began = -1;
             for (int free = 0; free <= MaxReplyTiming && began < 0; ++free) if (bench.Step(Free(1, free)).started) began = free;
@@ -167,7 +172,7 @@ int main() {
             // the reply held, played back, from the first frame after the hit.
             const auto wake = [](const std::vector<Input>& slot, int timing, bool& heldFromHit, bool& charged) {
                 Bench bench({slot});
-                bench.plan.when = 3; bench.plan.timing = timing;
+                bench.Only(Reversal::WakeUp).timing = timing;
                 heldFromHit = charged = false;
                 for (int frame = 0; frame < 95; ++frame) {
                     DummySeen seen; seen.stretch = 1;
@@ -221,7 +226,7 @@ int main() {
             const auto choice = [](const std::vector<Input>& moves, int weight) { ReplyChoice c; c.moves = moves; c.anchor = 0; c.weight = weight; return c; };
             // Whether the dragon was pinned for the stretch, which then starts, or is dropped.
             const auto played = [&](Bench& bench, unsigned stretch, bool start) {
-                bench.replies.Observe(bench.plan, Held(stretch, 19), bench.session, 0);
+                bench.replies.Observe(bench.plans, Held(stretch, 19), bench.session, 0);
                 const auto* pending = bench.replies.Pending();
                 const bool second = pending && pending->frames.size() == Dragon.size();
                 if (start) { Require(bench.Stretch(stretch) != 1000, "A choice did not start"); bench.session.StopReply(); }
@@ -229,16 +234,16 @@ int main() {
                 return second;
             };
             Bench bench({});
-            bench.plan.choices = {choice(Jab, 1), choice(Dragon, 3)};
-            Require(ValidDummyPlan(bench.plan), "A plan with two choices was refused");
+            bench.Choices({choice(Jab, 1), choice(Dragon, 3)});
+            Require(ValidReplyPlans(bench.plans), "A plan with two choices was refused");
             int dragons = 0;
             for (unsigned stretch = 1; stretch <= 100; ++stretch) dragons += played(bench, stretch, false);
             Require(dragons > 60 && dragons < 90, "The random draw did not follow the weights");
-            bench.plan.order = Order::InOrder;
+            bench.plans.order = Order::InOrder;
             const bool a = played(bench, 101, false), b = played(bench, 102, true), c = played(bench, 103, true), d = played(bench, 104, false);
             Require(a == b && b != c && c != d, "The choices did not follow one another as replies started");
-            bench.plan.choices[0].weight = 0;
-            Require(!ValidDummyPlan(bench.plan), "A choice without a weight was accepted");
+            bench.plans.by[0].choices[0].weight = 0;
+            Require(!ValidReplyPlans(bench.plans), "A choice without a weight was accepted");
         }
         // Quick stand while a reply plays the dummy from the pad: the game
         // checks once, on the first frame on the ground, for a new press of

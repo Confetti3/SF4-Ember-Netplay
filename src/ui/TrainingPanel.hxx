@@ -27,11 +27,19 @@ void DrawTrainingPanel(const training::View& view, const TrainingSubmit& submit,
 // high at most, never over 80% of the screen, the theme's panel with its
 // accent as the border, its type shrunk to fit; it holds the keyboard and the
 // mouse. Draw in it while BeginLabWindow returns true; EndLabWindow always follows.
-bool BeginLabWindow(const std::string& title, int width, float tabs = 0);
+// `fresh`: the full-screen look drew in this window last frame, so ImGui's
+// measure of the content is the look's; this frame takes the window's size.
+bool BeginLabWindow(const std::string& title, int width, float tabs = 0, bool fresh = false);
 void EndLabWindow();
 // Shared by the live overlay and render tests; owns its geometry and input
 // focus. `width` is the player's Training controls width (PlayerPreferences).
+// The pages of the row table draw in the SF6-style look over the whole screen
+// (TrainingMenuDraw.hxx); Music, the phone remote and the readers keep the
+// centred window, `width` wide (TrainingFlyoutWidth).
 void DrawTrainingFlyout(const training::View& view, const TrainingSubmit& submit, const TrainingRoomStatus& room = {}, int width = netplay::TrainingWidthAuto, const PanelMusic& music = {});
+// Live view: LT (Tab on the keyboard) held on Screen Display hides the
+// controls this frame, so the fight and the training HUD show as they are.
+bool TrainingLiveView();
 // The Training controls' width on a screen `screen` wide at interface scale
 // `scale`, for `width` (PlayerPreferences::trainingWidth). Auto keeps the 820
 // they always had on a screen under 1600 units wide (a Steam Deck's is 1280),
@@ -102,6 +110,8 @@ gamepads::PositionNames TrainingPadNames();
 // Read by the game thread, so it is kept apart from the lab, and right from
 // SetTrainingDirectory on, which reads the lab's file at once.
 bool TrainingPadBackOn();
+// Shortcut Settings' On/Off flags, readable from the game thread.
+input::ShortcutFlags TrainingShortcuts();
 // The Replay tab's Takeover countdown, in seconds (0 Off, 1, 3 or 5; 1 at
 // first), saved in training.json; read by the game thread as a takeover or
 // its Retry counts in (sf4e__ReplayTakeover.hxx). Set from the overlay thread.
@@ -155,6 +165,8 @@ void ComboCheckPrompt(const training::View& view, bool shown);
 // Top of the room line as a fraction of the viewport height: under the game's
 // timer, round markers and name logos, which end about a quarter of the way down.
 constexpr float TrainingRoomStatusTop = .26f;
+// The recording's countdown (View::countdown) across the middle of the screen. Passive.
+void DrawTrainingCountdown(const training::View& view);
 // Where a member waiting in Training stands in their room, on one muted line.
 // Passive: takes no input.
 void DrawTrainingRoomStatus(const TrainingRoomStatus& status);
@@ -205,6 +217,9 @@ TrainingHudInput DrawTrainingShortcuts(const training::View& view, bool called, 
 // Empty when the strip was not drawn.
 struct TrainingStripShown { float textPixels = 0, width = 0, room = 0; std::vector<std::string> pieces; };
 const TrainingStripShown& LastTrainingStrip();
+// The "Hold for game menu" bar for a Start held held seconds that may still
+// be a tap (TrainingControls::StartHeld); false when too short to show.
+bool DrawTrainingHoldIndicator(double held);
 // The frame meter's window, alone over a rollback match or a replay the
 // runtime is watching, or with the training HUD.
 constexpr const char* FrameMeterWindow = "Training frame meter";

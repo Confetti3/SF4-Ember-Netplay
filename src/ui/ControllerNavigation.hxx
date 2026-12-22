@@ -16,7 +16,7 @@ struct ControllerSample {
     // While the menu is shown it also reaches the menu as MenuInput::Start,
     // which only the on-screen keyboard reads.
     enum Button : std::uint32_t { Up = 1, Down = 2, Left = 4, Right = 8, Confirm = 16, Back = 32, Menu = 64,
-        Fighter = 128, Options = 256, Chat = 512, PrevTab = 2048, NextTab = 4096, Describe = 8192 };
+        Fighter = 128, Options = 256, Chat = 512, PrevTab = 2048, NextTab = 4096, Describe = 8192, Peek = 16384 };
     int deviceType = -1, deviceIndex = -1;
     bool connected = false;
     std::uint32_t buttons = 0;
@@ -28,7 +28,7 @@ static_assert(ControllerSample::Up == MenuInput::Up && ControllerSample::Down ==
     ControllerSample::Confirm == MenuInput::Select && ControllerSample::Back == MenuInput::Back &&
     ControllerSample::Fighter == MenuInput::Fighter && ControllerSample::Options == MenuInput::Options &&
     ControllerSample::Chat == MenuInput::Chat && ControllerSample::PrevTab == MenuInput::PrevTab &&
-    ControllerSample::NextTab == MenuInput::NextTab && ControllerSample::Describe == MenuInput::Describe && ControllerSample::Menu == MenuInput::Start, "ControllerSample and MenuInput must number their buttons alike");
+    ControllerSample::NextTab == MenuInput::NextTab && ControllerSample::Describe == MenuInput::Describe && ControllerSample::Peek == MenuInput::Peek && ControllerSample::Menu == MenuInput::Start, "ControllerSample and MenuInput must number their buttons alike");
 static_assert((ControllerSample::Menu & (MenuInput::Up | MenuInput::Down | MenuInput::Left | MenuInput::Right |
     MenuInput::Select | MenuInput::Back | MenuInput::Fighter | MenuInput::Options | MenuInput::Chat)) == 0,
     "Start must not collide with a menu button");
@@ -76,7 +76,8 @@ inline const char* MenuShortcutGlyph(unsigned press, int deviceType, const input
 // MenuShortcuts' (ShortcutButtons), which leave out a stick's 3P button. Two
 // tab buttons pressed together step no tab. Start (the game's Start function on DirectInput) opens Ember.
 // RT, the fourth button of the bottom row on an Xbox-layout stick too, is the
-// accessibility button (Describe).
+// accessibility button (Describe). LT on an XInput pad is Peek (the Training
+// menu's Live view); on DirectInput that bit is a numbered button, often a punch.
 inline std::uint32_t ControllerButtons(std::uint32_t held,int deviceType=-1,std::uint32_t physical=0,const input::MenuButtons& menu={}) {
     std::uint32_t result = 0;
     if (held & 0x1) result |= ControllerSample::Up;
@@ -92,6 +93,7 @@ inline std::uint32_t ControllerButtons(std::uint32_t held,int deviceType=-1,std:
     if ((result & tabs) == tabs) result &= ~tabs;
     if (deviceType == input::PadXInput ? (physical & input::xinput::Start) != 0 : (held & 0x1000) != 0) result |= ControllerSample::Menu;
     if (shortcuts & input::xinput::RT) result |= ControllerSample::Describe;
+    if (deviceType == input::PadXInput && (shortcuts & input::xinput::LT)) result |= ControllerSample::Peek;
     return result;
 }
 

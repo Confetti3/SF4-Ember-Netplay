@@ -549,12 +549,6 @@ msgstr "聊天"
 msgid "screen.room_settings"
 msgstr "房间设置"
 
-msgid "screen.dummy_recording"
-msgstr "假想对手录制"
-
-msgid "screen.input_history"
-msgstr "输入记录"
-
 msgid "room.wait.leaving"
 msgstr "正在离开房间，等待连接关闭..."
 
@@ -2715,6 +2709,9 @@ msgstr "重置"
 msgid "training.hint.save"
 msgstr "保存"
 
+msgid "training.hint.hold_game_menu"
+msgstr "长按打开游戏菜单"
+
 msgid "training.save_recording"
 msgstr "录制另存为"
 
@@ -2744,9 +2741,6 @@ msgstr "没有已保存的录制。"
 
 msgid "training.dummy_recording"
 msgstr "假想对手录制"
-
-msgid "training.dummy_recording.detail"
-msgstr "将 P1 的操作录制到 P2 并回放。无需更改游戏设置：录制或回放时，Ember 会让假想对手接受 P2 的输入。"
 
 msgid "training.input_history"
 msgstr "输入记录"
@@ -2778,6 +2772,261 @@ msgstr "重置位置"
 msgid "training.position.reset.detail"
 msgstr "把双方角色放回保存时的位置。"
 
+msgid "training.menu.why.not_in_fight"
+msgstr "对战开始后可用。"
+
+msgid "training.menu.why.no_position"
+msgstr "请先保存位置。"
+
+msgid "training.menu.tab.basic"
+msgstr "基本设置"
+
+msgid "training.menu.tab.dummy"
+msgstr "木桩设置"
+
+msgid "training.menu.tab.recording"
+msgstr "录制设置"
+
+msgid "training.menu.tab.reversal"
+msgstr "反击设置"
+
+msgid "training.menu.tab.display"
+msgstr "画面显示"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "木桩逼角"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "左右选择墙边。确认后把木桩放到该角落、你站在它前面，然后回到对战。"
+
+msgid "training.menu.basic.corner_you"
+msgstr "自己背角"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "左右选择墙边。确认后把你放到该角落、木桩站在你前面，然后回到对战。"
+
+msgid "training.menu.basic.wall.left"
+msgstr "左墙"
+
+msgid "training.menu.basic.wall.right"
+msgstr "右墙"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "快捷键设置"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "对战中可用的按键，以及重置和保存位置的按键。"
+
+msgid "training.menu.disp.count"
+msgstr "{0}/{1}"
+
+msgid "training.menu.disp.live"
+msgstr "实时查看"
+
+msgid "training.menu.disp.live.value"
+msgstr "按住{0}"
+
+msgid "training.menu.disp.live.detail"
+msgstr "按住{0}可隐藏此菜单并查看战斗，松开后返回。"
+
+msgid "training.menu.preview"
+msgstr "预览"
+
+msgid "training.menu.preview.meter"
+msgstr "帧数表绘制出来的样子。"
+
+msgid "training.menu.preview.boxes"
+msgstr "战斗中会显示的判定框。"
+
+msgid "training.menu.preview.inputs"
+msgstr "输入的显示方式。"
+
+msgid "training.menu.preview.data"
+msgstr "包含各部分的数据面板。"
+
+msgid "training.menu.preview.hud"
+msgstr "此大小下的HUD数字。"
+
+msgid "training.menu.preview.live"
+msgstr "按住{0}：实时查看"
+
+msgid "training.menu.disp.meter"
+msgstr "帧数表"
+
+msgid "training.menu.dummy.controls"
+msgstr "操作"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "由谁操作木桩：木桩自己、CPU，或使用2P手柄的第二位玩家。"
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "木桩"
+
+msgid "training.menu.dummy.action"
+msgstr "动作"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "操作为木桩时木桩的动作。"
+
+msgid "training.menu.rec.carousel"
+msgstr "模式"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "左右切换录制和回放。"
+
+msgid "training.menu.rec.playback"
+msgstr "回放"
+
+msgid "training.menu.rec.slot.target"
+msgstr "录制到此"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "已录制{0}帧。左右切换是否用于回放和反击。"
+
+msgid "training.menu.rec.slot.empty"
+msgstr "此栏位还没有录制内容。"
+
+msgid "training.menu.rec.slot.choose"
+msgstr "确认后把此栏位设为录制目标。"
+
+msgid "training.menu.rec.slot.play"
+msgstr "确认后回放此栏位。"
+
+msgid "training.menu.rec.start.detail"
+msgstr "待机后从下一次按键开始录制；首次输入则从待机后的第一个按键或方向开始。"
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "录制开始前在屏幕上倒数的秒数。"
+
+msgid "training.menu.rec.mode.detail"
+msgstr "回放栏位一次，或循环直到停止。"
+
+msgid "training.menu.rev.carousel"
+msgstr "反击"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "左右切换起身、防御时、被击中时。三者可同时开启。"
+
+msgid "training.menu.rev.on.detail"
+msgstr "发生此情况时木桩会用招式反击。"
+
+msgid "training.menu.rev.with.detail"
+msgstr "木桩用什么反击：任一开启的栏位、某一个栏位，或开启的录像。"
+
+msgid "training.menu.rev.slots"
+msgstr "反击栏位"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "反击可使用的8个已输入招式栏位。"
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0}/{1} 开启"
+
+msgid "training.menu.rev.order.detail"
+msgstr "已输入栏位的顺序。录像按回放顺序。"
+
+msgid "training.menu.sc.func"
+msgstr "功能键"
+
+msgid "training.menu.sc.func.detail"
+msgstr "点按重置位置；按住后松开即保存。"
+
+msgid "training.menu.sc.menu"
+msgstr "打开训练菜单"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "点按Start或按F6打开和关闭此菜单。"
+
+msgid "training.menu.sc.game_menu"
+msgstr "游戏菜单"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "按住Start半秒打开游戏自带的暂停菜单。"
+
+msgid "training.menu.sc.corner"
+msgstr "角落"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "按住功能键再按左或右：木桩到该角落。再加下则是你过去。"
+
+msgid "training.menu.sc.corner_you"
+msgstr "你的角落"
+
+msgid "training.menu.sc.menu.why"
+msgstr "手柄没有其他菜单按钮时，请保持开启。"
+
+msgid "training.menu.sc.record.detail"
+msgstr "录制到所选栏位，或停止录制。"
+
+msgid "training.menu.sc.play.detail"
+msgstr "回放所选录像，或停止。"
+
+msgid "training.menu.sc.hud"
+msgstr "隐藏HUD"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "隐藏和显示训练HUD。"
+
+msgid "training.menu.why.not_reported"
+msgstr "游戏尚未报告。"
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "操作不是木桩。"
+
+msgid "training.menu.why.needs_block"
+msgstr "需要开启防御时反击。"
+
+msgid "training.menu.why.music_hook"
+msgstr "音乐钩子已关闭。"
+
+msgid "training.menu.why.slot_empty"
+msgstr "所选栏位为空。"
+
+msgid "training.menu.why.no_files"
+msgstr "没有已保存的录像。"
+
+msgid "training.menu.why.reversal_off"
+msgstr "请先开启{0}反击。"
+
+msgid "training.menu.why.slots_empty"
+msgstr "所有栏位已为空。"
+
+msgid "training.menu.why.meter_off"
+msgstr "帧数表已关闭。"
+
+msgid "training.menu.why.needs_classic"
+msgstr "需要经典帧数表。"
+
+msgid "training.menu.why.check_running"
+msgstr "检查进行中时不可用。"
+
+msgid "training.menu.why.record_combo"
+msgstr "请先录制连段。"
+
+msgid "training.countdown"
+msgstr "即将开始录制"
+
+msgid "training.menu.restore"
+msgstr "恢复默认设置"
+
+msgid "training.menu.restore.detail"
+msgstr "此页的所有设置恢复为初始状态。槽位、录制和保存的位置保持不变。"
+
+msgid "training.menu.restored"
+msgstr "已恢复默认设置"
+
+msgid "training.menu.rev.shared"
+msgstr "三者共用"
+
+msgid "training.menu.hint.game_menu"
+msgstr "长按：游戏菜单"
+
+msgid "training.menu.hint.flip"
+msgstr "开 / 关"
+
+msgid "training.menu.live"
+msgstr "长按：实时查看"
+
 msgid "training.position.saved"
 msgstr "已保存位置。"
 
@@ -2789,24 +3038,6 @@ msgstr "左右切换；立即在游戏中生效。"
 
 msgid "training.reply"
 msgstr "木桩反击"
-
-msgid "training.reply.detail"
-msgstr "木桩在重新获得自由后自行做出的动作，用来惩罚掉落的连段或不安全的收尾：它使用已开启的某个反击槽位；没有槽位开启时，则播放已开启的录像。"
-
-msgid "training.reply.hit"
-msgstr "连招断掉后"
-
-msgid "training.reply.block"
-msgstr "防御后"
-
-msgid "training.reply.rise"
-msgstr "起身时"
-
-msgid "training.reply.any"
-msgstr "每次恢复时"
-
-msgid "training.reply.block_count"
-msgstr "防御指定次数后"
 
 msgid "training.reply.blocks"
 msgstr "反击前的防御次数"
@@ -2844,8 +3075,32 @@ msgstr "反击按键落在木桩第一个可行动帧之后的帧数。硬直的
 msgid "training.reply.order"
 msgstr "反击顺序"
 
-msgid "training.reply.order.detail"
-msgstr "木桩如何在已开启的槽位中选择：随机（按各槽位的权重），或按顺序（一个接一个）。"
+msgid "training.menu.rev.mode.wake"
+msgstr "起身"
+
+msgid "training.menu.rev.mode.block"
+msgstr "防御时"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "被击中时"
+
+msgid "training.menu.rev.wake.on"
+msgstr "起身反击"
+
+msgid "training.menu.rev.block.on"
+msgstr "防御反击"
+
+msgid "training.menu.rev.hit.on"
+msgstr "被击反击"
+
+msgid "training.menu.rev.with"
+msgstr "反击内容"
+
+msgid "training.menu.rev.with.any"
+msgstr "任意槽位"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "录制"
 
 msgid "training.reply.slot"
 msgstr "反击槽位 {0}"
@@ -2997,9 +3252,6 @@ msgstr "自动回复"
 msgid "training.close_controls"
 msgstr "关闭训练操作"
 
-msgid "training.close_controls.detail"
-msgstr "关闭 Ember。如 SF4 暂停菜单仍打开，请将其关闭以继续。"
-
 msgid "training.back_to_room"
 msgstr "返回房间"
 
@@ -3009,17 +3261,8 @@ msgstr "离开训练并返回 {0}。您在房间中的座位会保留。"
 msgid "training.slot"
 msgstr "槽位 {0}"
 
-msgid "training.slot_selected"
-msgstr "槽位 {0}／已选"
-
-msgid "training.slot.detail"
-msgstr "已录制 {0} 帧。选择可开启或关闭此槽位：播放和木桩反击使用已开启的槽位。槽位会为此木桩角色保留，直到关闭游戏。"
-
 msgid "training.slot.empty"
 msgstr "空"
-
-msgid "training.slot.empty_detail"
-msgstr "尚未录制。选择即可将此槽位用于录制。"
 
 msgid "training.record"
 msgstr "录制"
@@ -3027,17 +3270,11 @@ msgstr "录制"
 msgid "training.record.overwrite"
 msgstr "覆盖此槽位并返回练习。"
 
-msgid "training.record.choose"
-msgstr "左右键选择要录制的槽位，下方各项也使用此槽位。"
-
 msgid "training.record.standby_detail"
 msgstr "待机：P1 操控木桩并返回练习。按 {0} 或 {1} 开始录制，再按一次停止。"
 
 msgid "training.play"
 msgstr "播放"
-
-msgid "training.play.on_detail"
-msgstr "按播放顺序选择一个已开启的槽位播放，并返回练习。录制会按木桩面向的一侧播放。左右键选择是否重复；每次重复都会重新选择。"
 
 msgid "training.order"
 msgstr "播放顺序"
@@ -3053,9 +3290,6 @@ msgstr "播放和木桩反击如何在已开启的槽位中选择。"
 
 msgid "training.play.once"
 msgstr "单次"
-
-msgid "training.no_recordings_on"
-msgstr "没有已开启的录制"
 
 msgid "training.stop"
 msgstr "停止"
@@ -3092,6 +3326,18 @@ msgstr "待机：P1 正在操控木桩。按 {0} 或 {1} 开始录制。"
 
 msgid "training.standby"
 msgstr "待机"
+
+msgid "training.menu.rec.start"
+msgstr "开始录制"
+
+msgid "training.menu.rec.start.standby"
+msgstr "待机后"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "首次输入时"
+
+msgid "training.menu.rec.countdown"
+msgstr "倒计时"
 
 msgid "training.recording_suspended"
 msgstr "打开操作界面时暂停录制"
@@ -3281,12 +3527,6 @@ msgstr "HUD 大小"
 
 msgid "training.meter.hud_size.detail"
 msgstr "设置训练 HUD 文字和条的大小。界面大小也会放大它。"
-
-msgid "training.meter.settings"
-msgstr "计量表设置"
-
-msgid "training.meter.settings.detail"
-msgstr "计量表的位置、保留的历史长度以及暂停后的处理。"
 
 msgid "training.meter.classic"
 msgstr "经典计量表"
@@ -6626,14 +6866,8 @@ msgstr "Ultra 音乐"
 msgid "training.data.ultra_music.detail"
 msgstr "双方 Ultra 都就绪时，音乐切换为 Ultra 曲目。关闭则保持场景音乐。训练模式和练习房间对战。"
 
-msgid "training.color_key"
-msgstr "颜色图例"
-
 msgid "training.dummy"
 msgstr "训练人偶"
-
-msgid "training.position"
-msgstr "位置"
 
 msgid "training.start_frames"
 msgstr "起手 {0} 帧"
@@ -10643,9 +10877,6 @@ msgstr "机台 {0} 和 {1}"
 
 msgid "training.combo_check"
 msgstr "连段检查"
-
-msgid "training.combo_check.detail"
-msgstr "将你的连段以其他角色作为木桩，在站立和下蹲时播放，并显示每个角色被打中了多少下。"
 
 msgid "training.combo_check.record"
 msgstr "你的连段"

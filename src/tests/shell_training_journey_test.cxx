@@ -7,6 +7,7 @@
 #include "../netplay/RoomPreferences.hxx"
 #include "../ui/MenuRows.hxx"
 #include "../ui/TrainingInRoom.hxx"
+#include "../ui/TrainingRows.hxx"
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -441,12 +442,16 @@ void TrainingJourneys() {
  HeadlessImGui imgui;auto& io=imgui.io;
  training::View v;v.available=v.ready=v.checkpoint=true;v.generation=77;v.lengths[0]=20;v.on[0]=true;v.playable=v.replyable=1;
  std::vector<training::Command> commands;
- training::DummyPlan runtimePlan;
+ // The runtime's plans, and the first reversal that is on as it plays: when,
+ // the stun it answers (0 with all off), and its values; order is the three's.
+ struct RuntimePlan{int when=0,timing=0;std::vector<training::ReplyChoice> choices;training::Order order=training::Order::Random;};
+ RuntimePlan runtimePlan;training::ReplyPlans lastPlans;
  bool queueOpen=true;
  const auto submit=[&](training::Command c){
   if(!queueOpen)return false;
-  if(c.action==training::Action::DummyPlan){
-   Check(training::ValidDummyPlan(c.plan),"Reply command failed the runtime validator");runtimePlan=c.plan;
+  if(c.action==training::Action::DummyPlans){
+   Check(training::ValidReplyPlans(c.plans),"Reply command failed the runtime validator");lastPlans=c.plans;runtimePlan={};runtimePlan.order=c.plans.order;
+   for(int i=training::ReversalCount-1;i>=0;--i)if(c.plans.by[i].on)runtimePlan={training::ReversalWhen[i],c.plans.by[i].timing,c.plans.by[i].choices,c.plans.order};
   }
   commands.push_back(c);return true;
  };
@@ -456,7 +461,7 @@ void TrainingJourneys() {
  const auto folder=std::filesystem::temp_directory_path()/("sf4e-shell-training-"+
   std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
  std::filesystem::create_directories(folder);
- {std::ofstream file(folder/"training.json");file<<R"({"reply":{"when":4,"moves":"not a move"},"keys":{"reset_position":10,"pad_back":false}})";}
+ {std::ofstream file(folder/"training.json");file<<R"({"reply":{"when":4,"moves":"not a move"},"keys":{"reset_position":10,"pad_back":false},"panel":{"tab":"display"}})";}
  // The game thread's View on the pad is the file's as soon as the folder is known, before anything else reads the lab.
  SetTrainingDirectory(folder.wstring());
  Check(!TrainingPadBackOn(),"View on the pad read its default before the lab was loaded");
@@ -471,55 +476,96 @@ void TrainingJourneys() {
  Check(commands.empty()&&failed&&!notice.empty(),"Invalid saved reply silently selected the recording slot");
  Check(TrainingHotkeyBound(10)&&TrainingHotkeyBound(1),"Loaded colliding position keys did not resolve the fallback pair");
  ImGui::Render();
- // Keys only: the pad's own journey is below.
+ // Keys only: the pad's own journey is below. PgUp and PgDn step the tabs.
  ui::TrainingRoomStatus here;
+ constexpr unsigned PgUp=64,PgDn=128;
  auto frame=[&](unsigned held=0){io.DeltaTime=1.f/60;SetMenuInput({0,0});
-  const ImGuiKey keys[]={ImGuiKey_UpArrow,ImGuiKey_DownArrow,ImGuiKey_LeftArrow,ImGuiKey_RightArrow,ImGuiKey_Enter,ImGuiKey_Escape};
-  for(unsigned i=0;i<6;++i)io.AddKeyEvent(keys[i],(held&(1u<<i))!=0);
+  const ImGuiKey keys[]={ImGuiKey_UpArrow,ImGuiKey_DownArrow,ImGuiKey_LeftArrow,ImGuiKey_RightArrow,ImGuiKey_Enter,ImGuiKey_Escape,ImGuiKey_PageUp,ImGuiKey_PageDown};
+  for(unsigned i=0;i<8;++i)io.AddKeyEvent(keys[i],(held&(1u<<i))!=0);
   ImGui::NewFrame();
   DrawTrainingFlyout(v,submit,here);ImGui::Render();};
  auto press=[&](unsigned held){frame();frame(held);frame();};
+ // A key the menu reads beside its own (Q, E, Delete, F).
+ auto key=[&](ImGuiKey k){frame();io.AddKeyEvent(k,true);frame();io.AddKeyEvent(k,false);frame();};
+ // The controls closed and opened again: a frame they are not drawn on, then one they are.
+ auto reopen=[&]{io.DeltaTime=1.f/60;ImGui::NewFrame();ImGui::Render();frame();};
  auto reach=[&](const char* id){frame();for(int i=0;i<100&&TrainingNavigation().Focus()!=id;++i)press(MenuInput::Up);
+  if(TrainingNavigation().TabsFocused())press(MenuInput::Down);
   for(int i=0;i<100&&TrainingNavigation().Focus()!=id;++i)press(MenuInput::Down);
-  Check(TrainingNavigation().Focus()==id,"Training entry unreachable");};
+  Check(TrainingNavigation().Focus()==id,(std::string("Training entry unreachable: ")+id).c_str());};
  auto choose=[&](const char* id){reach(id);press(MenuInput::Select);};
+ auto tabTo=[&](const char* tab){frame();for(int i=0;i<7&&TrainingNavigation().Screen()!=tab;++i)press(PgDn);
+  Check(TrainingNavigation().Screen()==tab,(std::string("Tab unreachable by PgDn: ")+tab).c_str());};
  frame();
- Check(TrainingNavigation().Focus()=="recording","Removed save-position section is still in training navigation");
- press(MenuInput::Down);
- Check(TrainingNavigation().Focus()=="history","Removed frame panel is still in training navigation");
+ // The controls open on the tab training.json kept, and each tab changed to is kept there.
+ const auto savedTab=[&]{std::ifstream file(folder/"training.json");nlohmann::json practice;file>>practice;return practice["panel"].value("tab",std::string());};
+ Check(TrainingNavigation().Screen()=="display","The controls did not open on the tab training.json kept");
+ press(PgDn);Check(TrainingNavigation().Screen()=="check"&&savedTab()=="check","The tab changed to was not kept in training.json");
+ press(PgDn);
+ Check(TrainingNavigation().Screen()=="basic"&&TrainingNavigation().Focus()=="basic.save-pos"&&savedTab()=="basic","The controls did not reach Basic Settings");
+ // The six tabs, in the strip's order, wrap both ways.
+ {
+  const char* order[]={"basic","dummy","recording","reply","display","check"};
+  for(int i=1;i<=6;++i){press(PgDn);Check(TrainingNavigation().Screen()==order[i%6],"PgDn did not step to the next tab");}
+  press(PgUp);Check(TrainingNavigation().Screen()=="check","PgUp did not wrap to the last tab");
+  press(PgDn);Check(TrainingNavigation().Screen()=="basic","PgDn did not wrap to the first tab");
+  // Q and E step them too.
+  key(ImGuiKey_E);Check(TrainingNavigation().Screen()=="dummy","E did not step to the next tab");
+  key(ImGuiKey_Q);key(ImGuiKey_Q);Check(TrainingNavigation().Screen()=="check","Q did not wrap to the last tab");
+  key(ImGuiKey_E);Check(TrainingNavigation().Screen()=="basic","E did not wrap to the first tab");
+ }
+ // Restore default (Delete) asks first, on Cancel; Back keeps the page as it
+ // is, and confirmed it puts the page's settings back, the focus where it was.
+ {
+  tabTo("display");reach("disp.frames");press(MenuInput::Right);
+  Check(TrainingMeterOptions().shown==90,"Frames shown did not step to 90");
+  key(ImGuiKey_Delete);
+  Check(TrainingNavigation().Confirming()&&!TrainingNavigation().ConfirmSelected(),"Delete did not ask before restoring the defaults");
+  press(MenuInput::Back);frame();
+  Check(!TrainingNavigation().Confirming()&&TrainingMeterOptions().shown==90&&TrainingNavigation().Focus()=="disp.frames","Cancelled Restore default changed the page or lost the focus");
+  key(ImGuiKey_Delete);press(MenuInput::Right);press(MenuInput::Select);frame();
+  Check(TrainingMeterOptions().shown==60&&TrainingNavigation().Focus()=="disp.frames","Restore default did not put the page's settings back");
+  tabTo("basic");
+ }
  // The pad drives the controls as the keys do: a press moves the highlight
- // and turns the prompts to the pad's, Select opens a page, Back returns, and
- // Back at the root closes the controls.
+ // and turns the prompts to the pad's, LB and RB step the tabs, Select opens
+ // a page under a tab, Back returns to the tab, and Back on a tab closes the controls.
  {
   SetMenuGlyphs(3,0x40000,0x20000);
   const auto padFrame=[&](unsigned held){io.DeltaTime=1.f/60;SetMenuInput({held,0});ImGui::NewFrame();DrawTrainingFlyout(v,submit);ImGui::Render();};
   const auto padPress=[&](unsigned held){padFrame(0);padFrame(held);padFrame(0);};
-  padPress(MenuInput::Up);
-  Check(TrainingNavigation().Focus()=="recording"&&!KeyboardPrompts(),"The pad did not move the training controls or take their prompts");
-  padPress(MenuInput::Select);Check(TrainingNavigation().Screen()=="recording","Pad Select did not open a training page");
-  padPress(MenuInput::Back);Check(TrainingNavigation().Screen()=="home","Pad Back did not return to the training root");
+  padPress(MenuInput::Down);
+  Check(TrainingNavigation().Focus()=="basic.reset-pos"&&!KeyboardPrompts(),"The pad did not move the training controls or take their prompts");
+  padPress(MenuInput::NextTab);Check(TrainingNavigation().Screen()=="dummy","RB did not step to the next tab");
+  padPress(MenuInput::PrevTab);padPress(MenuInput::PrevTab);Check(TrainingNavigation().Screen()=="check","LB did not wrap to the last tab");
+  padPress(MenuInput::NextTab);Check(TrainingNavigation().Screen()=="basic","RB did not wrap to the first tab");
+  for(int i=0;i<20&&TrainingNavigation().Focus()!="basic.shortcuts";++i)padPress(MenuInput::Down);
+  padPress(MenuInput::Select);Check(TrainingNavigation().Screen()=="shortcuts","Pad Select did not open Shortcut Settings");
+  padPress(MenuInput::Back);Check(TrainingNavigation().Screen()=="basic","Pad Back did not return to its tab");
   TakeForwardedMenuAction();padPress(MenuInput::Back);
-  Check(TakeForwardedMenuAction().kind==MenuAction::Close,"Pad Back at the root did not close the training controls");
+  Check(TakeForwardedMenuAction().kind==MenuAction::Close,"Pad Back on a tab did not close the training controls");
   SetMenuGlyphs(1,0,0);
  }
- // Back to the room: in a room's Training the controls have a row for it just
- // above Close, and outside one they have none. The row sends the same request
- // as F10 (TrainingBackToRoomPress) and closes the controls.
+ // Opened again, the controls are on the tab last used.
+ reopen();
+ Check(TrainingNavigation().Screen()=="basic","The controls did not open again on the tab last used");
+ // Back to the room: in a room's Training Basic Settings has a row for it,
+ // its last, and outside one it has none. The row sends the same request as
+ // F10 (TrainingBackToRoomPress) and closes the controls.
  {
   std::vector<MenuEntry> shown;
   SetMenuEntriesProbe([&](const std::vector<MenuEntry>& rows){shown=rows;});
-  const auto ids=[&]{std::vector<std::string> all;for(const auto& row:shown)all.push_back(row.id);return all;};
-  const auto position=[&](const char* id){const auto all=ids();return static_cast<int>(std::find(all.begin(),all.end(),id)-all.begin());};
+  const auto has=[&](const char* id){return std::any_of(shown.begin(),shown.end(),[&](const MenuEntry& row){return row.id==id;});};
   frame();
-  Check(position("back-to-room")==static_cast<int>(shown.size()),"Training outside a room offered the way back to a room");
+  Check(!has("basic.back-to-room"),"Training outside a room offered the way back to a room");
   room::Snapshot joined;joined.roomEpoch=5;joined.name="Friday Night";joined.localMember=1;
   room::Member member;member.id=1;member.name="Me";joined.members={member};
   here=ui::DescribeTrainingRoom(joined,0);frame();
-  Check(position("back-to-room")==static_cast<int>(shown.size())-2&&shown.back().id=="return","The way back to the room was not the row above Close");
-  const auto& back=shown[position("back-to-room")];
+  Check(!shown.empty()&&shown.back().id=="basic.back-to-room","The way back to the room was not Basic's last row");
+  const auto back=shown.back();
   Check(back.label==loc::T("training.back_to_room")&&back.detail.find("Friday Night")!=std::string::npos,"The way back did not name the room");
   commands.clear();TakeForwardedMenuAction();
-  choose("back-to-room");
+  choose("basic.back-to-room");
   Check(commands.size()==1&&commands[0].action==training::Action::LeaveToRoom&&commands[0].generation==v.generation,"The row did not send the return to the room");
   Check(TakeForwardedMenuAction().kind==MenuAction::Close,"The row did not close the controls");
   // F10 sends the same request; a full queue is told, as the other presses are.
@@ -527,98 +573,97 @@ void TrainingJourneys() {
   Check(commands.size()==1&&commands[0].action==training::Action::LeaveToRoom&&commands[0].generation==v.generation,"F10 did not send the return to the room");
   queueOpen=false;commands.clear();TrainingBackToRoomPress(v,submit);queueOpen=true;
   bool refused=false;Check(commands.empty()&&!TrainingNotice(refused).empty()&&refused,"A refused return was not told");
-  here={};SetMenuEntriesProbe({});frame();
+  here={};SetMenuEntriesProbe({});reopen();
  }
- // A tab clicked over a page's reader (Frame data, a player's) replaces that
- // page, reader and all, so one Back reaches the lab.
+ // A tab clicked on the strip opens it; one Back from it closes the controls.
  {
   ImVec2 stripMin{},stripMax{};
   SetMenuCardProbe([&](const char* id,ImVec2 min,ImVec2 max){if(!std::strcmp(id,"tabs")){stripMin=min;stripMax=max;}});
-  choose("frame-data");choose("p1");
-  Check(TrainingNavigation().Screen()=="frame-data"&&TrainingNavigation().Reading(),"A player's frame data did not open in its reader");
-  // The strip's right end steps to the next tab (Training HUD).
+  tabTo("display");frame();
+  // The strip's right end steps to the next tab (Combo Check).
   const ImVec2 next(stripMax.x-15,stripMin.y+22*Scale());
   io.AddMousePosEvent(next.x,next.y);frame();io.AddMouseButtonEvent(0,true);frame();io.AddMouseButtonEvent(0,false);frame();frame();
   SetMenuCardProbe({});
-  Check(TrainingNavigation().Screen()=="hud"&&!TrainingNavigation().Reading(),"The tab clicked over the reader did not open");
-  press(MenuInput::Back);
-  Check(TrainingNavigation().Screen()=="home","Back from a tab clicked over a reader did not reach the lab");
+  Check(TrainingNavigation().Screen()=="check","The tab clicked on the strip did not open");
+  io.AddMousePosEvent(-1,-1);frame();
+  TakeForwardedMenuAction();press(MenuInput::Back);
+  Check(TakeForwardedMenuAction().kind==MenuAction::Close,"Back from a clicked tab did not close the controls");
+  reopen();
  }
- choose("recording");choose("record");press(MenuInput::Select);Check(commands.empty(),"Overwrite default not Cancel");
- choose("record");
+ // A player's last move opens in its reader under Screen Display.
+ tabTo("display");choose("disp.lastmove");Check(TrainingNavigation().Screen()=="last-move","Last move did not open its page");
+ choose("lastmove.p1");Check(TrainingNavigation().Reading(),"A player's frame data did not open in its reader");
+ press(MenuInput::Back);press(MenuInput::Back);Check(TrainingNavigation().Screen()=="display","Back from the reader did not reach its tab");
+ // Recording: Select on the slot that records, already recorded, asks first, on Cancel.
+ tabTo("recording");choose("rec.slot-0");press(MenuInput::Select);Check(commands.empty(),"Overwrite default not Cancel");
+ choose("rec.slot-0");
  io.AddMousePosEvent(5,5);frame();io.AddMouseButtonEvent(0,true);frame();io.AddMouseButtonEvent(0,false);frame();
  Check(TrainingNavigation().Confirming()&&commands.empty()&&(TakeForwardedMenuAction().kind!=MenuAction::Close),"Outside click dismissed or submitted training confirmation");
  Check(io.WantCaptureKeyboard&&io.WantCaptureMouse,"Flyout lost input capture outside its bounds");
- press(MenuInput::Right);press(MenuInput::Select);Check(commands.size()==1&&(TakeForwardedMenuAction().kind!=MenuAction::Close),"Record returned before command acceptance");
+ io.AddMousePosEvent(-1,-1);frame();
+ press(MenuInput::Right);press(MenuInput::Select);
+ Check(commands.size()==1&&commands.back().action==training::Action::AdvanceRecording&&(TakeForwardedMenuAction().kind!=MenuAction::Close),"Record returned before command acceptance");
  v.acks.Note(commands.back().requestId,false);frame();Check((TakeForwardedMenuAction().kind!=MenuAction::Close),"Failed command closed training");
- choose("play");Check(commands.back().action==training::Action::Play&&(TakeForwardedMenuAction().kind!=MenuAction::Close),"Play command dispatch");
+ // Playback: Select on a recorded slot plays it, and the controls close once the game took it.
+ reach("rec.carousel");press(MenuInput::Right);
+ Check(TrainingNavigation().Screen()=="recording"&&TrainingNavigation().Focus()=="rec.carousel","The carousel did not keep the focus");
+ choose("rec.slot-0");Check(commands.back().action==training::Action::Play&&(TakeForwardedMenuAction().kind!=MenuAction::Close),"Play command dispatch");
  // Untracked commands applied after it in the same game frame do not hide its result.
  v.acks.Note(commands.back().requestId,true);v.acks.Note(0,false);frame();Check((TakeForwardedMenuAction().kind==MenuAction::Close),"Accepted playback did not return to practice");
- press(MenuInput::Back);Check(TrainingNavigation().Screen()=="home"&&(TakeForwardedMenuAction().kind!=MenuAction::Close),"Back skipped the training root");
- // Both sides of the recording grid breakpoint retain list adjustment in
- // the full-width footer. Load must select the file before submitting it.
- // Training controls width: Auto opens wide enough for every tab on a 1080p
- // screen and as before (820) on a Steam Deck's; a share is of the screen.
+ reopen();Check(TrainingNavigation().Screen()=="recording","The controls did not open again on Recording");
  {
-  const auto opened=[&](ImVec2 screen,int width){io.DisplaySize=screen;io.DeltaTime=1.f/60;ImGui::NewFrame();DrawTrainingFlyout(v,submit,here,width);ImGui::Render();
-   const auto* w=ImGui::FindWindowByName("###TrainingControls");return w?w->Size.x:0.f;};
-  const float s=Scale(),wide=opened(ImVec2(1920,1080),netplay::TrainingWidthAuto);
-  Check(wide>820*s&&wide<=1920*.8f,"Auto did not widen the Training controls on a 1080p screen");
-  Check(opened(ImVec2(1280,800),netplay::TrainingWidthAuto)==820*s,"Auto changed the Training controls on a Steam Deck's screen");
-  Check(opened(ImVec2(1920,1080),50)==960&&opened(ImVec2(1920,1080),80)==1536,"A share did not set the Training controls' width");
-  Check(TrainingFlyoutWidth(netplay::TrainingWidthAuto,1920,1,2000)==1536&&TrainingFlyoutWidth(netplay::TrainingWidthAuto,1920,1,700)==820,"Auto went past 80% or below 820");
-  Check(TrainingFlyoutWidth(netplay::TrainingWidthAuto,1280,1,2000)==820&&TrainingFlyoutWidth(netplay::TrainingWidthAuto,1599,1,2000)==820&&TrainingFlyoutWidth(netplay::TrainingWidthAuto,2560,1.5f,1500)==1500,
-   "Auto widened under 1600 units, or did not follow the tabs above");
-  Check(TrainingFlyoutWidth(40,1000,1,0)==500&&TrainingFlyoutWidth(80,1280,2,0)==1024,"A share went below the text's 500 or past 80%");
-  // Music settings, the same window, takes the same width: Auto, with no tabs, is its usual 820.
-  const auto music=[&](ImVec2 screen,int width){io.DisplaySize=screen;io.DeltaTime=1.f/60;ImGui::NewFrame();DrawMusicSettings({},width);ImGui::Render();
-   const auto* w=ImGui::FindWindowByName("###MusicSettings");return w?w->Size.x:0.f;};
-  Check(music(ImVec2(1920,1080),netplay::TrainingWidthAuto)==820*s&&music(ImVec2(1920,1080),50)==960,"Music settings did not take the Training controls width");
- }
- for(float width:{800.f,1920.f}){
-  io.DisplaySize=ImVec2(width,1080);frame();choose("recording");
   std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});frame();
-  Check((rows[0].height==30)==(width==1920),"Recording breakpoint fixture used the wrong layout");
   // Play's Left and Right choose once or looped, without playing.
-  reach("play");commands.clear();press(MenuInput::Right);
-  Check(commands.size()==1&&commands.back().action==training::Action::Loop&&commands.back().loop,"Play Right did not loop in the recording footer");
+  reach("rec.mode");commands.clear();press(MenuInput::Right);
+  Check(commands.size()==1&&commands.back().action==training::Action::Loop&&commands.back().loop,"Play Right did not loop");
   v.acks.Note(commands.back().requestId,true);frame();
   commands.clear();press(MenuInput::Left);
-  Check(commands.size()==1&&commands.back().action==training::Action::Loop&&!commands.back().loop,"Play Left did not play once in the recording footer");
+  Check(commands.size()==1&&commands.back().action==training::Action::Loop&&!commands.back().loop,"Play Left did not play once");
   v.acks.Note(commands.back().requestId,true);frame();
-  choose("load-recording");commands.clear();press(MenuInput::Right);
-  const auto load=std::find_if(rows.begin(),rows.end(),[](const MenuEntry& row){return row.id=="load-recording";});
+  // Load must select the file before submitting it.
+  choose("rec.load");commands.clear();press(MenuInput::Right);
+  const auto load=std::find_if(rows.begin(),rows.end(),[](const MenuEntry& row){return row.id=="rec.load";});
   Check(load!=rows.end()&&load->value=="Second"&&commands.empty(),"Load recording Right did not select the second file");
   press(MenuInput::Select);Check(commands.size()==1&&commands.back().action==training::Action::Load&&commands.back().frames.size()==7,"Load recording submitted the wrong selected file");
   commands.clear();press(MenuInput::Left);press(MenuInput::Select);
   Check(commands.size()==1&&commands.back().action==training::Action::Load&&commands.back().frames.size()==3,"Load recording Left did not restore the first file");
-  commands.clear();choose("mirror");
-  Check(commands.size()==1&&commands.back().action==training::Action::Mirror,"Mirror did not send its command");
-  v.acks.Note(commands.back().requestId,true);frame();
-  // Select turns a recorded slot off and on, and chooses an empty one for
-  // Record. In the grid Up and Down keep to a column, so the slots are focused directly.
-  const auto slot=[&](const char* id){TrainingNavigation().Focus(id,rows);frame();Check(TrainingNavigation().Focus()==id,"Slot row unreachable");};
-  commands.clear();slot("slot-0");press(MenuInput::Select);
-  Check(commands.size()==1&&commands.back().action==training::Action::SlotOn&&commands.back().slot==0&&!commands.back().on,"Select did not turn the recorded slot off");
-  v.acks.Note(commands.back().requestId,true);frame();
-  commands.clear();slot("slot-1");press(MenuInput::Select);
-  Check(commands.size()==1&&commands.back().action==training::Action::Select&&commands.back().slot==1,"Select did not choose the empty slot for Record");
-  v.acks.Note(commands.back().requestId,true);frame();
-  // Left and Right on Record choose the slot it records into.
-  commands.clear();reach("record");press(MenuInput::Right);
-  Check(commands.size()==1&&commands.back().action==training::Action::Select&&commands.back().slot==1,"Right on Record did not choose the next slot");
-  v.acks.Note(commands.back().requestId,true);frame();
   // The order row: Right picks in order, Left at random.
-  commands.clear();reach("order");press(MenuInput::Right);
+  commands.clear();reach("rec.order");press(MenuInput::Right);
   Check(commands.size()==1&&commands.back().action==training::Action::PlayOrder&&commands.back().order==training::Order::InOrder,"Order Right did not pick in order");
   v.acks.Note(commands.back().requestId,true);frame();
   commands.clear();press(MenuInput::Left);
   Check(commands.size()==1&&commands.back().action==training::Action::PlayOrder&&commands.back().order==training::Order::Random,"Order Left did not pick at random");
   v.acks.Note(commands.back().requestId,true);frame();
-  SetMenuEntriesProbe({});press(MenuInput::Back);
+  // Back to Record: Mirror, and the slots. Left turns a recorded slot off;
+  // Select on an empty one makes it the slot that records.
+  reach("rec.carousel");press(MenuInput::Left);
+  commands.clear();choose("rec.mirror");
+  Check(commands.size()==1&&commands.back().action==training::Action::Mirror,"Mirror did not send its command");
+  v.acks.Note(commands.back().requestId,true);frame();
+  // X (F on the keyboard) turns a recorded slot that is on off.
+  commands.clear();reach("rec.slot-0");key(ImGuiKey_F);
+  Check(commands.size()==1&&commands.back().action==training::Action::SlotOn&&commands.back().slot==0&&!commands.back().on,"X did not turn the recorded slot off");
+  v.acks.Note(commands.back().requestId,true);frame();
+  commands.clear();reach("rec.slot-0");press(MenuInput::Left);
+  Check(commands.size()==1&&commands.back().action==training::Action::SlotOn&&commands.back().slot==0&&!commands.back().on,"Left did not turn the recorded slot off");
+  v.acks.Note(commands.back().requestId,true);frame();
+  commands.clear();choose("rec.slot-1");
+  Check(commands.size()==1&&commands.back().action==training::Action::Select&&commands.back().slot==1,"Select did not choose the empty slot to record");
+  v.acks.Note(commands.back().requestId,true);frame();
+  SetMenuEntriesProbe({});
  }
- io.DisplaySize=ImVec2(1280,960);frame();
- press(MenuInput::Back);Check((TakeForwardedMenuAction().kind==MenuAction::Close),"Root Back did not return to practice");
+ // The Training controls width still sizes the Music window, which takes the same width:
+ // Auto, with no tabs, is its usual 820.
+ {
+  const auto music=[&](ImVec2 screen,int width){io.DisplaySize=screen;io.DeltaTime=1.f/60;ImGui::NewFrame();DrawMusicSettings({},width);ImGui::Render();
+   const auto* w=ImGui::FindWindowByName("###MusicSettings");return w?w->Size.x:0.f;};
+  const float s=Scale();
+  Check(music(ImVec2(1920,1080),netplay::TrainingWidthAuto)==820*s&&music(ImVec2(1920,1080),50)==960,"Music settings did not take the Training controls width");
+  Check(TrainingFlyoutWidth(netplay::TrainingWidthAuto,1920,1,2000)==1536&&TrainingFlyoutWidth(netplay::TrainingWidthAuto,1920,1,700)==820,"Auto went past 80% or below 820");
+  Check(TrainingFlyoutWidth(40,1000,1,0)==500&&TrainingFlyoutWidth(80,1280,2,0)==1024,"A share went below the text's 500 or past 80%");
+ }
+ io.DisplaySize=ImVec2(1280,960);reopen();
+ TakeForwardedMenuAction();press(MenuInput::Back);Check((TakeForwardedMenuAction().kind==MenuAction::Close),"Back on a tab did not return to practice");
  // F7 whose focus period ended before its opening was accepted: nothing
  // opens and nothing is left asked for, so the next opening under a fresh
  // token shows the controls as they were, with no overwrite question.
@@ -626,29 +671,32 @@ void TrainingJourneys() {
  const auto stale=controls.Sample();controls.LoseFocus();controls.GainFocus();
  Check(!OpenTrainingRecordings(controls,stale)&&!controls.Open(),"F7 under a focus period that ended opened the controls");
  Check(controls.Open(controls.Sample()),"The controls did not open under a fresh token");
- frame();frame();
- Check(TrainingNavigation().Screen()=="home"&&!TrainingNavigation().Confirming(),"A refused F7 left its recordings for the next opening");
+ reopen();frame();
+ Check(TrainingNavigation().Screen()=="recording"&&!TrainingNavigation().Confirming(),"A refused F7 left its recordings for the next opening");
  controls.Close();
- // F7 on a recorded slot asks about overwriting it: Record is focused with its
- // question open on Cancel, and Right then Select sends exactly one Record.
- commands.clear();Check(OpenTrainingRecordings(controls,controls.Sample()),"F7 did not open the controls");frame();frame();
- Check(TrainingNavigation().Screen()=="recording"&&TrainingNavigation().Focus()=="record"&&TrainingNavigation().Confirming()&&
+ // F7 on a recorded slot asks about overwriting it: the slot that records is
+ // focused with its question open on Cancel, and Right then Select sends exactly one Record.
+ commands.clear();Check(OpenTrainingRecordings(controls,controls.Sample()),"F7 did not open the controls");reopen();frame();
+ Check(TrainingNavigation().Screen()=="recording"&&TrainingNavigation().Focus()=="rec.slot-0"&&TrainingNavigation().Confirming()&&
   !TrainingNavigation().ConfirmSelected(),"F7 on a recorded slot did not ask before overwriting");
  press(MenuInput::Select);Check(commands.empty()&&!TrainingNavigation().Confirming(),"The overwrite question did not default to Cancel");
- OpenTrainingRecordings(controls,controls.Sample());frame();frame();press(MenuInput::Right);press(MenuInput::Select);
+ OpenTrainingRecordings(controls,controls.Sample());reopen();frame();press(MenuInput::Right);press(MenuInput::Select);
  Check(commands.size()==1&&commands.back().action==training::Action::AdvanceRecording,"Confirming the overwrite did not send one Record");
  TakeForwardedMenuAction();
  // The published action is the logical setting while a reply plays. The
  // row steps from Crouch to Jump, rather than from the temporary Stand.
- press(MenuInput::Back);choose("dummy");
+ tabTo("dummy");
  v.mode=training::Mode::Playback;v.dummy.action=1;
- reach("dummy-action");commands.clear();press(MenuInput::Right);
+ reach("dummy.action");commands.clear();press(MenuInput::Right);
  Check(commands.size()==1&&commands.back().action==training::Action::DummyState&&commands.back().dummy.action==2,
   "Dummy action row did not edit the logical playback setting");
- press(MenuInput::Back);choose("reply");
- commands.clear();reach("reply-timing");press(MenuInput::Right);
+ // The file's "Whenever it recovers" is all three reversals on, over a slot
+ // whose text does not read: a change to one is never sent as an empty plan.
+ tabTo("reply");
+ commands.clear();reach("rev.wake.timing");press(MenuInput::Right);
  Check(commands.empty(),"Editing reply settings submitted an invalid saved reply as an empty typed plan");
  const auto saved=[&]{std::ifstream file(folder/"training.json");nlohmann::json practice;file>>practice;return practice;};
+ Check(saved()["reply"]["wake"]["on"]==true&&saved()["reply"]["block"]["on"]==true&&saved()["reply"]["hit"]["on"]==true,"Whenever it recovers did not become all three reversals");
  // The Takeover countdown is kept in training.json with the rest; a length not offered is refused, and one saved
  // that is not offered (or not a number) reads as the default.
  ui::SetTakeoverCountdown(5);
@@ -665,137 +713,150 @@ void TrainingJourneys() {
   "A training.json without the countdown did not load it as 1 s");
  ui::SetTakeoverCountdown(1);
  // Combo check's choices are kept in training.json with the rest.
- press(MenuInput::Back);choose("combo-check");reach("check-speed");press(MenuInput::Right);
- Check(saved()["combo_check"]["fast"]==true&&!saved()["combo_check"]["fighters"].empty(),
-  "Combo check's speed was not saved");
- press(MenuInput::Left);press(MenuInput::Back);choose("reply");
- // Even unreadable loaded text must allow Off to reach the runtime. Right
- // from Whenever it recovers is Block count first, which that text refuses.
- reach("reply");press(MenuInput::Right);
- Check(commands.empty()&&saved()["reply"]["when"]==training::BlockCountReply,"Block count did not follow Whenever it recovers");
- press(MenuInput::Right);
- Check(commands.size()==1&&runtimePlan.when==0&&!training::DummyReplies(runtimePlan,1,0)&&
-  saved()["reply"]["when"]==0&&saved()["reply"]["slots"][0]["moves"]=="not a move","Invalid loaded text prevented Reply Off");
- const auto edit=[&](const char* text){choose("reply-slot-0");choose("slot-moves");
+ tabTo("check");reach("check.speed");press(MenuInput::Right);
+ Check(saved()["combo_check"]["fast"]==true&&!saved()["combo_check"]["fighters"].empty(),"Combo check's speed was not saved");
+ press(MenuInput::Left);
+ // Even unreadable loaded text must allow Off to reach the runtime: each
+ // reversal turned off in turn, through the carousel, the last one sends Off.
+ tabTo("reply");
+ const auto reversalTo=[&](int mode){reach("rev.carousel");for(int i=0;i<3&&ui::training_rows::ReversalMode()!=mode;++i)press(MenuInput::Right);
+  Check(ui::training_rows::ReversalMode()==mode,"The carousel did not reach its mode");};
+ const char* const onIds[]={"rev.wake.on","rev.block.on","rev.hit.on"};
+ for(int t=0;t<3;++t){reversalTo(t);reach(onIds[t]);press(MenuInput::Left);}
+ Check(commands.size()==1&&runtimePlan.when==0&&
+  !saved()["reply"]["wake"]["on"]&&!saved()["reply"]["block"]["on"]&&!saved()["reply"]["hit"]["on"]&&saved()["reply"]["slots"][0]["moves"]=="not a move","Invalid loaded text prevented Reply Off");
+ const auto edit=[&](const char* text){reach("rev.slots");press(MenuInput::Select);choose("slots.0");choose("slot.moves");
   Check(TrainingNavigation().Editing(),"Reply editor did not open");TrainingNavigation().Draft(text);
   // InputText keeps a separate buffer while active. Reload the model draft
   // into that buffer before rendering, or it copies the previous text back.
   auto* editor=ImGui::FindWindowByName("###EditText");Check(editor!=nullptr,"Reply editor was not drawn");
   if(auto* input=ImGui::GetInputTextState(editor->GetID("##Draft"))) input->ReloadUserBufAndMoveToEnd();
   frame();Check(TrainingNavigation().Draft()==text,"Reply draft did not survive rendering");press(MenuInput::Select);
-  Check(!TrainingNavigation().Editing(),"Reply editor did not accept its draft");press(MenuInput::Back);};
- // Start with a valid enabled reply, then accept a nonempty line with no
+  Check(!TrainingNavigation().Editing(),"Reply editor did not accept its draft");press(MenuInput::Back);press(MenuInput::Back);
+  Check(TrainingNavigation().Screen()=="reply","Back from a slot did not reach the Reversal tab");};
+ // Start with a valid reply on hit, then accept a nonempty line with no
  // moves. Rejection must preserve the editor, file and runtime together.
- edit("623HP");reach("reply");press(MenuInput::Right);
- Check(runtimePlan.when==1&&!runtimePlan.choices.empty()&&training::DummyReplies(runtimePlan,1,0),"Valid reply did not become active");
+ edit("623HP");reversalTo(2);reach("rev.hit.on");press(MenuInput::Right);
+ Check(runtimePlan.when==1&&!runtimePlan.choices.empty(),"Valid reply did not become active");
  const auto active=saved();const auto activeFrames=runtimePlan.choices.size();commands.clear();
  edit("> ,");
  Check(commands.empty()&&saved()==active&&runtimePlan.when==1&&runtimePlan.choices.size()==activeFrames&&
   !TrainingNotice(failed).empty()&&failed,"Rejected reply partially changed saved settings or runtime");
- choose("reply-slot-0");choose("slot-moves");Check(TrainingNavigation().Draft()=="623HP","Rejected reply replaced the editor's accepted text");press(MenuInput::Back);press(MenuInput::Back);
- reach("reply");press(MenuInput::Left);
+ reach("rev.slots");press(MenuInput::Select);choose("slots.0");choose("slot.moves");
+ Check(TrainingNavigation().Draft()=="623HP","Rejected reply replaced the editor's accepted text");press(MenuInput::Back);press(MenuInput::Back);press(MenuInput::Back);
+ reach("rev.hit.on");press(MenuInput::Left);
  Check(commands.size()==1&&runtimePlan.when==0&&runtimePlan.choices.empty()&&
-  !training::DummyReplies(runtimePlan,1,0)&&saved()["reply"]["when"]==0&&saved()["reply"]["slots"][0]["moves"]=="623HP",
+  !saved()["reply"]["wake"]["on"]&&!saved()["reply"]["block"]["on"]&&!saved()["reply"]["hit"]["on"]&&saved()["reply"]["slots"][0]["moves"]=="623HP",
   "Reply Off disagreed with the saved settings or runtime after a rejected edit");
  // The editor still validates notation while Off; it cannot persist text
  // that would fail the next time replies are enabled.
  const auto off=saved();commands.clear();edit("> ,");
  Check(commands.empty()&&saved()==off&&runtimePlan.when==0,"Reply Off allowed an invalid edit to be saved");
- // Block count, Left of Off: its row counts the blocks, kept in training.json and sent in the plan.
- reach("reply");press(MenuInput::Left);
- Check(runtimePlan.when==training::BlockCountReply&&runtimePlan.blocks==2&&saved()["reply"]["when"]==training::BlockCountReply,
-  "Block count did not reach the runtime");
- reach("reply-blocks");press(MenuInput::Right);
- Check(runtimePlan.blocks==3&&saved()["reply"]["blocks"]==3,"The number of blocks was not sent or saved");
- reach("reply");press(MenuInput::Right);
- Check(runtimePlan.when==0,"Right from Block count did not turn the reply off");
+ // Block count is Dummy's row: greyed until On block is on, then it counts
+ // the blocks, kept in training.json and sent in the plan.
+ tabTo("dummy");
+ {
+  std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});frame();
+  const auto count=std::find_if(rows.begin(),rows.end(),[](const MenuEntry& row){return row.id=="dummy.block-count";});
+  Check(count!=rows.end()&&!count->enabled&&count->detail==loc::T("training.menu.why.needs_block"),"Block count was live with no On block reversal");
+  SetMenuEntriesProbe({});
+ }
+ tabTo("reply");reversalTo(1);reach("rev.block.on");press(MenuInput::Right);
+ Check(runtimePlan.when==2&&lastPlans.blocks==1,"On block did not reach the runtime");
+ tabTo("dummy");reach("dummy.block-count");press(MenuInput::Right);
+ Check(lastPlans.blocks==2&&saved()["reply"]["block"]["blocks"]==2,"The number of blocks was not sent or saved");
+ tabTo("reply");reversalTo(1);reach("rev.block.on");press(MenuInput::Left);
+ Check(runtimePlan.when==0,"Left on On block did not turn it off");
  // The slots: Select opens one's move list, a pick fills it and turns it
  // on, the order and weights are kept, Left and Right turn a slot off.
  {
   std::vector<MenuEntry> replyRows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& rows){replyRows=rows;});
   const auto value=[&](const char* id){frame();for(const auto& row:replyRows)if(row.id==id)return row.value;return std::string();};
-  reach("reply");press(MenuInput::Right);
+  reversalTo(2);reach("rev.hit.on");press(MenuInput::Right);
   Check(runtimePlan.when==1&&runtimePlan.choices.size()==1,"The typed reply was not turned back on");
-  Check(value("reply-slot-0")==std::string(loc::T("common.on"))+", 623HP","A typed reply did not show in the first slot");
-  Check(value("reply-slot-1")==loc::T("training.slot.empty"),"An empty slot did not say so");
-  choose("reply-slot-1");Check(TrainingNavigation().Screen()=="reply-slot","Select on a slot did not open its moves");
+  reach("rev.slots");press(MenuInput::Select);Check(TrainingNavigation().Screen()=="reply-slots","Reply slots did not open");
+  Check(value("slots.0")==std::string(loc::T("common.on"))+", 623HP","A typed reply did not show in the first slot");
+  Check(value("slots.1")==loc::T("training.slot.empty"),"An empty slot did not say so");
+  choose("slots.1");Check(TrainingNavigation().Screen()=="reply-slot","Select on a slot did not open its moves");
   commands.clear();choose("pick-0");
-  Check(TrainingNavigation().Screen()=="reply","A pick did not return to the slots");
+  Check(TrainingNavigation().Screen()=="reply-slots","A pick did not return to the slots");
   Check(saved()["reply"]["slots"][1]["moves"]=="44"&&saved()["reply"]["slots"][1]["on"]==true,"A picked move was not saved");
   Check(runtimePlan.choices.size()==2,"A picked move did not reach the plan");
-  Check(!commands.empty()&&commands.back().action==training::Action::DummyPlan,"A picked move was not sent");
-  reach("reply-order");press(MenuInput::Right);
+  Check(!commands.empty()&&commands.back().action==training::Action::DummyPlans,"A picked move was not sent");
+  press(MenuInput::Back);
+  reach("rev.order");press(MenuInput::Right);
   Check(saved()["reply"]["order"]==1&&runtimePlan.choices.size()==2&&runtimePlan.order==training::Order::InOrder,"In order was not saved and sent");
   press(MenuInput::Left);Check(saved()["reply"]["order"]==0&&runtimePlan.order==training::Order::Random,"Random was not saved and sent");
   // Reply timing steps on past five frames, a delayed reply, saved and sent like the rest.
-  {reach("reply-timing");const int before=saved()["reply"]["timing"];for(int i=0;i<6;++i)press(MenuInput::Right);
-   Check(before+6>5&&saved()["reply"]["timing"]==before+6&&runtimePlan.timing==before+6,"A delayed reply timing was not saved and sent");
+  {reach("rev.hit.timing");const int before=saved()["reply"]["hit"]["timing"];for(int i=0;i<6;++i)press(MenuInput::Right);
+   Check(before+6>5&&saved()["reply"]["hit"]["timing"]==before+6&&runtimePlan.timing==before+6,"A delayed reply timing was not saved and sent");
    for(int i=0;i<6;++i)press(MenuInput::Left);}
-  choose("reply-slot-1");reach("slot-weight");press(MenuInput::Right);
+  reach("rev.slots");press(MenuInput::Select);choose("slots.1");reach("slot.weight");press(MenuInput::Right);
   Check(saved()["reply"]["slots"][1]["weight"]==2,"A slot's weight was not saved");
-  press(MenuInput::Back);reach("reply-slot-1");press(MenuInput::Left);
+  press(MenuInput::Back);reach("slots.1");press(MenuInput::Left);
   Check(saved()["reply"]["slots"][1]["on"]==false&&runtimePlan.choices.size()==1,"Left on a slot did not turn it off");
   // A move with several strengths is one row with them as chips: Right lights the next, Select takes the lit one.
-  choose("reply-slot-2");reach("pick-11");
+  choose("slots.2");reach("pick-11");
   Check([&]{frame();for(const auto& row:replyRows)if(row.id=="pick-11")return row.segments.size()==6&&row.value=="LP";return false;}(),"A move's strengths were not chips on its row");
   press(MenuInput::Right);Check(value("pick-11")=="MP","Right did not light the next strength");
   press(MenuInput::Select);
-  Check(TrainingNavigation().Screen()=="reply"&&saved()["reply"]["slots"][2]["moves"]=="cl.MP","Select did not put the lit strength in the slot");
-  // Empty all slots is the last row. It asks first; once confirmed every slot is empty and the reply stays on its slots.
-  frame();
-  Check(!replyRows.empty()&&replyRows.back().id=="reply-clear"&&replyRows.back().enabled,"Empty all slots was not the last reply row, or was off with moves in two slots");
-  commands.clear();reach("reply-clear");press(MenuInput::Select);
+  Check(TrainingNavigation().Screen()=="reply-slots"&&saved()["reply"]["slots"][2]["moves"]=="cl.MP","Select did not put the lit strength in the slot");
+  // Empty all slots is the tab's last row. It asks first; once confirmed every slot is empty.
+  press(MenuInput::Back);frame();
+  Check(!replyRows.empty()&&replyRows.back().id=="rev.clear-all"&&replyRows.back().enabled,"Empty all slots was not the last reversal row, or was off with moves in two slots");
+  commands.clear();reach("rev.clear-all");press(MenuInput::Select);
   Check(TrainingNavigation().Confirming()&&commands.empty(),"Empty all slots did not ask before acting");
   press(MenuInput::Right);press(MenuInput::Select);
-  Check(TrainingNavigation().Screen()=="reply"&&!TrainingNavigation().Confirming(),"Confirmed Empty all slots left the reply slots");
+  Check(TrainingNavigation().Screen()=="reply"&&!TrainingNavigation().Confirming(),"Confirmed Empty all slots left the Reversal tab");
   Check(saved()["reply"]["slots"][0].value("moves",std::string()).empty()&&saved()["reply"]["slots"][1].value("moves",std::string()).empty()&&
    saved()["reply"]["slots"][2].value("moves",std::string()).empty(),"Empty all slots left a move in a slot");
   frame();
-  Check([&]{for(const auto& row:replyRows)if(row.id=="reply-clear")return !row.enabled;return false;}(),"Empty all slots stayed enabled with no moves in any slot");
+  Check([&]{for(const auto& row:replyRows)if(row.id=="rev.clear-all")return !row.enabled;return false;}(),"Empty all slots stayed enabled with no moves in any slot");
   SetMenuEntriesProbe({});
  }
  // A position is told saved or reset only once the game has done it: a
  // refusal or a failed save after the queue took it never reads as success.
- press(MenuInput::Back);choose("tools");
+ tabTo("basic");choose("basic.shortcuts");
  // View on the pad turns nothing while the layout gives View an attack, and says where that is set.
  {
   std::vector<MenuEntry> toolRows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){toolRows=shown;});
-  const auto padBack=[&]{for(const auto& row:toolRows)if(row.id=="pad-back")return row;return MenuEntry{};};
+  const auto padBack=[&]{for(const auto& row:toolRows)if(row.id=="sc.pad")return row;return MenuEntry{};};
   frame();Check(padBack().enabled&&padBack().detail==loc::T("training.key.pad_back.detail"),"View on the pad was not offered");
   input::TrainingButtons attacked;attacked.viewFights=true;SetTrainingPadButtons(attacked);frame();
   Check(!padBack().enabled&&padBack().detail.find(loc::Tf("button_layout.view_fight",TrainingPadNames().view))!=std::string::npos,
    "View on the pad stayed on while the layout gives View an attack");
   SetTrainingPadButtons({});SetMenuEntriesProbe({});
+  press(MenuInput::Back);
  }
  const auto told=[&](const char* key,bool wantFailed){bool f=false;const auto text=TrainingNotice(f);return text==loc::T(key)&&f==wantFailed;};
- commands.clear();choose("save-pos");
+ commands.clear();choose("basic.save-pos");
  Check(commands.size()==1&&commands.back().action==training::Action::Save&&commands.back().requestId!=0,"Save position was not sent as a tracked command");
  const auto save=commands.back().requestId;frame();
  Check(!told("training.position.saved",false),"Position read as saved before the game saved it");
  v.acks.Note(save,false);frame();
  Check(told("training.command_rejected",true),"A failed save did not say so");
- choose("save-pos");v.acks.Note(commands.back().requestId,true);frame();
+ choose("basic.save-pos");v.acks.Note(commands.back().requestId,true);frame();
  Check(told("training.position.saved",false),"A save the game made was not told");
  // Ten minutes on, a device reset restarts ImGui's clock just after a notice: it still fades 3 seconds after it was told.
  io.DeltaTime=600;ImGui::NewFrame();DrawTrainingFlyout(v,submit,here);ImGui::Render();
- choose("save-pos");v.acks.Note(commands.back().requestId,true);frame();
+ choose("basic.save-pos");v.acks.Note(commands.back().requestId,true);frame();
  ImGui::GetCurrentContext()->Time=0;frame();
  Check(told("training.position.saved",false),"The interface clock restarting ended a training notice early");
  io.DeltaTime=3.5f;ImGui::NewFrame();DrawTrainingFlyout(v,submit,here);ImGui::Render();
  Check(!told("training.position.saved",false),"A training notice outlived its 3 seconds across an interface clock restart");
- choose("reset-pos");Check(commands.back().action==training::Action::Restore&&commands.back().requestId!=0,"Reset position was not sent as a tracked command");
+ choose("basic.reset-pos");Check(commands.back().action==training::Action::Restore&&commands.back().requestId!=0,"Reset position was not sent as a tracked command");
  v.acks.Note(commands.back().requestId,false);frame();
  Check(told("training.command_rejected",true),"A refused reset read as done");
  // The keys' result is read with the controls closed, and a tracked command
  // after it in the same game frame does not hide it.
- choose("reset-pos");const auto reset=commands.back().requestId;v.acks.Note(reset,true);v.acks.Note(reset+100,false);
+ choose("basic.reset-pos");const auto reset=commands.back().requestId;v.acks.Note(reset,true);v.acks.Note(reset+100,false);
  ImGui::NewFrame();TrainingHotkeys(v,submit);ImGui::Render();
  Check(told("training.position.reset_done",false),"A reset the game made was not told by the hotkeys");
  // The latest attempt owns the notice: a new request clears the last result,
  // and a refused one is not replaced by an older request's success.
- choose("save-pos");const auto older=commands.back().requestId;frame();
+ choose("basic.save-pos");const auto older=commands.back().requestId;frame();
  Check(!told("training.position.reset_done",false),"A queued save still showed the previous result");
- queueOpen=false;choose("save-pos");queueOpen=true;
+ queueOpen=false;choose("basic.save-pos");queueOpen=true;
  Check(commands.back().requestId==older&&told("training.command_rejected",true),"A save the queue refused did not say so");
  v.acks.Note(older,true);frame();
  Check(told("training.command_rejected",true),"An older save's success replaced a newer refusal");
@@ -819,7 +880,7 @@ void TrainingJourneys() {
  // fight's (TrainingPadBackOn, gamepads::BackFights), so View posts no
  // save or reset; the Reset and Save buttons the player bound still act.
  {
-  reach("pad-back");press(MenuInput::Right);Check(TrainingPadBackOn(),"View on the pad on did not reach the game thread");
+  choose("basic.shortcuts");reach("sc.pad");press(MenuInput::Right);Check(TrainingPadBackOn(),"View on the pad on did not reach the game thread");
   press(MenuInput::Left);commands.clear();
   Check(!TrainingPadBackOn(),"View on the pad off did not reach the game thread");
   input::TrainingPadEvent save,reset;save.kind=input::TrainingPadEvent::Kind::Save;reset.kind=input::TrainingPadEvent::Kind::Reset;
@@ -827,8 +888,9 @@ void TrainingJourneys() {
   ImGui::NewFrame();ApplyTrainingPadEvent(v,submit,shut,save,false);ApplyTrainingPadEvent(v,submit,shut,reset,false);ImGui::Render();
   Check(commands.size()==3&&commands[1].action==training::Action::Save&&commands[2].action==training::Action::Restore,
    "A bound Save or Reset button did nothing with View on the pad off");
-  reach("pad-back");press(MenuInput::Right);
+  reach("sc.pad");press(MenuInput::Right);
   Check(TrainingPadBackOn(),"View on the pad back on did not reach the game thread");
+  press(MenuInput::Back);
  }
  // The pad's chord on standby is Record, for its own battle.
  {

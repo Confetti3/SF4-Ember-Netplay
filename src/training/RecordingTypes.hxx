@@ -19,6 +19,9 @@ constexpr unsigned AttackButtons = 0xcf0;
 // A reply's leading hold (3) repeats until the reply's first move is due
 // (ReplyFirstMoveDue); elsewhere it is met at once.
 struct Input { unsigned mapped = 0, raw = 0; unsigned char wait = 0; signed char offset = 0; };
+// The wait values; WaitCancel: a cancel out of a move that cannot hit (a
+// dash), on the move's own cancel window.
+constexpr unsigned char WaitActionable = 1, WaitHit = 2, WaitReply = 3, WaitCancel = 4;
 constexpr int MinOffset = -120, MaxOffset = 120;
 // A slot holds its frames as played by a fighter facing right, so a move
 // recorded on one side comes out the same on the other: Left and Right are

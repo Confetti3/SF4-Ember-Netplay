@@ -2,6 +2,7 @@
 // keeps once it ends, what one pad update gives the game (GatePad), and the
 // withheld runs a fight logs (WithheldRuns).
 #include "../common/MenuInputCapture.hxx"
+#include "../common/StartFight.hxx"
 #include <string>
 #include <vector>
 #include <cstdio>
@@ -144,7 +145,55 @@ static void WithheldRunsLog() {
     Check(runs.Update(free,true).empty(),"A run carried into the next fight");
 }
 
+// Training's Start (TrainingPad.hxx) in the game's caches: a Start the
+// gesture owns is kept from every cache by the bit the caches hold it as
+// (0x1000, whose rising edge opens the native pause), not by the pad's
+// physical bit; kept from the game.
+static void TrainingStartInCaches() {
+ using namespace sf4e::input;
+ unsigned char caches[0x100];std::memset(caches,0,sizeof(caches));
+ const unsigned start=NativeCacheStart|0x10;
+ for(unsigned side=0;side<2;++side)for(unsigned cache=0;cache<5;++cache)std::memcpy(caches+0x18+side*0x50+cache*4,&start,4);
+ MenuInputCapture capture;
+ const auto gate=GatePad(capture.Update(PadHolder::None,start),GestureWithheld(PhysicalStart),false,false);
+ WithholdNativeInputs(caches,gate.withheld);
+ for(unsigned side=0;side<2;++side)for(unsigned cache=0;cache<5;++cache) {
+  unsigned value;std::memcpy(&value,caches+0x18+side*0x50+cache*4,4);
+  Check(value==0x10,"The game kept a Start the Training gesture owned, or lost another button with it");
+ }
+ Check(!GestureWithheld(0)&&!GestureWithheld(PhysicalBack),"A gesture that owns no Start kept one from the game");
+}
+
+// Training's Start held to the game's pause is StartFightPlan's pauseSide, one
+// update only, and never while the gate blocks every button or outside Training.
+static void TrainingStartHold() {
+ using namespace sf4e::input;
+ const bool none[2]={false,false},assigned[2]={true,true};
+ const PadGate given{};
+ constexpr auto training=MenuContext::OfflineTraining;
+ Check(StartFightPlan(none,assigned,none,given,training,true,1).pauseSide==1,"Start held in Training did not pause the pad's side");
+ Check(StartFightPlan(none,assigned,none,given,training,true,0).pauseSide==0,"Start held in Training did not pause Player 1");
+ Check(StartFightPlan(none,assigned,none,given,training,false,1).pauseSide==1,"Start held in Training needed the fight to be driven");
+ Check(StartFightPlan(none,assigned,none,given,training,true).pauseSide==-1,"A Training update with no hold pressed Start");
+ Check(StartFightPlan(none,assigned,none,given,training,true,2).pauseSide==-1,"A hold on no side pressed Start");
+ PadGate blocked;blocked.blocked=true;blocked.withheld=~0u;
+ Check(StartFightPlan(none,assigned,none,blocked,training,true,1).pauseSide==-1,"Start held reached the game under Ember's menu");
+ Check(StartFightPlan(none,assigned,none,given,MenuContext::Unavailable,true,1).pauseSide==-1,"Start held outside Training pressed Start");
+ // One rising edge: the plan names the rising cache of that side only, once.
+ unsigned char caches[0x100];std::memset(caches,0,sizeof(caches));
+ const auto plan=StartFightPlan(none,assigned,none,given,training,true,1);
+ StartFightCaches(caches,plan);
+ unsigned rising[2],held;std::memcpy(&rising[0],caches+0x1c,4);std::memcpy(&rising[1],caches+0x1c+0x50,4);std::memcpy(&held,caches+0x18+0x50,4);
+ Check(rising[1]==NativeCacheStart&&!rising[0]&&!held,"Start held to the game's pause did not reach its side as a fresh press, and only that");
+ std::memset(caches,0,sizeof(caches));
+ StartFightCaches(caches,StartFightPlan(none,assigned,none,given,training,true));
+ std::memcpy(&rising[0],caches+0x1c,4);std::memcpy(&rising[1],caches+0x1c+0x50,4);
+ Check(!rising[0]&&!rising[1],"An update with no hold pressed Start again");
+}
+
 int main() {
+    TrainingStartInCaches();
+    TrainingStartHold();
     CaptureAndGate();
     WithheldRunsLog();
     std::puts("pad_gate_test: ok");

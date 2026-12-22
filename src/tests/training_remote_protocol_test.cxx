@@ -32,9 +32,25 @@ int main() {
             Require(WriteLab(settings, option.id, c.value) && option.lab(settings, nullptr) == c.value, "A Lab option did not round-trip");
         }
         Require(!WriteLab(settings, "shown", 7) && !WriteLab(settings, "nothing", 0), "A value no choice names was taken");
-        WriteLab(settings, "shown", 120); WriteLab(settings, "style", 2); WriteLab(settings, "replyChance", 50); WriteLab(settings, "replyTiming", -3); WriteLab(settings, "data_move", 0);
-        Require(settings.meter.shown == 120 && settings.meter.style == MeterStyle::Classic && settings.plan.chance == 50 && settings.plan.timing == -3 && !settings.meter.dataMove, "Settings were not written to their fields");
+        WriteLab(settings, "shown", 120); WriteLab(settings, "style", 2); WriteLab(settings, "replyChanceWake", 50); WriteLab(settings, "replyTimingHit", -3); WriteLab(settings, "data_move", 0);
+        Require(settings.meter.shown == 120 && settings.meter.style == MeterStyle::Classic && settings.plans[Reversal::WakeUp].chance == 50 && settings.plans[Reversal::OnHit].timing == -3 && !settings.meter.dataMove, "Settings were not written to their fields");
         Require(ReadLab(settings)["shown"] == 120, "ReadLab missed a value");
+        // The reply's options: On block's count and each reversal's own, which
+        // write only that reversal. The old single plan's options are gone,
+        // so the page shows one editor for each value.
+        {
+            Settings reply;
+            for (const char* id : {"replyWhen", "replyChance", "replyTiming", "replyStance"}) Require(!FindOption(id), "An old single-plan reply option is still offered");
+            Require(FindOption("replyBlocks")->choices.size() == MaxReplyBlocks && FindOption("replyChanceWake")->choices.size() == 4 &&
+                FindOption("replyTimingBlock")->choices.size() == MaxReplyTiming - MinReplyTiming + 1 && FindOption("replyStanceHit")->Switch(), "A reply option lost its choices");
+            Require(WriteLab(reply, "replyChanceHit", 25) && reply.plans.by[2].chance == 25 && reply.plans.by[0].chance == 100 && reply.plans.by[1].chance == 100,
+                "A reversal's own chance wrote another");
+            Require(WriteLab(reply, "replyWakeOn", 1) && reply.plans[Reversal::WakeUp].on && !reply.plans[Reversal::OnBlock].on && ValidReplyPlans(reply.plans), "Wake-up did not come on");
+            Require(WriteLab(reply, "replyWithBlock", RecordingsSource) && reply.plans.by[1].source == RecordingsSource, "On block's source was not set");
+            Require(WriteLab(reply, "replyBlocks", 4) && reply.plans.blocks == 4, "The block count did not set On block's");
+            Require(!WriteLab(reply, "replyWithBlock", RecordingsSource + 1) && !WriteLab(reply, "replyChanceWake", 30) && !WriteLab(reply, "replyTimingHit", MaxReplyTiming + 1),
+                "A value outside the choices was taken");
+        }
         // Game options become the Command the menu would send, setting only their own field.
         View view; view.generation = 7; view.available = view.ready = true; view.dummy.guard = 3;
         remote::Order order; std::string error;
