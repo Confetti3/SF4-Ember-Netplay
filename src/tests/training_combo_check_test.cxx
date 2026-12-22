@@ -38,7 +38,7 @@ int main() {
             Require(idle == IdleStop, "The recording ends IdleStop frames after the last press");
             Require(combo.frames.size() == 3 && combo.frames[0].raw == 0x10 && combo.frames[2].raw == 0x20, "The frames after the last press are dropped");
             Require(combo.frames[0].wait == 0 && combo.frames[0].offset == 0, "A frame is kept as pressed, without a playback's wait");
-            Require(combo.x[0] == -1.5f && combo.x[1] == 1, "The start is where both stood before the first press");
+            Require(combo.x[0] == -1 && combo.x[1] == 1, "The start is where both stood just before the first press");
             Require(combo.hits == 2, "The combo's hits are those it landed");
             Require(!recorder.Armed(), "An ended recording is not armed");
         }
@@ -49,18 +49,30 @@ int main() {
                 "Each fighter loads once: standing, then crouching");
             settings.standing = false;
             Require(PlanRuns(settings).size() == 2, "Crouching only is one run a fighter");
-            Combo combo; combo.x[0] = 2; combo.x[1] = 3;
-            float x[2];
-            StartAt(combo, Start::Middle, x);
-            Require(x[0] == -0.5f && x[1] == 0.5f, "The middle keeps the gap around x 0");
-            StartAt(combo, Start::Corner, x);
-            Require(x[1] == StageWall && x[0] == StageWall - 1, "The corner puts the dummy on the wall behind it");
-            combo.x[0] = 3; combo.x[1] = 2;
-            StartAt(combo, Start::Corner, x);
-            Require(x[1] == -StageWall && x[0] == 1 - StageWall, "and on the other wall when it stands on the left");
-            combo.x[0] = 2; combo.x[1] = 3;
-            StartAt(combo, Start::Recorded, x);
-            Require(x[0] == 2 && x[1] == 3, "Recorded keeps where they stood");
+            // The checkpoint keeps where both stood when it was saved, which is where every run starts.
+            Session session; session.SetPositions(6, 7.5f); session.SetCheckpoint(true); session.SetPositions(0, 1);
+            Require(session.GetView().saved[0] == 6 && session.GetView().saved[1] == 7.5f, "A saved position, a corner's too, was not kept");
+            session.SetCheckpoint(false);
+            Require(!session.GetView().checkpoint, "A failed save still counted as saved");
+        }
+        {
+            // The fight's prompt while a combo is recorded.
+            FightView view;
+            Require(RecordPrompt(view).kind == Prompt::None, "Nothing is shown while nothing is recorded");
+            view.recording = true;
+            Require(RecordPrompt(view).kind == Prompt::Begin, "Before the first press, what to do");
+            view.started = true; view.best = 4; view.idle = IdleShown - 1;
+            Require(RecordPrompt(view).kind == Prompt::Recording && RecordPrompt(view).hits == 4, "A short pause inside the combo still shows the hits");
+            view.idle = IdleShown;
+            Require(RecordPrompt(view).kind == Prompt::Keeping && RecordPrompt(view).seconds == 2, "Letting go counts down the seconds left");
+            view.idle = IdleStop - 1;
+            Require(RecordPrompt(view).seconds == 1, "down to the last one");
+            Require(IdleStop == 120, "Two seconds in neutral keep a combo");
+            view.recording = false; view.hits = 5; view.keptFor = 0;
+            Require(RecordPrompt(view).kind == Prompt::Kept && RecordPrompt(view).hits == 5, "The combo kept is shown as the recording ends");
+            view.keptFor = KeptShown;
+            Require(RecordPrompt(view).kind == Prompt::None, "and goes after a moment");
+            Require(RecordPrompt(FightView{}).kind == Prompt::None, "A fight with no recording yet shows nothing");
         }
         {
             Settings settings; settings.fighters = {5}; settings.crouching = false;
@@ -105,6 +117,9 @@ int main() {
             Require(!recorder.End(tally), "An ended recording ends once");
             recorder.Begin(); recorder.Feed(Press(0), -1, 1, tally);
             Require(!recorder.End(tally) && !recorder.Armed(), "A recording with no press ends with no combo");
+            // Pressed from the first frame it is fed: still where both stood before it.
+            recorder.Begin(); recorder.Feed(Press(0x10), -1.5f, 1.5f, tally); recorder.Feed(Press(0x10), -1.4f, 1.5f, tally);
+            Require(recorder.End(tally) && recorder.Result().x[0] == -1.5f && recorder.Result().x[1] == 1.5f, "A recording pressed from its first frame lost where it began");
         }
         // The session and a runner, as the runtime joins them: a run's step
         // played (ComboPlay), and what the session shows read back each poll.

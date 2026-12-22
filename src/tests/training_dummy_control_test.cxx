@@ -317,7 +317,7 @@ int main() {
                     Step step; std::string error;
                     Require(ParseStep(move, step, error) && reply.choices[0].hold == 0 && ReplyStart(reply.choices[0].moves) == 0 && reply.choices[0].offset == step.offset,
                         "A reply did not begin with its hold");
-                    for (const unsigned after : {0u, guardCrouch}) for (int timing = -MaxReplyTiming; timing <= MaxReplyTiming; ++timing) {
+                    for (const unsigned after : {0u, guardCrouch}) for (int timing = MinReplyTiming; timing <= MaxReplyTiming; ++timing) {
                         const int at = timing + step.offset;
                         Dummy dummy;
                         const auto block = statuses(ActorStatus::DamageGuard, 18, after, 20);
@@ -361,7 +361,7 @@ int main() {
                     const auto& frames = reply.choices[0].moves;
                     Require(reply.choices[0].hold == 0 && frames[0].raw == HP && frames[0].wait == WaitReply && ReplyStart(frames) == 0 && Lead(reply) == 0,
                         "A release move did not begin with its button held");
-                    for (const int timing : {-MaxReplyTiming, 0, MaxReplyTiming}) {
+                    for (const int timing : {MinReplyTiming, 0, MaxReplyTiming}) {
                         Dummy dummy;
                         const auto block = statuses(ActorStatus::DamageGuard, 18, 0u, 20);
                         play(dummy, reply, timing, block, 0);

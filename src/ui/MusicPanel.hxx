@@ -58,7 +58,7 @@ bool DrawMusicSection(const PanelMusic& music);
 // The music settings in a window of their own, away from Training, which
 // the pad drives (the F6 panel's look). True when Back on its first page
 // closes it.
-bool DrawMusicSettings(const PanelMusic& music);
+bool DrawMusicSettings(const PanelMusic& music, int width);
 MenuNavigation& MusicNavigation();
 // A track's name as the panel and the phone show it.
 std::string MusicTrackName(const music::Status& status, const music::TrackId& track);

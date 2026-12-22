@@ -2,6 +2,7 @@
 #include "TrainingSession.hxx"
 #include <algorithm>
 #include <cstdint>
+#include <random>
 #include <string>
 #include <utility>
 #include <vector>
@@ -16,7 +17,7 @@ inline bool SamePlan(const DummyPlan& a, const DummyPlan& b) {
         return x.offset == y.offset && x.anchor == y.anchor && x.hold == y.hold && x.weight == y.weight &&
             x.moves.size() == y.moves.size() && std::equal(x.moves.begin(), x.moves.end(), y.moves.begin(), SameInput);
     };
-    return a.when == b.when && a.chance == b.chance && a.timing == b.timing && a.order == b.order &&
+    return a.when == b.when && a.blocks == b.blocks && a.chance == b.chance && a.timing == b.timing && a.order == b.order &&
         a.choices.size() == b.choices.size() && std::equal(a.choices.begin(), a.choices.end(), b.choices.begin(), same);
 }
 // The reply made for one stretch of stun, from the frame the stretch is first
@@ -62,9 +63,16 @@ struct ReplyStep { ReplyDrop stopped = ReplyDrop::None, dropped = ReplyDrop::Non
 // so the hold goes in from the hit; its move waits for the knockdown
 // (ReplyFirstMoveDue), and it is let go if the hit ends standing.
 // One choice without a hold would be made on the hit and played as it ends.
-inline bool RepliesTo(const DummyPlan& plan, const DummySeen& seen) {
-    const bool hold = !plan.choices.empty() && std::all_of(plan.choices.begin(), plan.choices.end(), [](const ReplyChoice& choice) { return choice.hold >= 0; });
-    return StunTriggers(plan.when, seen) || (plan.when == 3 && seen.held == 1 && hold);
+inline bool RepliesTo(const DummyPlan& plan, const DummySeen& seen, bool recordingsHold = false) {
+    const bool hold = plan.choices.empty() ? recordingsHold :
+        std::all_of(plan.choices.begin(), plan.choices.end(), [](const ReplyChoice& choice) { return choice.hold >= 0; });
+    return StunTriggers(plan.when, plan.blocks, seen) || (plan.when == 3 && seen.held == 1 && hold);
+}
+// Whether every recording that can be a reply begins with a hold (RecordingHold).
+inline bool RecordingsHold(const RecordingBank& bank) {
+    const SlotSet slots = bank.Replyable();
+    for (int slot = 0; slot < SlotCount; ++slot) if (InSet(slots, slot) && RecordingHold(bank.Slot(slot)) < 0) return false;
+    return slots != 0;
 }
 // One frame of the reply trace (the log, SF4E_TRAINING_TRACE): what the game
 // says of the dummy (status raw and as classified, action, posture, combo
@@ -78,7 +86,7 @@ inline std::string ReplyFrameTrace(int frame, const FighterSample& dummy, const 
     std::string line = "frame " + std::to_string(frame) + " dummy status " + std::to_string(dummy.status) + " (" + PhaseName(ClassifyStatus(dummy.status)) +
         ") action " + std::to_string(dummy.action) + " posture " + std::to_string(dummy.posture) + " combo damage " + std::to_string(dummy.comboDamage) +
         " | stretch " + std::to_string(seen.stretch) + " held " + std::to_string(seen.held) + " until " + std::to_string(seen.until) +
-        " free " + std::to_string(seen.free) + " out " + std::to_string(seen.out) + " | pending " + (pending ? "yes" : "no") + ", replying " + (replying ? "yes" : "no");
+        " free " + std::to_string(seen.free) + " out " + std::to_string(seen.out) + " blocks " + std::to_string(seen.blocks) + " | pending " + (pending ? "yes" : "no") + ", replying " + (replying ? "yes" : "no");
     if (step.made) line += ", reply decided";
     if (step.declined) line += ", chance said no reply";
     if (step.none) line += ", no recording to reply with";
@@ -94,7 +102,7 @@ public:
     // to be one the plan replies to.
     ReplyStep Observe(const DummyPlan& plan, const DummySeen& seen, Session& session, unsigned roll) {
         ReplyStep step;
-        const bool repliesTo = RepliesTo(plan, seen);
+        const bool repliesTo = RepliesTo(plan, seen, plan.choices.empty() && plan.when == 3 && seen.held == 1 && RecordingsHold(session.Bank()));
         // Hit again, or the stretch turned out to be none the plan replies
         // to: a reply already begun is dropped, and a new stretch decides anew.
         if (session.Replying()) {
@@ -108,7 +116,9 @@ public:
                 session.Epoch() != reply_.epoch ? ReplyDrop::PlayChanged : ReplyDrop::None;
             if (step.dropped != ReplyDrop::None) Reset();
         }
-        if (!pending_ && repliesTo && seen.stretch != decided_) {
+        // Only from the stun or its free frame: a plan changed while the dummy
+        // stands free long after a stun (a block count lowered) makes no reply for it.
+        if (!pending_ && repliesTo && seen.stretch != decided_ && (seen.held || !seen.free)) {
             decided_ = seen.stretch;
             if (roll % 100 < static_cast<unsigned>(plan.chance)) { step.made = Make(plan, seen.stretch, session); step.none = !step.made; }
             else step.declined = true;
@@ -142,16 +152,51 @@ private:
             for (std::size_t i = 0; i < plan.choices.size(); ++i) weights[i] = plan.choices[i].weight;
             reply.choice = choices_.Peek((1u << plan.choices.size()) - 1u, plan.order, weights);
             const ReplyChoice& choice = plan.choices[reply.choice];
-            reply.slot = ReplySlot; reply.frames = choice.moves; reply.schedule = ChoiceSchedule(choice, plan.timing); reply.schedule.when = plan.when;
+            reply.slot = ReplySlot; reply.frames = choice.moves; reply.schedule = ChoiceSchedule(choice, plan.timing); reply.schedule.when = plan.when; reply.schedule.blocks = plan.blocks;
         } else {
             reply.slot = session.PeekReply();
             if (reply.slot < 0) return false;
             reply.frames = session.Bank().Slot(reply.slot);
-            reply.schedule = RecordingSchedule(reply.frames, plan.timing); reply.schedule.when = plan.when;
+            reply.schedule = RecordingSchedule(reply.frames, plan.timing); reply.schedule.when = plan.when; reply.schedule.blocks = plan.blocks;
+            // Its own copy's leading hold repeats until the first move is due.
+            if (reply.schedule.hold >= 0) reply.frames[reply.schedule.hold].wait = WaitReply;
         }
         reply_ = std::move(reply); pending_ = true;
         return true;
     }
+};
+// The dummy's Quick stand while its reply plays. The game rises quickly for
+// its own dummy by the recovery option (read at SSFIV.exe 0x598a00 only for a
+// dummy the game controls), but a reply plays the dummy from the pad, from
+// the hit for a charge. A dummy played from the pad is checked once, on its
+// first frame on the ground (Bound), for a new press of Down (the stick moved
+// into 1, 2 or 3) or of a button among its last six frames of input
+// (0x5492a0, 0x597cc0): a tap after it lands comes too late, and Down held
+// all along is no new press. So while the dummy falls to the ground
+// (DamageBlow) the reply's input moves into Down and out again every other
+// frame, which leaves a new press in any six frames before it lands, under a
+// held charge too (the runtime keeps it full while the reply holds). Only for
+// Quick, or Random when its roll, drawn once as the fall begins, says so.
+// Delayed is left out.
+class QuickStand {
+public:
+    // Each observed frame, the dummy as the update left it and the game's option.
+    void Observe(const FighterSample& dummy, QuickStandOption option, std::minstd_rand& random) {
+        if (!dummy.valid || dummy.status != ActorStatus::DamageBlow) step_ = Step::None;
+        else if (step_ == Step::None)
+            step_ = option == QuickStandOption::Quick || (option == QuickStandOption::Random && random() % 2) ? Step::Release : Step::Skip;
+        else if (step_ != Step::Skip) step_ = step_ == Step::Release ? Step::Press : Step::Release;
+    }
+    // The reply's input for the next update, with the tap.
+    Input Apply(Input input) const {
+        constexpr unsigned Down = 2;
+        if (step_ == Step::Release) { input.mapped &= ~Down; input.raw &= ~Down; }
+        if (step_ == Step::Press) { input.mapped |= Down; input.raw |= Down; }
+        return input;
+    }
+private:
+    enum class Step { None, Skip, Release, Press };
+    Step step_ = Step::None;
 };
 // The frames stopped being consecutive (a gap or a reset): what the stun
 // watch saw goes, and with it a reply that waits or is timed on it.

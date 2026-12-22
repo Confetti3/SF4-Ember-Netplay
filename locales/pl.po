@@ -2742,6 +2742,15 @@ msgstr "Przy wstawaniu"
 msgid "training.reply.any"
 msgstr "Zawsze po odzyskaniu kontroli"
 
+msgid "training.reply.block_count"
+msgstr "Po kilku blokach"
+
+msgid "training.reply.blocks"
+msgstr "Bloki przed odpowiedzią"
+
+msgid "training.reply.blocks.detail"
+msgstr "Ile ciosów z rzędu manekin blokuje, zanim odpowie. Odpowiada, gdy tylko może działać, nawet jeśli atak trwa dalej. Cios, który trafi, albo wolny manekin między dwoma blokami zaczyna liczenie od nowa."
+
 msgid "training.reply.no_recordings_on"
 msgstr "Żadne włączone nagranie nie nadaje się na odpowiedź"
 
@@ -9306,6 +9315,15 @@ msgstr "Rozmiar obrazu"
 msgid "settings.picture_size_detail"
 msgstr "Jak duży jest obraz oglądanej gry. Myszą możesz też przeciągnąć jego uchwyt."
 
+msgid "settings.training_width"
+msgstr "Szerokość sterowania treningiem"
+
+msgid "settings.training_width_detail"
+msgstr "Jak szeroko otwiera się sterowanie treningiem (F6). Auto pokazuje wszystkie karty na dużym ekranie, a mały ekran zostawia bez zmian."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
+
 msgid "settings.tab.interface"
 msgstr "Interfejs"
 
@@ -10474,31 +10492,31 @@ msgid "training.combo_check.record"
 msgstr "Twoje combo"
 
 msgid "training.combo_check.record.detail"
-msgstr "Wybierz, potem wykonaj combo jako gracz 1. Nagrywanie kończy się sekundę po ostatnim przycisku i liczy ciosy, które weszły."
+msgstr "Wybierz, wykonaj combo jako gracz 1 i puść wszystko na dwie sekundy, aby je zachować. Bez zapisanej pozycji Ember najpierw zapisze, gdzie stoisz."
 
 msgid "training.combo_check.recording"
 msgstr "Nagrywanie"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "Test combo: wykonaj combo jako gracz 1"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "Potem puść wszystko na {0} s, aby je zachować"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "Nagrywanie: {0} ciosów"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "Trzymaj neutral, aby zachować: {0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "Combo zachowane: {0} ciosów"
 
 msgid "training.combo_check.none"
 msgstr "Brak"
 
 msgid "training.combo_check.hits"
 msgstr "{0} ciosów"
-
-msgid "training.combo_check.start_from"
-msgstr "Start z"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "Gdzie stoją obie postacie na początku próby. Odległość między nimi zostaje jak w nagraniu."
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "Gdzie stałeś"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "Środek"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "Róg"
 
 msgid "training.combo_check.fighters"
 msgstr "Postacie manekina"
@@ -10546,7 +10564,7 @@ msgid "training.combo_check.start"
 msgstr "Rozpocznij test"
 
 msgid "training.combo_check.start.detail"
-msgstr "Wczytuje po kolei każdą postać jako manekina i odtwarza na niej twoje combo. Ustawienia manekina wracają po teście."
+msgstr "Wczytuje po kolei każdą postać jako manekina i odtwarza na niej twoje combo z zapisanej pozycji. Aby sprawdzić w rogu, zapisz tam pozycję. Ustawienia manekina wracają po teście."
 
 msgid "training.combo_check.stop"
 msgstr "Zatrzymaj test"

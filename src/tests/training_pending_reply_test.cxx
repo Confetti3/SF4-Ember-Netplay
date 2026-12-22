@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <functional>
 #include <initializer_list>
+#include <random>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -91,6 +92,49 @@ int main() {
             Require(bench.Stretch(2) == 2 && bench.session.GetView().active == ReplySlot, "The typed plan did not reply after the change");
         }
         {
+            // A reply to three blocks in a row, the stun the game reports fed
+            // through DummyWatch: it begins in the third block's stun, as its
+            // button meets the free frame, though the attack goes on, and not
+            // in the first two. A free frame between blocks counts anew.
+            const auto block = [](float frame, int action = 501) {
+                FighterSample dummy; dummy.valid = true; dummy.status = ActorStatus::DamageGuard; dummy.action = action; dummy.actionFrame = frame; return dummy;
+            };
+            FighterSample idle; idle.valid = true; idle.status = ActorStatus::Stand; idle.action = 0;
+            const auto run = [&](int blocks, bool gap) {
+                Bench bench({Jab}); bench.plan.when = BlockCountReply; bench.plan.blocks = blocks;
+                DummyWatch watch;
+                // One block seen to its end first, so its blockstun is timed.
+                for (int frame = 0; frame < 10; ++frame) bench.Step(watch.Observe(block(static_cast<float>(frame)), 100));
+                bench.Step(watch.Observe(idle, 100));
+                int began = 0;
+                for (int hit = 1; hit <= 3 && !began; ++hit) {
+                    if (gap && hit == 3) bench.Step(watch.Observe(idle, 100));
+                    // The first two are cut short by the next block; the third runs out.
+                    for (int frame = 0; frame < (hit < 3 ? 4 : 10) && !began; ++frame) {
+                        const auto seen = watch.Observe(block(static_cast<float>(frame)), 100);
+                        if (bench.Step(seen).started) began = seen.held == 2 && seen.until >= 0 ? hit : -hit;
+                    }
+                }
+                return began;
+            };
+            Require(run(3, false) == 3, "A reply to three blocks did not begin in the third block's stun");
+            Require(run(4, false) == 0, "A reply to four blocks began after three");
+            Require(run(3, true) == 0, "A free frame between blocks did not begin the count again");
+            Require(run(2, false) == 3, "A reply to two blocks did not begin in the first stun after them long enough to answer");
+            // The count lowered while the dummy stands free after two blocks:
+            // no reply for those, and the next block that makes two is replied to.
+            Bench lowered({Jab}); lowered.plan.when = BlockCountReply; lowered.plan.blocks = 3;
+            DummySeen two = Held(1, 5); two.blocks = 2;
+            lowered.Step(two);
+            for (int free = 0; free < 5; ++free) { DummySeen out = Free(1, free); out.blocks = 2; Require(!lowered.Step(out).made, "Two blocks were replied to with three asked"); }
+            lowered.plan.blocks = 2;
+            DummySeen later = Free(1, 5); later.blocks = 2;
+            const auto stale = lowered.Step(later);
+            Require(!stale.made && !stale.started && !lowered.session.Replying(), "A reply was made for blocks long over when the count was lowered");
+            DummySeen next = Held(2, 5); next.blocks = 2;
+            Require(lowered.Step(next).made, "The next two blocks were not replied to");
+        }
+        {
             // A timing that waits past the free frame: the reply made in the
             // stun still begins, on the free frame plus timing less its lead
             // and the input lag, here two frames after it.
@@ -98,8 +142,55 @@ int main() {
             bench.plan.timing = MaxReplyTiming;
             for (int i = 0; i < 5; ++i) Require(!bench.Step(Held(1, -1)).started, "A reply to a stun not timed began in it");
             int began = -1;
-            for (int free = 0; free < 10 && began < 0; ++free) if (bench.Step(Free(1, free)).started) began = free;
+            for (int free = 0; free <= MaxReplyTiming && began < 0; ++free) if (bench.Step(Free(1, free)).started) began = free;
             Require(began == MaxReplyTiming - 1 - DummyInputLag && bench.session.Replying(), "A reply timed after the free frame did not begin");
+        }
+        {
+            // A recording that begins holding back, as a charge is recorded
+            // ("[4]40f > 6LP"), replies on getting up as a typed charge does:
+            // the hold from the hit that knocks the dummy down, kept charged
+            // while it holds, and its button on the frame a jab's would be,
+            // a reversal; the recorded hold's 40 frames are not played after
+            // the knockdown. Timing moves both the same.
+            std::vector<Input> charge(40, Input{LeftBit, LeftBit, 0, 0});
+            charge.push_back({RightBit | 0x40, RightBit | 0x40, 0, 0}); charge.push_back({});
+            const auto recorded = RecordingSchedule(charge, 0);
+            Require(recorded.hold == 39 && recorded.anchor == 40 && ReplyLead(recorded) == 0, "A recording's leading hold was not found");
+            std::vector<Input> walk(charge), motion(charge);
+            for (int i = 0; i < 40; ++i) walk[i].raw = RightBit;
+            motion.erase(motion.begin(), motion.begin() + 37);
+            Require(RecordingHold(walk) == -1 && RecordingHold(motion) == -1 && RecordingHold(Dragon) == -1 && RecordingHold(Jab) == -1,
+                "A walk forward, a motion's few frames or a press was taken for a hold");
+            // Five frames of the hit, a timed knockdown of 30 (until 1 on its
+            // last frame, as DummyWatch counts), then 60 free.
+            // The frame Player 2's first attack button is given in, and whether
+            // the reply held, played back, from the first frame after the hit.
+            const auto wake = [](const std::vector<Input>& slot, int timing, bool& heldFromHit, bool& charged) {
+                Bench bench({slot});
+                bench.plan.when = 3; bench.plan.timing = timing;
+                heldFromHit = charged = false;
+                for (int frame = 0; frame < 95; ++frame) {
+                    DummySeen seen; seen.stretch = 1;
+                    if (frame < 5) seen.held = 1;
+                    else if (frame < 35) { seen.held = 3; seen.until = 35 - frame; }
+                    else { seen.free = frame - 35; seen.out = 3; seen.freed = frame == 35 ? 3 : 0; }
+                    const Frame given = bench.session.Prepare(Frame{});
+                    if (given[1].raw & AttackButtons) return frame;
+                    if (frame == 1) heldFromHit = given[1].raw == RightBit;
+                    if (frame == 20) charged = bench.session.Holding();
+                    bench.session.Observe(false, false, -1, bench.session.Replying() && ReplyFirstMoveDue(bench.session.Schedule(), seen));
+                    bench.session.Commit(given);
+                    bench.Step(seen);
+                }
+                return -1;
+            };
+            bool held = false, charged = false, jabHeld = false, jabCharged = false;
+            const int jab = wake(Jab, 0, jabHeld, jabCharged);
+            Require(jab + DummyInputLag == 35, "A jab recording did not reply as a reversal");
+            Require(wake(charge, 0, held, charged) == jab && held && charged, "A recorded charge did not hold from the hit and reply as a reversal");
+            for (const int timing : {-5, 10, 30})
+                Require(wake(charge, timing, held, charged) == jab + timing && wake(Jab, timing, jabHeld, jabCharged) == jab + timing,
+                    "A recorded reply did not move by its timing");
         }
         {
             // A reset and an interruption before it begins drop it.
@@ -148,6 +239,44 @@ int main() {
             Require(a == b && b != c && c != d, "The choices did not follow one another as replies started");
             bench.plan.choices[0].weight = 0;
             Require(!ValidDummyPlan(bench.plan), "A choice without a weight was accepted");
+        }
+        // Quick stand while a reply plays the dummy from the pad: the game
+        // checks once, on the first frame on the ground, for a new press of
+        // Down among the last six frames of input, so the tap is made while
+        // the dummy falls, under a held down or back charge too; only for
+        // Quick, or Random when it rolls so, and Random draws once, as the
+        // fall begins. On the ground the reply's own input plays.
+        {
+            FighterSample stand, fall, bound; stand.valid = fall.valid = bound.valid = true;
+            stand.status = ActorStatus::Stand; fall.status = ActorStatus::DamageBlow; bound.status = ActorStatus::Bound;
+            // minstd_rand's first draw is odd from seed 1, even from seed 2.
+            const auto inputs = [&](QuickStandOption option, std::minstd_rand& random, const Input& charge) {
+                QuickStand quick; std::vector<unsigned> downs;
+                for (const auto& dummy : {stand, fall, fall, fall, fall, fall, fall, bound, bound}) {
+                    quick.Observe(dummy, option, random);
+                    const Input given = quick.Apply(charge);
+                    downs.push_back(given.raw & given.mapped & 2);
+                }
+                return downs;
+            };
+            // The inputs given after the last five falling frames reach the game's
+            // six frames of history by the first frame on the ground (one frame of lag).
+            const auto pressedBeforeLanding = [](const std::vector<unsigned>& downs) {
+                for (std::size_t i = 3; i < 7; ++i) if (!downs[i - 1] && downs[i]) return true;
+                return false;
+            };
+            const Input downCharge{2, 2, 0, 0}, backCharge{4, 4, 0, 0};
+            std::minstd_rand odd{1}, even{2};
+            const auto drawnOnce = [](unsigned seed) { std::minstd_rand random{seed}; random.discard(1); return random; };
+            const auto quickDown = inputs(QuickStandOption::Quick, even, downCharge), quickBack = inputs(QuickStandOption::Quick, even, backCharge);
+            Require(pressedBeforeLanding(quickDown) && pressedBeforeLanding(quickBack), "Quick stand left no new Down press before the dummy landed");
+            Require(quickDown[0] == 2 && quickDown[7] == 2 && quickDown[8] == 2 && !quickBack[0] && !quickBack[7] && !quickBack[8], "Quick stand changed the reply's input off the fall");
+            Require(inputs(QuickStandOption::Normal, odd, downCharge) == std::vector<unsigned>(9, 2) && inputs(QuickStandOption::Delayed, odd, backCharge) == std::vector<unsigned>(9, 0),
+                "Normal or Delayed tapped Down");
+            Require(odd == std::minstd_rand{1} && even == std::minstd_rand{2}, "Quick stand drew a roll it does not use");
+            Require(inputs(QuickStandOption::Random, odd, downCharge) == quickDown && inputs(QuickStandOption::Random, even, downCharge) == std::vector<unsigned>(9, 2),
+                "Random did not follow its roll");
+            Require(odd == drawnOnce(1) && even == drawnOnce(2), "Random did not draw once as the fall began");
         }
         std::puts("Training pending reply checks passed.");
         return 0;

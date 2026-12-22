@@ -543,7 +543,7 @@ bool CameraPanelOpen() { return s_open; }
 bool CameraEditorShown() { return s_reserve > 0; }
 
 void SetPanelKey(int key) { s_panelKey = netplay::ValidPanelKey(key) ? key : netplay::DefaultPanelKey; }
-PanelFrame CameraPanelFrame(const PanelViews& offered, bool training, bool focused, OverlayPresentation& shell) {
+PanelFrame CameraPanelFrame(const PanelViews& offered, bool training, bool focused, OverlayPresentation& shell, int labWidth) {
     s_offered = offered;
     s_shell = &shell;
     s_focused = focused;
@@ -557,6 +557,7 @@ PanelFrame CameraPanelFrame(const PanelViews& offered, bool training, bool focus
     camera::Phone().SetOffered(Offers(offered, PanelView::Camera));
     PanelFrame frame;
     frame.offered = offered;
+    frame.labWidth = labWidth;
     frame.settings = s_settings && focused;
     if (s_open && focused && !offered.empty()) frame.shown = s_view;
     return frame;
@@ -577,7 +578,7 @@ void DrawCameraPanel(const PanelFrame& frame, const std::filesystem::path& views
     // The video editor is drawn: the one fact the playback and this panel both read (Music settings takes the frame from it).
     const bool editor = replay.on && !frame.settings && frame.shown == PanelView::Editor;
     camera::Phone().SetEditing(editor);
-    if (frame.settings) { if (DrawMusicSettings(music)) ShutSettings(); return; }
+    if (frame.settings) { if (DrawMusicSettings(music, frame.labWidth)) ShutSettings(); return; }
     if (!frame.shown) return;
     // What the panel's window takes of the screen's width, at the menu's unit as FitUnit asks.
     const float side = (PanelWidth + 2 * PanelMargin) * Scale();

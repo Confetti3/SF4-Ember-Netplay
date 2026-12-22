@@ -48,7 +48,9 @@ inline const std::vector<DummyKind>& DummyKinds() {
         {"action", "training.dummy.action", &DummyState::action, {{0, "training.dummy.stand", {}}, {1, "training.dummy.crouch", {}}, {2, "training.dummy.jump", {}}, {3, "training.dummy.cpu", {}}}},
         {"guard", "training.dummy.guard", &DummyState::guard, {{0, "training.dummy.guard_none", {}}, {1, "training.dummy.guard_first", {}}, {2, "training.dummy.guard_all", {}}, {3, "training.dummy.guard_random", {}}}},
         {"counterHit", "training.dummy.counter", &DummyState::counterHit, {{0, "training.dummy.counter_off", {}}, {1, "training.dummy.counter_on", {}}, {2, "training.dummy.counter_random", {}}}},
-        {"quickStand", "training.dummy.quick", &DummyState::quickStand, {{0, "training.dummy.quick_normal", {}}, {1, "training.dummy.quick_quick", {}}, {2, "training.dummy.quick_delayed", {}}, {3, "training.dummy.quick_random", {}}}},
+        {"quickStand", "training.dummy.quick", &DummyState::quickStand, {{int(QuickStandOption::Normal), "training.dummy.quick_normal", {}},
+            {int(QuickStandOption::Quick), "training.dummy.quick_quick", {}}, {int(QuickStandOption::Delayed), "training.dummy.quick_delayed", {}},
+            {int(QuickStandOption::Random), "training.dummy.quick_random", {}}}},
         {"stun", "training.dummy.stun", &DummyState::stun, {{0, "training.dummy.stun_normal", {}}, {1, "training.dummy.stun_constant", {}}, {2, "training.dummy.stun_none", {}}}},
         {"super", "training.dummy.super", &DummyState::super, gauge},
         {"revenge", "training.dummy.revenge", &DummyState::revenge, gauge}};
@@ -102,14 +104,19 @@ inline const std::vector<Option>& Options() {
         for (int slot = 0; slot < SlotCount; ++slot)
             game(("slot" + std::to_string(slot)).c_str(), "training.slot", slot + 1, OffOn(), [slot](const View& v) { return static_cast<int>(v.on[slot]); },
                 [slot](int value, const View& v) { Command c; c.action = Action::SlotOn; c.generation = v.generation; c.slot = slot; c.on = value != 0; return c; });
-        // The reply: when it plays, how likely, how early or late, and a different stance.
+        // The reply: when it plays (after how many blocks for a block count), how likely, how early or late, and a different stance.
         const auto reply = [&](const char* id, const char* label, std::vector<Choice> choices, auto field) {
             all.push_back(Lab(id, label, Tab::Reply, "training.reply", std::move(choices), Member(&Settings::plan, field)));
         };
-        reply("replyWhen", "training.reply", {{0, "common.off", {}}, {1, "training.reply.hit", {}}, {2, "training.reply.block", {}}, {3, "training.reply.rise", {}}, {4, "training.reply.any", {}}}, &DummyPlan::when);
+        reply("replyWhen", "training.reply", {{0, "common.off", {}}, {1, "training.reply.hit", {}}, {2, "training.reply.block", {}}, {3, "training.reply.rise", {}}, {4, "training.reply.any", {}}, {BlockCountReply, "training.reply.block_count", {}}}, &DummyPlan::when);
+        {
+            std::vector<Choice> blocks;
+            for (int n = 1; n <= MaxReplyBlocks; ++n) blocks.push_back({n, nullptr, std::to_string(n)});
+            reply("replyBlocks", "training.reply.blocks", std::move(blocks), &DummyPlan::blocks);
+        }
         reply("replyChance", "training.reply.chance", Numbers({25, 50, 75, 100}, "%"), &DummyPlan::chance);
         std::vector<Choice> timing;
-        for (int t = -MaxReplyTiming; t <= MaxReplyTiming; ++t) timing.push_back({t, nullptr, (t > 0 ? "+" : "") + std::to_string(t) + " f"});
+        for (int t = MinReplyTiming; t <= MaxReplyTiming; ++t) timing.push_back({t, nullptr, (t > 0 ? "+" : "") + std::to_string(t) + " f"});
         reply("replyTiming", "training.reply.timing", std::move(timing), &DummyPlan::timing);
         reply("replyStance", "training.reply.vary_stance", OffOn(), &DummyPlan::varyStance);
         // The frame meter, then the Data panel and the hitboxes, as the HUD pages group them.
@@ -149,7 +156,6 @@ inline const std::vector<Option>& Options() {
         };
         checkOption("checkStanding", "training.combo_check.stance.standing", OffOn(), &combo_check::Settings::standing);
         checkOption("checkCrouching", "training.combo_check.stance.crouching", OffOn(), &combo_check::Settings::crouching);
-        checkOption("checkStart", "training.combo_check.start_from", {{0, "training.combo_check.start_from.recorded", {}}, {1, "training.combo_check.start_from.middle", {}}, {2, "training.combo_check.start_from.corner", {}}}, &combo_check::Settings::start);
         checkOption("checkSpeed", "training.combo_check.speed", {{0, "training.combo_check.speed.normal", {}}, {1, "training.combo_check.speed.fast", {}}}, &combo_check::Settings::fast);
         return all;
     }();

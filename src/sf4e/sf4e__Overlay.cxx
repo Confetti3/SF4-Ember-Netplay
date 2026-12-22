@@ -646,7 +646,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     const bool replayKeys = playback.playback && !playback.exporting;
     sf4e::ui::SetPanelKey(snapshot.preferences.panelKey);
     // The panel's view, decided once before anything reads the input; every owner below reads it.
-    const auto panel = sf4e::ui::CameraPanelFrame(sf4e::ui::OfferedViews(training.available, replayKeys, frame->ggpoSessionActive && frame->localFighter), training.available, focused, presentation);
+    const auto panel = sf4e::ui::CameraPanelFrame(sf4e::ui::OfferedViews(training.available, replayKeys, frame->ggpoSessionActive && frame->localFighter), training.available, focused, presentation, snapshot.preferences.trainingWidth);
     const auto menuShown = [&] { return sf4e::ui::MenuShown(presentation.Visible(), panel); };  // as shown at each use
     controllerNavigation.Update(snapshot.menuController, sf4e::input::ControllerMenuAvailable(snapshot.menuContext),
         menuShown() || s_trainingControls.Open(), !assigning && !(setup.active && (setup.mode == gamepads::SetupMode::Capture || targetIsGameplay)));
@@ -808,7 +808,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         if (s_trainingControls.Open()) {
             // Only what this frame's flyout forwards is read below.
             sf4e::ui::TakeForwardedMenuAction();
-            sf4e::ui::DrawTrainingFlyout(training, submit, trainingRoom, music);
+            sf4e::ui::DrawTrainingFlyout(training, submit, trainingRoom, snapshot.preferences.trainingWidth, music);
             sf4e::ui::DrawGameThemesFloat(true, true, true);
             if(sf4e::ui::TakeForwardedMenuAction().kind==sf4e::ui::MenuAction::Close) s_trainingControls.Close();
         }

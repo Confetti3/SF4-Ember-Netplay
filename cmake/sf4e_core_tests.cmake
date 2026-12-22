@@ -28,6 +28,7 @@ sf4e_add_unit_test(NAME TrainingPendingReply SOURCES "src/tests/training_pending
 sf4e_add_unit_test(NAME TrainingStage SOURCES "src/tests/training_stage_test.cxx" LABELS training)
 sf4e_add_unit_test(NAME TrainingPadStandby SOURCES "src/tests/training_pad_standby_test.cxx" STD 17 LABELS training)
 sf4e_add_unit_test(NAME StartFight SOURCES "src/tests/start_fight_test.cxx" STD 17 LABELS unit)
+sf4e_add_unit_test(NAME TrainingCorner SOURCES "src/tests/training_corner_test.cxx" STD 17 LABELS training)
 sf4e_add_unit_test(NAME FighterCatalog SOURCES "src/tests/fighter_catalog_test.cxx" LIBS sf4e_selection TIMEOUT 15)
 sf4e_add_unit_test(NAME SessionController SOURCES "src/tests/session_controller_test.cxx" LIBS sf4e_netplay_core Threads::Threads STD 17 TIMEOUT 15 LABELS room)
 sf4e_add_unit_test(NAME RollbackHud SOURCES "src/tests/rollback_hud_test.cxx")

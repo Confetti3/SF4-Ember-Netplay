@@ -81,7 +81,7 @@ void TrainingSettingsAndHome() {
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return !s.preferences.chatFilter;}),"Turning the chat filter off did not save it");
  h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();
  h.Screen("tab-gameplay/training");
- Check(rows.size()==1&&rows[0].id=="training-auto-ready","Gameplay's Training panel rows changed");
+ Check(rows.size()==2&&rows[0].id=="training-auto-ready"&&rows[1].id=="training-width","Gameplay's Training panel rows changed");
  Check(rows[0].detail==loc::Tf("settings.training_auto_ready_detail",room::TrainingCall::ReadyWindowMs/1000),"Auto-ready detail lost runtime deadline");
  h.Screen("tab-interface/match-hud");h.FocusOn("match-frame-meter");h.Press(MenuInput::Right);h.Frame(0,45);
  Check(Is<commands::SavePreferences>(h.actions.back(),[&](const commands::SavePreferences& s){return s.preferences.matchFrameMeter;}),"Match frame meter did not save from new screen");
@@ -555,6 +555,24 @@ void TrainingJourneys() {
  press(MenuInput::Back);Check(TrainingNavigation().Screen()=="home"&&(TakeForwardedMenuAction().kind!=MenuAction::Close),"Back skipped the training root");
  // Both sides of the recording grid breakpoint retain list adjustment in
  // the full-width footer. Load must select the file before submitting it.
+ // Training controls width: Auto opens wide enough for every tab on a 1080p
+ // screen and as before (820) on a Steam Deck's; a share is of the screen.
+ {
+  const auto opened=[&](ImVec2 screen,int width){io.DisplaySize=screen;io.DeltaTime=1.f/60;ImGui::NewFrame();DrawTrainingFlyout(v,submit,here,width);ImGui::Render();
+   const auto* w=ImGui::FindWindowByName("###TrainingControls");return w?w->Size.x:0.f;};
+  const float s=Scale(),wide=opened(ImVec2(1920,1080),netplay::TrainingWidthAuto);
+  Check(wide>820*s&&wide<=1920*.8f,"Auto did not widen the Training controls on a 1080p screen");
+  Check(opened(ImVec2(1280,800),netplay::TrainingWidthAuto)==820*s,"Auto changed the Training controls on a Steam Deck's screen");
+  Check(opened(ImVec2(1920,1080),50)==960&&opened(ImVec2(1920,1080),80)==1536,"A share did not set the Training controls' width");
+  Check(TrainingFlyoutWidth(netplay::TrainingWidthAuto,1920,1,2000)==1536&&TrainingFlyoutWidth(netplay::TrainingWidthAuto,1920,1,700)==820,"Auto went past 80% or below 820");
+  Check(TrainingFlyoutWidth(netplay::TrainingWidthAuto,1280,1,2000)==820&&TrainingFlyoutWidth(netplay::TrainingWidthAuto,1599,1,2000)==820&&TrainingFlyoutWidth(netplay::TrainingWidthAuto,2560,1.5f,1500)==1500,
+   "Auto widened under 1600 units, or did not follow the tabs above");
+  Check(TrainingFlyoutWidth(40,1000,1,0)==500&&TrainingFlyoutWidth(80,1280,2,0)==1024,"A share went below the text's 500 or past 80%");
+  // Music settings, the same window, takes the same width: Auto, with no tabs, is its usual 820.
+  const auto music=[&](ImVec2 screen,int width){io.DisplaySize=screen;io.DeltaTime=1.f/60;ImGui::NewFrame();DrawMusicSettings({},width);ImGui::Render();
+   const auto* w=ImGui::FindWindowByName("###MusicSettings");return w?w->Size.x:0.f;};
+  Check(music(ImVec2(1920,1080),netplay::TrainingWidthAuto)==820*s&&music(ImVec2(1920,1080),50)==960,"Music settings did not take the Training controls width");
+ }
  for(float width:{800.f,1920.f}){
   io.DisplaySize=ImVec2(width,1080);frame();choose("recording");
   std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});frame();
@@ -634,8 +652,11 @@ void TrainingJourneys() {
  Check(saved()["combo_check"]["fast"]==true&&!saved()["combo_check"]["fighters"].empty(),
   "Combo check's speed was not saved");
  press(MenuInput::Left);press(MenuInput::Back);choose("reply");
- // Even unreadable loaded text must allow Off to reach the runtime.
+ // Even unreadable loaded text must allow Off to reach the runtime. Right
+ // from Whenever it recovers is Block count first, which that text refuses.
  reach("reply");press(MenuInput::Right);
+ Check(commands.empty()&&saved()["reply"]["when"]==training::BlockCountReply,"Block count did not follow Whenever it recovers");
+ press(MenuInput::Right);
  Check(commands.size()==1&&runtimePlan.when==0&&!training::DummyReplies(runtimePlan,1,0)&&
   saved()["reply"]["when"]==0&&saved()["reply"]["slots"][0]["moves"]=="not a move","Invalid loaded text prevented Reply Off");
  const auto edit=[&](const char* text){choose("reply-slot-0");choose("slot-moves");
@@ -663,6 +684,14 @@ void TrainingJourneys() {
  // that would fail the next time replies are enabled.
  const auto off=saved();commands.clear();edit("> ,");
  Check(commands.empty()&&saved()==off&&runtimePlan.when==0,"Reply Off allowed an invalid edit to be saved");
+ // Block count, Left of Off: its row counts the blocks, kept in training.json and sent in the plan.
+ reach("reply");press(MenuInput::Left);
+ Check(runtimePlan.when==training::BlockCountReply&&runtimePlan.blocks==2&&saved()["reply"]["when"]==training::BlockCountReply,
+  "Block count did not reach the runtime");
+ reach("reply-blocks");press(MenuInput::Right);
+ Check(runtimePlan.blocks==3&&saved()["reply"]["blocks"]==3,"The number of blocks was not sent or saved");
+ reach("reply");press(MenuInput::Right);
+ Check(runtimePlan.when==0,"Right from Block count did not turn the reply off");
  // The slots: Select opens one's move list, a pick fills it and turns it
  // on, the order and weights are kept, Left and Right turn a slot off.
  {
@@ -681,6 +710,10 @@ void TrainingJourneys() {
   reach("reply-order");press(MenuInput::Right);
   Check(saved()["reply"]["order"]==1&&runtimePlan.choices.size()==2&&runtimePlan.order==training::Order::InOrder,"In order was not saved and sent");
   press(MenuInput::Left);Check(saved()["reply"]["order"]==0&&runtimePlan.order==training::Order::Random,"Random was not saved and sent");
+  // Reply timing steps on past five frames, a delayed reply, saved and sent like the rest.
+  {reach("reply-timing");const int before=saved()["reply"]["timing"];for(int i=0;i<6;++i)press(MenuInput::Right);
+   Check(before+6>5&&saved()["reply"]["timing"]==before+6&&runtimePlan.timing==before+6,"A delayed reply timing was not saved and sent");
+   for(int i=0;i<6;++i)press(MenuInput::Left);}
   choose("reply-slot-1");reach("slot-weight");press(MenuInput::Right);
   Check(saved()["reply"]["slots"][1]["weight"]==2,"A slot's weight was not saved");
   press(MenuInput::Back);reach("reply-slot-1");press(MenuInput::Left);

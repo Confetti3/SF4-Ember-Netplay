@@ -2742,6 +2742,15 @@ msgstr "Al levantarse"
 msgid "training.reply.any"
 msgstr "Siempre que se recupere"
 
+msgid "training.reply.block_count"
+msgstr "Tras varios bloqueos"
+
+msgid "training.reply.blocks"
+msgstr "Bloqueos antes de responder"
+
+msgid "training.reply.blocks.detail"
+msgstr "Cuántos golpes seguidos bloquea el muñeco antes de responder. Responde en cuanto puede actuar, aunque el ataque siga. Un golpe que entra, o el muñeco libre entre dos bloqueos, reinicia la cuenta."
+
 msgid "training.reply.no_recordings_on"
 msgstr "No hay grabaciones activadas que sirvan como respuesta"
 
@@ -9306,6 +9315,15 @@ msgstr "Tamaño de la imagen"
 msgid "settings.picture_size_detail"
 msgstr "Qué tan grande es la imagen del juego que miras. Con un mouse también puedes arrastrar su agarre."
 
+msgid "settings.training_width"
+msgstr "Ancho de los controles de entrenamiento"
+
+msgid "settings.training_width_detail"
+msgstr "Qué tan anchos se abren los controles de entrenamiento (F6). Auto muestra todas las pestañas en una pantalla grande y deja una pantalla pequeña como estaba."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
+
 msgid "settings.tab.interface"
 msgstr "Interfaz"
 
@@ -10474,31 +10492,31 @@ msgid "training.combo_check.record"
 msgstr "Tu combo"
 
 msgid "training.combo_check.record.detail"
-msgstr "Selecciona y haz tu combo como jugador 1. La grabación termina un segundo después de tu último botón y cuenta los golpes que conectaron."
+msgstr "Selecciona, haz tu combo como jugador 1 y suelta todo durante dos segundos para guardarlo. Sin una posición guardada, Ember primero guarda donde estás."
 
 msgid "training.combo_check.recording"
 msgstr "Grabando"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "Prueba de combo: haz tu combo como jugador 1"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "Luego suelta todo durante {0} segundos para guardarlo"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "Grabando: {0} golpes"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "Mantén neutral para guardarlo: {0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "Combo guardado: {0} golpes"
 
 msgid "training.combo_check.none"
 msgstr "Ninguno"
 
 msgid "training.combo_check.hits"
 msgstr "{0} golpes"
-
-msgid "training.combo_check.start_from"
-msgstr "Empezar desde"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "Dónde están los dos peleadores al empezar cada intento. La distancia entre ellos queda como la grabaste."
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "Donde estabas"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "Centro"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "Esquina"
 
 msgid "training.combo_check.fighters"
 msgstr "Peleadores muñeco"
@@ -10546,7 +10564,7 @@ msgid "training.combo_check.start"
 msgstr "Empezar"
 
 msgid "training.combo_check.start.detail"
-msgstr "Carga cada peleador por turno como muñeco y ejecuta tu combo contra él. Tus ajustes del muñeco vuelven al terminar."
+msgstr "Carga cada peleador por turno como muñeco y ejecuta tu combo contra él desde tu posición guardada. Para probar desde la esquina, guarda tu posición ahí. Tus ajustes del muñeco vuelven al terminar."
 
 msgid "training.combo_check.stop"
 msgstr "Detener"

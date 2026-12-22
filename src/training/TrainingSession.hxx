@@ -41,17 +41,21 @@ enum class Mode { Idle, Standby, Recording, Playback };
 // which slots play (RecordingBank.hxx). ComboRecord, ComboStart, ComboStop
 // and ComboPlay are Combo check's (ComboCheck.hxx): record Player 1's combo,
 // check it against other dummies (check) or stop that, and play frames once
-// on Player 1, leaving the slots alone (the check's own runs).
+// on Player 1, leaving the slots alone (the check's own runs). Corner: Reset
+// moved to a wall, or the fighters as they stand moved there when nothing is
+// saved (FighterPlacement.hxx: CornerPlace).
 enum class Action { Select, AdvanceRecording, Record, AdvancePlayback, Play, Stop, Clear, Loop, Save, Restore, ClearHistory, Load, ExportSlot, DummyState, Place, Mirror, DummyPlan,
-    Interrupt, SlotOn, PlayOrder, ComboRecord, ComboStart, ComboStop, ComboPlay, LeaveToRoom };
+    Interrupt, SlotOn, PlayOrder, ComboRecord, ComboStart, ComboStop, ComboPlay, LeaveToRoom, Corner };
 // The dummy's behaviour as the game's Training menu sets it; each value is
 // the menu's choice index and -1 leaves that setting as it is. action: stand,
 // crouch, jump, cpu, human (Player 2's pad), then the menu's own record and
 // playback. guard: no block, after first hit, all, random.
-// quickStand: normal, quick, delayed, random. counterHit: off, on, random.
+// quickStand: QuickStandOption. counterHit: off, on, random.
 // stun: normal, constant, none.
 // super, revenge: the gauge settings as the menu stores them, 0 normal, 5
 // max at round start, 7 infinite, 8 refill.
+// The game's recovery option (Manager::OPT_QUICK_STAND).
+enum class QuickStandOption { Normal = 0, Quick = 1, Delayed = 2, Random = 3 };
 struct DummyState { int action = -1, guard = -1, quickStand = -1, counterHit = -1, stun = -1, super = -1, revenge = -1; };
 // Updates from the one Ember's input for the dummy is read in to the one the
 // dummy acts on it, whether Lower input lag (InputLagEdit.hxx) is on or not.
@@ -133,7 +137,9 @@ inline bool ValidDummyState(const DummyState& s) {
 // -1 for none. weight: its share of a random draw among the choices.
 struct ReplyChoice { std::vector<Input> moves; int offset = 0, anchor = -1, hold = -1, weight = 1; };
 // What the dummy does by itself once it is free again. when: 0 nothing, 1
-// after being hit, 2 after blocking, 3 on getting up, 4 any of them.
+// after being hit, 2 after blocking, 3 on getting up, 4 any of them, 5
+// (BlockCountReply) after `blocks` hits blocked in a row, as soon as it can
+// act, though the attack goes on.
 // choices: the typed replies, one of which each stretch plays, drawn by
 // weight or taken in order; with none it replies with a recording that is
 // on, picked in the recording slots' order (DummyReply.hxx). chance: percent
@@ -141,10 +147,13 @@ struct ReplyChoice { std::vector<Input> moves; int offset = 0, anchor = -1, hold
 // lands after the dummy's first free frame. varyStance: it stands or
 // crouches at random each time.
 struct DummyPlan {
-    int when = 0, chance = 100, timing = 0; bool varyStance = false;
+    int when = 0, chance = 100, timing = 0, blocks = 2; bool varyStance = false;
     std::vector<ReplyChoice> choices; Order order = Order::Random;
 };
-constexpr int MaxReplyTiming = 5;
+constexpr int BlockCountReply = 5, ReplyTriggers = 6;
+constexpr int MaxReplyBlocks = 10;
+// Reply timing: up to five frames early, or a delayed reply up to a second late.
+constexpr int MinReplyTiming = -5, MaxReplyTiming = 60;
 constexpr int MaxReplyWeight = 9;
 inline bool ValidChoice(const ReplyChoice& c) {
     const int frames = static_cast<int>(c.moves.size());
@@ -155,20 +164,40 @@ inline bool ValidChoice(const ReplyChoice& c) {
 inline bool ValidDummyPlan(const DummyPlan& plan) {
     bool choices = plan.choices.size() <= static_cast<std::size_t>(SlotCount);
     for (const auto& choice : plan.choices) choices = choices && ValidChoice(choice);
-    return plan.when >= 0 && plan.when <= 4 && plan.chance >= 0 && plan.chance <= 100 && plan.timing >= -MaxReplyTiming && plan.timing <= MaxReplyTiming && choices;
+    return plan.when >= 0 && plan.when < ReplyTriggers && plan.blocks >= 1 && plan.blocks <= MaxReplyBlocks && plan.chance >= 0 && plan.chance <= 100 && plan.timing >= MinReplyTiming && plan.timing <= MaxReplyTiming && choices;
 }
 // When a reply's first move lands, in frames of the reply as Session plays
 // it: start, its first played frame (ReplyStart); hold, the frame its
 // leading hold repeats on, -1 for none ("[1] > 3HP"); anchor, the frame its
 // first move's input takes effect on; timing, frames after the dummy's free
 // frame that frame is acted on; when, the stun it replies to as DummyPlan::when
-// numbers it (4 any), which its first move waits for (ReplyFirstMoveDue). It
-// goes with the frames it was made for (Session::Reply), whatever the plan becomes after.
-struct ReplySchedule { int start = -1, hold = -1, anchor = -1, timing = 0, when = 4; };
+// numbers it (4 any), which its first move waits for (ReplyFirstMoveDue), and
+// blocks, the plan's for a reply to a block count. It goes with the frames it
+// was made for (Session::Reply), whatever the plan becomes after.
+struct ReplySchedule { int start = -1, hold = -1, anchor = -1, timing = 0, when = 4, blocks = 1; };
+// A recording that begins holding down or back alone for at least
+// RecordedHoldFrames, as a charge is recorded ("[4]60f > 6LP"), then presses
+// an attack button: the last frame of that hold, which a reply repeats from
+// the stun until its first move is due, as a typed charge's leading hold.
+// -1 for any other, whose leading input plays as it was recorded: a motion's
+// few frames, or a walk forward.
+constexpr int RecordedHoldFrames = 30;
+inline int RecordingHold(const std::vector<Input>& frames) {
+    constexpr unsigned Down = 2;
+    const int start = ReplyStart(frames), size = static_cast<int>(frames.size());
+    if (start < 0) return -1;
+    const unsigned held = frames[start].raw;
+    if ((held & AttackButtons) || !(held & (Down | LeftBit))) return -1;
+    int end = start;
+    while (end + 1 < size && frames[end + 1].raw == held) ++end;
+    const bool press = std::any_of(frames.begin() + end + 1, frames.end(), [](const Input& frame) { return (frame.raw & AttackButtons) != 0; });
+    return end + 1 - start >= RecordedHoldFrames && press ? end : -1;
+}
 // Typed moves carry theirs from synthesis (DummyPlan). A recording's comes
-// from its frames: it lands from its first attack button, and has no hold.
+// from its frames: it lands from its first attack button, and holds as
+// RecordingHold finds; the reply marks that frame to repeat (ReplyDecision).
 inline ReplySchedule RecordingSchedule(const std::vector<Input>& frames, int timing) {
-    ReplySchedule schedule; schedule.start = ReplyStart(frames); schedule.timing = timing;
+    ReplySchedule schedule; schedule.start = ReplyStart(frames); schedule.timing = timing; schedule.hold = RecordingHold(frames);
     const auto press = std::find_if(frames.begin(), frames.end(), [](const Input& frame) { return (frame.raw & AttackButtons) != 0; });
     schedule.anchor = press == frames.end() ? schedule.start : static_cast<int>(press - frames.begin());
     return schedule;
@@ -192,8 +221,10 @@ inline int ReplyLead(const ReplySchedule& schedule) {
 // that free frame (0 on it), -1 while held or before any stun; out: what it
 // came out of while free counts. stretch: counts the hits, blocks and
 // reactions, so a change says the wait began again; a knockdown is one with
-// the hit that began it.
-struct DummySeen { int freed = 0, held = 0, until = -1, free = -1, out = 0; unsigned stretch = 0; };
+// the hit that began it. blocks: the blocks in a row the dummy is in, or came
+// out of while free, this one counted; a hit, or a free frame between two
+// blocks, begins the count again.
+struct DummySeen { int freed = 0, held = 0, until = -1, free = -1, out = 0, blocks = 0; unsigned stretch = 0; };
 // What the dummy's status holds it in, numbered as DummyPlan::when: 1 hit
 // or dizzy, 2 blockstun, 3 knocked down or getting up, 0 free. Not the
 // frame meter's grouping: the game sets GuardStand and GuardCrouch only to
@@ -229,13 +260,16 @@ public:
                 dummy.comboDamage > last_.comboDamage) {
                 // A knockdown goes on from the hit that began it, lying down
                 // into getting up: one stretch, each part timed on its own.
-                if (!from_ || held != 3 || dummy.comboDamage > last_.comboDamage) ++stretch_;
+                if (!from_ || held != 3 || dummy.comboDamage > last_.comboDamage) {
+                    ++stretch_;
+                    blocks_ = held != 2 ? 0 : from_ == 2 ? blocks_ + 1 : 1;
+                }
                 // Getting up takes the same time whatever knocked the dummy down.
                 elapsed_ = 0; key_ = Key(dummy.status, dummy.action, held == 3 ? -1 : attacker);
             } else ++elapsed_;
             from_ = held; last_ = dummy;
             const auto known = learned_.find(key_);
-            seen.held = held; seen.stretch = stretch_;
+            seen.held = held; seen.stretch = stretch_; seen.blocks = blocks_;
             seen.until = scripted >= 0 || known == learned_.end() ? scripted : (std::max)(0, known->second - elapsed_);
             free_ = -1;
         } else if (from_ && hold < 0) ++elapsed_;
@@ -243,24 +277,28 @@ public:
             if (learned_.size() >= 4096) learned_.clear();
             learned_[key_] = elapsed_ + 1; seen.freed = out_ = from_; from_ = 0; free_ = 0;
         } else if (free_ >= 0) ++free_;
-        if (!seen.held && free_ >= 0) { seen.free = free_; seen.out = out_; }
+        if (!seen.held && free_ >= 0) { seen.free = free_; seen.out = out_; seen.blocks = blocks_; }
         return seen;
     }
     // The frames stopped being consecutive; what was learned stays.
-    void Reset() { from_ = 0; free_ = -1; }
+    void Reset() { from_ = 0; free_ = -1; blocks_ = 0; }
 private:
     using Key = std::tuple<unsigned, int, int>;
     std::map<Key, int> learned_;
     Key key_;
     FighterSample last_;
-    int from_ = 0, elapsed_ = 0, free_ = -1, out_ = 0;
+    int from_ = 0, elapsed_ = 0, free_ = -1, out_ = 0, blocks_ = 0;
     unsigned stretch_ = 0;
 };
 // Whether a stun of this kind (0 for none) is one a reply to `when` (DummyPlan::when) answers: any, or that kind itself.
 inline bool Answers(int when, int cause) { return cause && (when == 4 || when == cause); }
 // Whether the stun the dummy is in, or came out of while free, is one a reply
-// to `when` answers.
-inline bool StunTriggers(int when, const DummySeen& seen) { return Answers(when, seen.held ? seen.held : seen.out); }
+// to `when` answers; a reply to a block count answers a block that makes at
+// least `blocks` in a row.
+inline bool StunTriggers(int when, int blocks, const DummySeen& seen) {
+    const int cause = seen.held ? seen.held : seen.out;
+    return when == BlockCountReply ? cause == 2 && seen.blocks >= blocks : Answers(when, cause);
+}
 // cause: DummySeen::held, else out while the dummy is free. roll: any random number; it decides the chance.
 inline bool DummyReplies(const DummyPlan& plan, int cause, unsigned roll) {
     return Answers(plan.when, cause) && roll % 100 < static_cast<unsigned>(plan.chance);
@@ -279,7 +317,7 @@ inline bool ReplyDue(const DummySeen& seen, int lead, int timing) {
 // in the stun it replies to: a charge held from a hit that may become a
 // knockdown is not let go while the dummy is only being hit.
 inline bool ReplyFirstMoveDue(const ReplySchedule& schedule, const DummySeen& seen) {
-    return StunTriggers(schedule.when, seen) && ReplyDue(seen, ReplyLead(schedule) + DummyInputLag, schedule.timing);
+    return StunTriggers(schedule.when, schedule.blocks, seen) && ReplyDue(seen, ReplyLead(schedule) + DummyInputLag, schedule.timing);
 }
 // Whether a reply should begin after this frame's observation: one holding
 // first begins with the stun, any other when its first move is due.
@@ -361,8 +399,11 @@ struct Command {
     std::vector<Input> frames; int side = 1;
     // DummyState: the settings to change.
     DummyState dummy;
-    // Place: where to put Player 1 and Player 2 (x), moved by the runtime (FighterPlacement.hxx).
+    // Place: where to put Player 1 and Player 2 (x), moved by battle::PlaceFighters (sf4e__BattleFighters.hxx).
     float place[2] = {0, 0};
+    // Corner: the wall, 1 the right and -1 the left, and the side (0 or 1)
+    // that has its back to it.
+    int wall = 0, cornered = 1;
     // DummyPlan: the whole plan, replacing the one before.
     DummyPlan plan;
     // ComboStart: the fighters and how they are checked.
@@ -464,8 +505,9 @@ struct View {
     // replay's, read from its file. A live match's inputs are never kept.
     bool replayInputs = false;
     std::uint64_t generation = 0;
-    // Where Player 1 and Player 2 stand (x), as the adapter reads them each frame.
-    float x[2] = {0, 0};
+    // Where Player 1 and Player 2 stand (x), as the adapter reads them each frame,
+    // and where they stood when the checkpoint was saved.
+    float x[2] = {0, 0}, saved[2] = {0, 0};
     // The battle has been told to leave for the main menu: a challenger is
     // waiting. Frames left before it goes, 0 when it was not.
     int leavingIn = 0;
@@ -498,7 +540,8 @@ struct View {
     // The dummy's current settings, read from the game every frame; all -1
     // until the adapter has read them.
     DummyState dummy;
-    // The fighters' boxes after the last simulated frame; offline Training only.
+    // The fighters' boxes the next picture is drawn with (PictureBoxes,
+    // filled in by ReadView); offline Training only.
     BoxView boxes;
     // The Data panel's readings, while it is shown (ShowData).
     DataView data;
@@ -579,9 +622,12 @@ public:
     void Observe(bool actionable, bool hit, int untilActionable = -1, bool replyDue = false, bool cancelOpen = false) {
         actionable_ = actionable; hit_ = hit_ || hit; untilActionable_ = untilActionable; replyDue_ = replyDue; cancelOpen_ = cancelOpen;
     }
-    void SetCheckpoint(bool saved) { view_.checkpoint = saved; }
+    void SetCheckpoint(bool saved) {
+        view_.checkpoint = saved;
+        if (saved) { view_.saved[0] = view_.x[0]; view_.saved[1] = view_.x[1]; }
+    }
     // The fighters face each other, by where they stood after the last
-    // update, or where a Place moved them (FighterPlacement.hxx); level, they keep
+    // update, or where a Place moved them (battle::PlaceFighters); level, they keep
     // the sides they had. A slot plays, and is
     // recorded, for the facing the update's input was prepared with, so the
     // runtime sets the new positions after Commit.
@@ -664,6 +710,10 @@ public:
         case Action::Save: return true;
         case Action::Restore:
             if (!view_.checkpoint) return false;
+            Rewind(); return true;
+        // A reset as Restore is, with or without a saved position to go to.
+        case Action::Corner:
+            if ((command.wall != 1 && command.wall != -1) || (command.cornered != 0 && command.cornered != 1)) return false;
             Rewind(); return true;
         default: return false;
         }
@@ -784,9 +834,14 @@ private:
         view_.mode = Mode::Playback; view_.active = slot; view_.activeLength = static_cast<int>(playing_.size()); view_.cursor = 0;
     }
     // Back to rest. A recording replaces the selected slot with what it
-    // recorded, in one change; standby records nothing.
+    // recorded from its first input, in one change: the frames before it are
+    // the player reaching the pad after starting it. One with no input stays
+    // whole, an idle slot. Standby records nothing.
     void Stop() {
-        if (view_.mode == Mode::Recording && !scratch_.empty()) { bank_.Replace(view_.selected, std::move(scratch_)); Publish(); }
+        if (view_.mode == Mode::Recording && !scratch_.empty()) {
+            scratch_.erase(scratch_.begin(), scratch_.begin() + (std::max)(0, ReplyStart(scratch_)));
+            bank_.Replace(view_.selected, std::move(scratch_)); Publish();
+        }
         scratch_.clear(); playing_.clear();
         view_.mode = Mode::Idle; view_.cursor = 0; view_.active = -1; view_.activeLength = 0; waited_ = waitedPast_ = 0; hit_ = false; lastRaw_ = 0;
         if (view_.replying) { view_.playbackSide = resumeSide_; view_.replying = false; schedule_ = {}; }
