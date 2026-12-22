@@ -200,7 +200,9 @@ with tempfile.TemporaryDirectory() as folder:
     assert '<a class="brand" href="https://embernetplay.link/sfxt"><img src="assets/sfxt-ember-mark.png"' in standalone
     assert "ember-emblem.png" not in standalone
     assert 'class="footer-columns"' in standalone and 'class="nav-guide"' in standalone
-    assert 'href="https://github.com/Ember-Netplay-Org/SFXT-Ember-Netplay/releases"' in standalone
+    releases = "https://github.com/Ember-Netplay-Org/SFXT-Ember-Netplay/releases"
+    assert standalone.count(f'href="{releases}/latest" rel="noopener">Download</a>') == 2
+    assert f'href="{releases}" rel="noopener">Release notes</a>' in standalone
     footer = standalone.split("<footer", 1)[1]
     play_col, comm_col = footer.split("<h2>Play</h2>", 1)[1].split("</div>", 1)[0], footer.split("<h2>Community</h2>", 1)[1].split("</div>", 1)[0]
     assert re.findall(r">([^<]+)</a>", play_col) == ["Public rooms", "Rankings", "Replays", "Download"], play_col
