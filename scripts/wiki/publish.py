@@ -6,7 +6,6 @@ difference without committing. The token comes from GH_TOKEN, GITHUB_TOKEN or
 `gh auth token`, as for the build.
 """
 import argparse
-import base64
 import os
 import shutil
 import subprocess
@@ -27,6 +26,12 @@ def lost(old, new):
     return pages, anchors
 
 
+def side(out):
+    """The docs commit and the release tag (None for nightly docs) that build.py wrote beside the wiki in out."""
+    words = out.with_suffix(".sha").read_text(encoding="utf-8").split()
+    return words[0][:9], words[1] if len(words) > 1 else None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=build.ROOT / "build/wiki", help="the built wiki")
@@ -39,16 +44,17 @@ def main():
     auth = build.token()
     if not auth:
         sys.exit("no GitHub token: set GH_TOKEN or sign in with gh")
-    sha = args.out.with_suffix(".sha").read_text(encoding="utf-8").strip()[:9]
+    # The docs commit, and the release tag build.py found at it: a release goes to a tag of the wiki and leaves
+    # the pages alone, so it may lack what nightly has since gained.
+    sha, tag = side(args.out)
+    # A release's wiki is written once; a run made again for it finds its tag there and stops.
+    if tag and f"refs/tags/{tag}" in build.wiki_tags(args.repo):
+        print(f"the wiki already has {tag}")
+        return
 
     with tempfile.TemporaryDirectory() as folder:
         wiki = Path(folder)
-        # The token goes in a header, as actions/checkout does, and in the environment, so it is in no URL, no
-        # saved config and no command line that a failing git command prints.
-        basic = base64.b64encode(f"x-access-token:{auth}".encode()).decode()
-        env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_COUNT": "1",
-               "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
-               "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {basic}"}
+        env = build.git_env(auth)
         git = lambda *command: subprocess.run(["git", "-C", wiki, *command], check=True, env=env)
         clone = subprocess.run(["git", "clone", "-q", "--depth", "1", "-b", BRANCH,
                                 f"https://github.com/{args.repo}.wiki.git", wiki], capture_output=True, text=True, env=env)
@@ -71,7 +77,7 @@ def main():
         pages, anchors = lost(before, read())
         for line in anchors:
             print(f"warning: the link {line} no longer has a heading")
-        if pages and not args.allow_removal:
+        if pages and not (args.allow_removal or tag):
             sys.exit("these pages would be removed, which breaks links to them: " + ", ".join(pages)
                      + "; keep them (a short page pointing to the new one) or pass --allow-removal")
         git("add", "-A")
@@ -81,8 +87,9 @@ def main():
         git("diff", "--cached", "--stat")
         if args.dry_run:
             return
-        git("commit", "-q", "-m", f"Update from the docs at {sha}")
-        git("push", "-q", "origin", f"HEAD:{BRANCH}")
+        git("commit", "-q", "-m", f"{'Release ' + tag if tag else 'Update'} from the docs at {sha}")
+        # A release is a tag only: the pages stay nightly's, and the next build lists the tag on Versions.
+        git("push", "-q", "origin", f"HEAD:refs/tags/{tag}" if tag else f"HEAD:{BRANCH}")
         print("published")
 
 
