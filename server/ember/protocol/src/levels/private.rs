@@ -119,7 +119,10 @@ mod tests {
             text,
             r#"{"room":"0123456789abcdef0123456789abcdef","epoch":3,"table":0,"generation":7,"number":0,"seat":0,"winner":1,"fighters":[4,12]}"#
         );
-        assert_eq!(serde_json::from_str::<PrivateGameReport>(&text).unwrap(), report());
+        assert_eq!(
+            serde_json::from_str::<PrivateGameReport>(&text).unwrap(),
+            report()
+        );
         assert!(report().check().is_ok());
         let unknown = text.replace("\"number\"", "\"extra\":1,\"number\"");
         assert!(serde_json::from_str::<PrivateGameReport>(&unknown).is_err());
@@ -135,8 +138,16 @@ mod tests {
             change(&mut bad);
             assert_eq!(bad.check(), Err(Error::InvalidField(field)), "{field}");
         };
-        refused(|r| r.room = "0123456789ABCDEF0123456789ABCDEF".into(), "room");
-        refused(|r| { r.room.pop(); }, "room");
+        refused(
+            |r| r.room = "0123456789ABCDEF0123456789ABCDEF".into(),
+            "room",
+        );
+        refused(
+            |r| {
+                r.room.pop();
+            },
+            "room",
+        );
         refused(|r| r.room = "0".repeat(32), "room");
         refused(|r| r.table = 8, "table");
         refused(|r| r.generation = 0, "generation");
@@ -155,11 +166,17 @@ mod tests {
             (PrivateGameAnswer::Waiting {}, r#"{"outcome":"waiting"}"#),
             (PrivateGameAnswer::Counted {}, r#"{"outcome":"counted"}"#),
             (PrivateGameAnswer::Capped {}, r#"{"outcome":"capped"}"#),
-            (PrivateGameAnswer::Disagreed {}, r#"{"outcome":"disagreed"}"#),
+            (
+                PrivateGameAnswer::Disagreed {},
+                r#"{"outcome":"disagreed"}"#,
+            ),
             (PrivateGameAnswer::Closed {}, r#"{"outcome":"closed"}"#),
         ] {
             assert_eq!(serde_json::to_string(&answer).unwrap(), text);
-            assert_eq!(serde_json::from_str::<PrivateGameAnswer>(text).unwrap(), answer);
+            assert_eq!(
+                serde_json::from_str::<PrivateGameAnswer>(text).unwrap(),
+                answer
+            );
         }
     }
 }
