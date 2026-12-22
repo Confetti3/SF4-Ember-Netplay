@@ -1939,7 +1939,7 @@ msgid "settings.auto_delay_style"
 msgstr "Styl Auto"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Jak Auto korzysta z testu połączenia. Zrównoważony: od 1 do 3 klatek. Responsywny: klatka mniej, od 0 do 2, więcej rollbacku. Płynny: klatka więcej, od 1 do 4, mniej rollbacku."
+msgstr "Jak Auto korzysta z testu połączenia. Zrównoważony: od {0} do {1} klatek. Responsywny: klatka mniej, od {2} do {3}, więcej rollbacku. Płynny: klatka więcej, od {4} do {5}, mniej rollbacku."
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "Zrównoważony"
@@ -4228,10 +4228,22 @@ msgid "room.ready_up"
 msgstr "Gotowe"
 
 msgid "room.selected_delay.detail"
-msgstr "Ustaw od {0} do {1} klatek, poniżej 0 jest Auto. 0 nie dodaje opóźnienia i wymaga stabilnego, niskiego pingu."
+msgstr "Ustaw od {0} do {1} klatek, poniżej {0} jest Auto. Im mniejsze opóźnienie wybierzesz, tym więcej rollbacku ma przeciwnik."
 
 msgid "room.selected_delay.locked"
 msgstr "Wybrane opóźnienie jest zablokowane na tę walkę."
+
+msgid "room.opponent_delay"
+msgstr "Opóźnienie przeciwnika"
+
+msgid "room.opponent_delay.safe"
+msgstr "Bezpieczne, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "Najmniejsze opóźnienie wejścia, z jakim gra przeciwnik. Im mniejsze ma opóźnienie, tym więcej rollbacku masz ty. Bezpieczne wymaga {0}, albo {1}, gdy oboje macie włączone Mniejsze opóźnienie wejścia."
+
+msgid "room.opponent_delay.range"
+msgstr "Ustaw od {0} do {1} klatek, poniżej {0} jest Bezpieczne. Wybór przywraca Bezpieczne."
 
 msgid "room.match_delay.at_least"
 msgstr "Co najmniej {0} kl."

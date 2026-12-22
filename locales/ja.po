@@ -1939,7 +1939,7 @@ msgid "settings.auto_delay_style"
 msgstr "Autoのスタイル"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Autoが接続チェックをどう使うか。バランス：1〜3フレーム。レスポンス重視：1フレーム少なく0〜2、ロールバック多め。なめらか：1フレーム多く1〜4、ロールバック少なめ。"
+msgstr "Autoが接続チェックをどう使うか。バランス：{0}〜{1}フレーム。レスポンス重視：1フレーム少なく{2}〜{3}、ロールバック多め。なめらか：1フレーム多く{4}〜{5}、ロールバック少なめ。"
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "バランス"
@@ -4228,10 +4228,22 @@ msgid "room.ready_up"
 msgstr "準備完了にする"
 
 msgid "room.selected_delay.detail"
-msgstr "{0}～{1}Fの範囲で調整します。0より下は自動です。0は遅延を加えず、低く安定したPingが必要です。"
+msgstr "{0}～{1}Fの範囲で調整します。{0}より下は自動です。遅延を小さくするほど、相手側のロールバックが増えます。"
 
 msgid "room.selected_delay.locked"
 msgstr "この対戦中、選択した遅延は固定されます。"
+
+msgid "room.opponent_delay"
+msgstr "相手の遅延"
+
+msgid "room.opponent_delay.safe"
+msgstr "安全、{0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "相手がプレイする最小の入力遅延です。相手の遅延が小さいほど、あなた側のロールバックが増えます。安全は{0}、両者が入力遅延を減らすをオンにしているときは{1}を求めます。"
+
+msgid "room.opponent_delay.range"
+msgstr "{0}～{1}Fの範囲で調整します。{0}より下は安全です。決定で安全に戻ります。"
 
 msgid "room.match_delay.at_least"
 msgstr "{0}F以上"

@@ -9,6 +9,7 @@
 #include "../common/ControllerRequest.hxx"
 #include "ArchiveCommands.hxx"
 #include "../common/FighterCatalog.hxx"
+#include "../common/InputDelay.hxx"
 #include "../common/MusicRequest.hxx"
 #include "../common/ReplayRequest.hxx"
 #include "../common/StageCatalog.hxx"
@@ -239,6 +240,8 @@ struct CheckConnection { netplay::Generation generation; bool benchmark = false;
 // The input delay to play at, Auto (AutoInputDelayChoice), or -1 for the
 // connection check's recommendation.
 struct ApplyDelay { netplay::Generation generation; int selectedDelay = -1; };
+// The least delay to ask of the opponent: a delay or Safe (SafeOpponentDelayChoice).
+struct ChooseOpponentDelay { netplay::Generation generation; int asked = SafeOpponentDelayChoice; };
 
 } // namespace commands
 
@@ -257,7 +260,7 @@ using RuntimeRequestWith = std::variant<commands::Identity, commands::Tournament
     commands::RoomSettings, commands::Input, commands::Music, commands::Service,
     commands::HostRoom, commands::JoinRoom, commands::LeaveRoom, commands::ReplaceRoom, commands::StartOffline,
     commands::SavePreferences, commands::LobbySettings, commands::Ready, commands::RoomAction,
-    commands::CheckConnection, commands::ApplyDelay, Extra...>;
+    commands::CheckConnection, commands::ApplyDelay, commands::ChooseOpponentDelay, Extra...>;
 using RuntimeRequest = RuntimeRequestWith<>;
 
 } // namespace sf4e

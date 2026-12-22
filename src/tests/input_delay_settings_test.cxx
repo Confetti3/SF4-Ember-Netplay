@@ -47,11 +47,12 @@ static void InputDelayMigrations(const Path& root) {
     // Auto chosen, or a new profile saved: Auto, whatever number sits beside it.
     const auto automatic = LoadDelay(root, L"delay-auto", {{"inputDelay", 1}, {"autoInputDelay", true}});
     CHECK(automatic.autoInputDelay && automatic.inputDelay == 1);
-    // A number chosen after Auto existed stays that number, 0 included: the
-    // flag tells a chosen 0 from a 1.0.x one.
+    // A number chosen after Auto existed stays that number: the flag tells
+    // a chosen number from a 1.0.x one. A 0 chosen while builds offered it
+    // loads as the least delay there is now, still chosen.
     for (int chosen : {0, 1, 2, 3, sf4e::MaximumInputDelay}) {
         const auto manual = LoadDelay(root, L"delay-chosen-" + std::to_wstring(chosen), {{"inputDelay", chosen}, {"autoInputDelay", false}});
-        CHECK(!manual.autoInputDelay && manual.inputDelay == chosen && manual.Valid());
+        CHECK(!manual.autoInputDelay && manual.inputDelay == (std::max)(chosen, sf4e::MinimumInputDelay) && manual.Valid());
     }
     // An earlier build let a fighter choose up to the wire ceiling: those
     // load as the choice limit, in the game and in the launcher.
@@ -73,8 +74,8 @@ static void InputDelayMigrations(const Path& root) {
         CHECK(fallback.inputDelay == sf4e::DefaultInputDelay && !fallback.autoInputDelay);
         CHECK(sf4e::netplay::ReadSavedInputDelay({{"inputDelay", malformed}}) == sf4e::DefaultInputDelay);
     }
-    // The launcher's reader: a chosen 0 is 0, and a settings file that is not an object is the default.
-    CHECK(sf4e::netplay::ReadSavedInputDelay({{"inputDelay", 0}, {"autoInputDelay", false}}) == 0);
+    // The launcher's reader: a chosen 0 is the least delay, and a settings file that is not an object is the default.
+    CHECK(sf4e::netplay::ReadSavedInputDelay({{"inputDelay", 0}, {"autoInputDelay", false}}) == sf4e::MinimumInputDelay);
     CHECK(sf4e::netplay::ReadSavedInputDelay(Json::array()) == sf4e::DefaultInputDelay);
     PlayerPreferences missing;
     missing.inputDelay = 7;
@@ -89,11 +90,43 @@ static void InputDelayMigrations(const Path& root) {
         PlayerPreferences styled; styled.autoDelayStyle = 2; sf4e::netplay::ReadInputDelayPreference({{"autoDelayStyle", style}}, styled);
         CHECK(styled.autoDelayStyle == 0);
     }
-    // Saving and loading keeps each choice as it was: the game writes both keys.
+    // The opponent's least delay is Safe unless a delay is saved: a profile
+    // from before it, and anything this build cannot hold, load as Safe.
+    CHECK(PlayerPreferences().opponentDelay == sf4e::SafeOpponentDelayChoice);
+    for (const int asked : {0, 1, 3, sf4e::MaximumInputDelay}) {
+        PlayerPreferences chosen; sf4e::netplay::ReadInputDelayPreference({{"opponentDelay", asked}}, chosen);
+        CHECK(chosen.opponentDelay == sf4e::FloorInputDelay(asked, false));
+    }
+    // A stored 0 (or a 1 with Lower input lag on) loads as the floor, never 0,
+    // for both rows; turning Lower input lag on raises a held 1 to 2.
+    {
+        PlayerPreferences off; sf4e::netplay::ReadInputDelayPreference({{"inputDelay", 0}, {"autoInputDelay", false}, {"opponentDelay", 0}, {"lowerInputLag", false}}, off);
+        CHECK(off.inputDelay == 1 && off.opponentDelay == 1);
+        PlayerPreferences on; sf4e::netplay::ReadInputDelayPreference({{"inputDelay", 1}, {"autoInputDelay", false}, {"opponentDelay", 1}, {"lowerInputLag", true}}, on);
+        CHECK(on.inputDelay == 2 && on.opponentDelay == 2);
+        PlayerPreferences zeroOn; sf4e::netplay::ReadInputDelayPreference({{"inputDelay", 0}, {"opponentDelay", 0}, {"lowerInputLag", true}}, zeroOn);
+        CHECK(zeroOn.inputDelay == 2 && zeroOn.opponentDelay == 2);
+        PlayerPreferences safe; safe.inputDelay = 1; safe.opponentDelay = sf4e::SafeOpponentDelayChoice;
+        sf4e::netplay::RaiseDelaysToFloor(safe, true);
+        CHECK(safe.inputDelay == 2 && safe.opponentDelay == sf4e::SafeOpponentDelayChoice);
+        PlayerPreferences held; held.inputDelay = 4; held.opponentDelay = 1;
+        sf4e::netplay::RaiseDelaysToFloor(held, true);
+        CHECK(held.inputDelay == 4 && held.opponentDelay == 2);
+    }
+    for (const Json asked : {Json(-1), Json(-2), Json(sf4e::MaximumInputDelay + 1), Json(1.5), Json("3"), Json(nullptr), Json(18446744073709551615ull)}) {
+        PlayerPreferences odd; odd.opponentDelay = 5; sf4e::netplay::ReadInputDelayPreference({{"opponentDelay", asked}}, odd);
+        CHECK(odd.opponentDelay == sf4e::SafeOpponentDelayChoice);
+    }
+    {
+        PlayerPreferences none; none.opponentDelay = 5; sf4e::netplay::ReadInputDelayPreference({{"inputDelay", 2}}, none);
+        CHECK(none.opponentDelay == sf4e::SafeOpponentDelayChoice);
+    }
+    // Saving and loading keeps each choice as it was: the game writes both
+    // keys, 0 frames included.
     for (const bool on : {true, false}) for (int number : {0, 1, 3}) {
         const auto again = LoadDelay(root, L"delay-round-" + std::to_wstring(on) + L"-" + std::to_wstring(number),
             {{"inputDelay", number}, {"autoInputDelay", on}});
-        CHECK(again.autoInputDelay == on && again.inputDelay == number);
+        CHECK(again.autoInputDelay == on && again.inputDelay == (std::max)(number, sf4e::MinimumInputDelay));
     }
 }
 

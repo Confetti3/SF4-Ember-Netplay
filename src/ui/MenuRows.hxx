@@ -21,9 +21,29 @@ inline const char* AutoDelayStyleName(int style) {
     static const char* const names[AutoDelayStyles] = {"settings.auto_delay_style.balanced", "settings.auto_delay_style.responsive", "settings.auto_delay_style.smooth"};
     return loc::T(names[(std::max)(0, (std::min)(AutoDelayStyles - 1, style))]);
 }
+// What each Auto style does, with the ranges AutoInputDelayRange holds.
+inline std::string AutoDelayStyleDetail() {
+    const auto b = AutoInputDelayRange(AutoDelayStyle::Balanced), r = AutoInputDelayRange(AutoDelayStyle::Responsive),
+        s = AutoInputDelayRange(AutoDelayStyle::Smooth);
+    return loc::Tf("settings.auto_delay_style.detail", b.minimum, b.maximum, r.minimum, r.maximum, s.minimum, s.maximum);
+}
 inline std::string AutoDelayDetail(int style) {
     const auto range = AutoInputDelayRange(static_cast<AutoDelayStyle>((std::max)(0, (std::min)(AutoDelayStyles - 1, style))));
     return loc::Tf("room.input_delay.auto.detail", range.minimum, range.maximum);
+}
+// One frame has a string of its own, since the catalogs have no plural forms.
+inline std::string FramesText(int frames) {
+    return loc::Tf(frames == 1 ? "connection.frame" : "connection.frames", frames);
+}
+// The opponent's delay row: Safe with the frames it asks for (one more with
+// Lower input lag on), or the number chosen; and what the row does.
+inline std::string OpponentDelayValue(int asked, bool lowerInputLag) {
+    const auto frames = FramesText(OpponentDelayFloor(asked, lowerInputLag));
+    return asked == SafeOpponentDelayChoice ? loc::Tf("room.opponent_delay.safe", frames) : frames;
+}
+inline std::string OpponentDelayDetail(bool lowerInputLag) {
+    return loc::Tf("room.opponent_delay.detail", FramesText(SafeInputDelay(false)), FramesText(SafeInputDelay(true))) + "\n" +
+        loc::Tf("room.opponent_delay.range", SafeInputDelay(lowerInputLag), MaximumInputDelay);
 }
 // The record as the profile shows it, "12 W / 8 L · 60% wins": the share of
 // games won, to the nearest percent, once there is a game.

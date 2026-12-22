@@ -1,5 +1,6 @@
 #include "room_authority_support.hxx"
 
+#include <array>
 #include <functional>
 
 // The input delay limits. A fighter can now choose up to MaximumInputDelay,
@@ -130,10 +131,83 @@ static void TestMalformedDelaysStayRejected() {
 	}
 }
 
+// The least delay each fighter asks of the other travels in Ready and in the
+// table, and through a checkpoint: Safe is written as nothing, so a Ready or a
+// table without it reads as Safe; a delay from 0 to the limit is kept on the wire; and
+// anything else is refused.
+static void TestOpponentDelayRoundTrip() {
+	using sf4e::SafeOpponentDelayChoice;
+	RoomAuthority authority("Asked", 4, 1);
+	MemberId p1 = 0, p2 = 0;
+	ReadyBoth(authority, p1, p2, 2);
+	Action action = TableAction(authority, p1, 0, ActionKind::Ready);
+	EXPECT(action.opponentDelay == SafeOpponentDelayChoice && !json(action).contains("opponent_delay"));
+	EXPECT(json(action).get<Action>().opponentDelay == SafeOpponentDelayChoice);
+	for (const int asked : {0, 1, 3, MaximumInputDelay}) {
+		action.opponentDelay = static_cast<std::int8_t>(asked);
+		const json wire = action;
+		EXPECT(wire.at("opponent_delay") == asked && wire.get<Action>().opponentDelay == asked);
+	}
+	const json table = authority.SnapshotView();
+	EXPECT(!table.at("tables").at(0).contains("opponent_delay"));
+	for (const auto& pair : {std::array<int, 2>{0, MaximumInputDelay}, std::array<int, 2>{SafeOpponentDelayChoice, 5}}) {
+		Snapshot asked = authority.SnapshotView();
+		asked.tables[0].opponentDelay[0] = static_cast<std::int8_t>(pair[0]);
+		asked.tables[0].opponentDelay[1] = static_cast<std::int8_t>(pair[1]);
+		const json wire = asked;
+		EXPECT(wire.at("tables").at(0).at("opponent_delay") == json::array({pair[0], pair[1]}));
+		const auto decoded = wire.get<Snapshot>();
+		EXPECT(decoded.tables[0].opponentDelay[0] == pair[0] && decoded.tables[0].opponentDelay[1] == pair[1]);
+	}
+	// What Ready recorded comes back from a checkpoint.
+	RoomAuthority asking("Asking", 4, 1);
+	Join(asking, 0, true);
+	const MemberId a = Join(asking, 1), b = Join(asking, 2);
+	for (const auto member : {a, b}) EXPECT(asking.Apply(member, TableAction(asking, member, 0, ActionKind::Queue)).accepted);
+	Action ready = TableAction(asking, a, 0, ActionKind::Ready);
+	ready.opponentDelay = 4;
+	EXPECT(asking.Apply(a, ready).accepted && asking.SnapshotView().tables[0].opponentDelay[0] == 4);
+	RoomAuthority restored("Restored", 4, 1);
+	EXPECT(restored.RestoreCheckpoint(json::parse(asking.Checkpoint().dump())));
+	EXPECT(restored.SnapshotView().tables[0].opponentDelay[0] == 4 && restored.SnapshotView().tables[0].opponentDelay[1] == SafeOpponentDelayChoice);
+	// Malformed asks are refused, in an action and in a table.
+	for (const json& bad : {json(-1), json(-2), json(MaximumInputDelay + 1), json(1.5), json("3"), json(nullptr), json(true)}) {
+		json wire = action;
+		wire["opponent_delay"] = bad;
+		bool threw = false;
+		try { (void)wire.get<Action>(); } catch (const std::exception&) { threw = true; }
+		EXPECT(threw);
+		json snapshot = authority.SnapshotView();
+		snapshot["tables"][0]["opponent_delay"] = json::array({0, bad});
+		threw = false;
+		try { (void)snapshot.get<Snapshot>(); } catch (const std::exception&) { threw = true; }
+		// A table writes Safe as -1 beside a number; an action leaves it out.
+		EXPECT(threw == (bad != json(-1)));
+	}
+}
+
+// A client that readies at 0, or asks the opponent for 0, still plays at the
+// floor: one frame, two when the game plays with Lower input lag.
+static void TestZeroPlaysAtTheFloor() {
+	RoomAuthority authority("Floor", 4, 1);
+	MemberId p1 = 0, p2 = 0;
+	ReadyBoth(authority, p1, p2, 0);
+	const auto& table = authority.SnapshotView().tables[0];
+	EXPECT(sf4e::room::SeatMatchDelay(authority.SnapshotView(), table, 0) == sf4e::SafeInputDelay(false));
+	EXPECT(sf4e::room::SeatMatchDelay(authority.SnapshotView(), table, 1) == sf4e::SafeInputDelay(false));
+	Snapshot lower = authority.SnapshotView();
+	lower.tables[0].lowerLag[0] = lower.tables[0].lowerLag[1] = true;
+	lower.tables[0].opponentDelay[0] = lower.tables[0].opponentDelay[1] = 0;
+	EXPECT(sf4e::room::SeatMatchDelay(lower, lower.tables[0], 0) == sf4e::SafeInputDelay(true));
+	EXPECT(sf4e::room::SeatMatchDelay(lower, lower.tables[0], 1) == sf4e::SafeInputDelay(true));
+}
+
 int main() {
+	TestZeroPlaysAtTheFloor();
 	TestReadyAboveTheChoiceLimitIsRecordedAtTheLimit();
 	TestStoredDelaysAboveTheChoiceLimitStillLoad();
 	TestMalformedDelaysStayRejected();
+	TestOpponentDelayRoundTrip();
 	if (TEST_FAILURES()) return 1;
 	std::puts("RoomDelayLimits test passed");
 	return 0;

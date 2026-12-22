@@ -433,6 +433,7 @@ void RoomAuthority::KeepStreak(Table& table) {
 void RoomAuthority::ClearSeatReadiness(Table& table, int seat) {
 	table.ready[seat] = false;
 	table.lowerLag[seat] = false;
+	table.opponentDelay[seat] = SafeOpponentDelayChoice;
 	if (auto* fighter = Find(seat == 0 ? table.p1 : table.p2)) fighter->delayLocked = false;
 }
 

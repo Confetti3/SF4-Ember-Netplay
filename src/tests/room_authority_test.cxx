@@ -935,8 +935,10 @@ static void TestReadyDelaysShareTheHigherValue() {
 	EXPECT(MatchDelay(authority.SnapshotView().tables[0]) == 4);
 }
 
-// 0 frames is a delay a fighter can choose: Ready at 0 is recorded as 0, the
-// match plays at 0 when both chose it, and a checkpoint keeps it.
+// A Ready at 0 (an older or modified client; 0 is not a choice now) is recorded
+// as 0 and a checkpoint keeps it, but the game plays at the floor
+// (GrantedDelay): Safe's frame, two with Lower input lag, even when each asked
+// the other for 0.
 static void TestReadyDelayZero() {
 	RoomAuthority authority("Delay", 4, 1);
 	Join(authority, 0, true);
@@ -950,6 +952,12 @@ static void TestReadyDelayZero() {
 	}
 	const auto& table = authority.SnapshotView().tables[0];
 	EXPECT(table.inputDelay[0] == 0 && table.inputDelay[1] == 0 && MatchDelay(table) == 0);
+	EXPECT(SeatMatchDelay(authority.SnapshotView(), table, 0) == sf4e::SafeInputDelay(false) && SeatMatchDelay(authority.SnapshotView(), table, 1) == sf4e::SafeInputDelay(false));
+	Snapshot asked = authority.SnapshotView();
+	asked.tables[0].opponentDelay[0] = asked.tables[0].opponentDelay[1] = 0;
+	EXPECT(SeatMatchDelay(asked, asked.tables[0], 0) == sf4e::SafeInputDelay(false) && SeatMatchDelay(asked, asked.tables[0], 1) == sf4e::SafeInputDelay(false));
+	asked.tables[0].lowerLag[0] = asked.tables[0].lowerLag[1] = true;
+	EXPECT(SeatMatchDelay(asked, asked.tables[0], 0) == sf4e::SafeInputDelay(true) && SeatMatchDelay(asked, asked.tables[0], 1) == sf4e::SafeInputDelay(true));
 	EXPECT(FindMember(authority.SnapshotView(), p1)->frozenDelay == 0);
 	RoomAuthority restored("Delay", 4, 1);
 	EXPECT(restored.RestoreCheckpoint(nlohmann::json::parse(authority.Checkpoint().dump())));

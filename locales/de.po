@@ -1939,7 +1939,7 @@ msgid "settings.auto_delay_style"
 msgstr "Auto-Stil"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Wie Auto den Verbindungstest nutzt. Ausgewogen: 1 bis 3 Frames. Direkt: ein Frame weniger, 0 bis 2, mehr Rollback. Flüssig: ein Frame mehr, 1 bis 4, weniger Rollback."
+msgstr "Wie Auto den Verbindungstest nutzt. Ausgewogen: {0} bis {1} Frames. Direkt: ein Frame weniger, {2} bis {3}, mehr Rollback. Flüssig: ein Frame mehr, {4} bis {5}, weniger Rollback."
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "Ausgewogen"
@@ -4228,10 +4228,22 @@ msgid "room.ready_up"
 msgstr "Bereit"
 
 msgid "room.selected_delay.detail"
-msgstr "{0} bis {1} Frames wählen, unter 0 liegt Auto. 0 fügt keine Verzögerung hinzu und braucht einen stabilen, niedrigen Ping."
+msgstr "{0} bis {1} Frames wählen, unter {0} liegt Auto. Je weniger Verzögerung du wählst, desto mehr Rollback hat dein Gegner."
 
 msgid "room.selected_delay.locked"
 msgstr "Die gewählte Verzögerung ist für diesen Kampf gesperrt."
+
+msgid "room.opponent_delay"
+msgstr "Verzögerung des Gegners"
+
+msgid "room.opponent_delay.safe"
+msgstr "Sicher, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "Die geringste Eingabeverzögerung, mit der dein Gegner spielt. Je weniger Verzögerung er hat, desto mehr Rollback hast du. Sicher verlangt {0}, oder {1}, wenn ihr beide Weniger Eingabeverzögerung eingeschaltet habt."
+
+msgid "room.opponent_delay.range"
+msgstr "{0} bis {1} Frames wählen, unter {0} liegt Sicher. Auswählen setzt auf Sicher zurück."
 
 msgid "room.match_delay.at_least"
 msgstr "Mindestens {0} Frames"

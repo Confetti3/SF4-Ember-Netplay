@@ -1939,7 +1939,7 @@ msgid "settings.auto_delay_style"
 msgstr "Stile Auto"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Come Auto usa il test di connessione. Bilanciato: da 1 a 3 frame. Reattivo: un frame in meno, da 0 a 2, più rollback. Fluido: un frame in più, da 1 a 4, meno rollback."
+msgstr "Come Auto usa il test di connessione. Bilanciato: da {0} a {1} frame. Reattivo: un frame in meno, da {2} a {3}, più rollback. Fluido: un frame in più, da {4} a {5}, meno rollback."
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "Bilanciato"
@@ -4228,10 +4228,22 @@ msgid "room.ready_up"
 msgstr "Mettiti pronto"
 
 msgid "room.selected_delay.detail"
-msgstr "Regola da {0} a {1} frame, o scendi sotto 0 per Auto. 0 non aggiunge ritardo e richiede un ping basso e stabile."
+msgstr "Regola da {0} a {1} frame, o scendi sotto {0} per Auto. Meno ritardo scegli, più rollback ha il tuo avversario."
 
 msgid "room.selected_delay.locked"
 msgstr "Il ritardo scelto è bloccato per questa partita."
+
+msgid "room.opponent_delay"
+msgstr "Ritardo dell'avversario"
+
+msgid "room.opponent_delay.safe"
+msgstr "Sicuro, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "Il ritardo di input minimo con cui gioca il tuo avversario. Meno ritardo ha, più rollback hai tu. Sicuro chiede {0}, o {1} quando entrambi avete attivato Riduci il ritardo di input."
+
+msgid "room.opponent_delay.range"
+msgstr "Regola da {0} a {1} frame, o scendi sotto {0} per Sicuro. Seleziona torna a Sicuro."
 
 msgid "room.match_delay.at_least"
 msgstr "Almeno {0} frame"

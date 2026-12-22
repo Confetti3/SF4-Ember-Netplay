@@ -569,7 +569,7 @@ int main() {
     CHECK(discordDefaults.discordPresence && discordDefaults.discordInvites);
     CHECK(!discordDefaults.sendProblemReports && !result.value("sendProblemReportsWithDump",false));
     CHECK(discordDefaults.inputDelay == 2);
-    discordDefaults.inputDelay = 0; CHECK(discordDefaults.Valid());
+    discordDefaults.inputDelay = 0; CHECK(!discordDefaults.Valid());
     discordDefaults.inputDelay = 1; CHECK(discordDefaults.Valid());
     discordDefaults.inputDelay = sf4e::MaximumInputDelay; CHECK(discordDefaults.Valid());
     discordDefaults.inputDelay = sf4e::MaximumInputDelay + 1; CHECK(!discordDefaults.Valid());

@@ -9,8 +9,6 @@
 #include "sf4e__Steam.hxx"
 #include "sf4e__CustomContent.hxx"
 #include "../session/IdentityEvents.hxx"
-#include "../platform/ReplayFiles.hxx"
-#include "../platform/Utf8.hxx"
 #include <cwchar>
 
 namespace sf4e { namespace NetplayFacade {
@@ -515,6 +513,8 @@ static DispatchOutcome Handle(commands::Ready& command, bool, Attempt attempt) {
 	auto& sender = UserApp::netplay->client;
 	sender.SetSelectedDelay(ReadyDelay());
 	sender.SetSelectedLowerLag(runtime->preferences.lowerInputLag);
+	sender.SetSelectedOpponentDelay(runtime->preferences.opponentDelay == SafeOpponentDelayChoice ? SafeOpponentDelayChoice :
+		FloorInputDelay(runtime->preferences.opponentDelay, runtime->preferences.lowerInputLag));
 	bool sent = sender.PreBattle_SetChara(NativePick(command.pick)) == session::SendResult::Queued;
 	if (!sender._lobbyData.members.empty() && sender._lobbyData.members[0].connId == sender._cid) {
 		sent = sender.PreBattle_SetEnv(sf4e::localRand()) == session::SendResult::Queued && sent;
@@ -613,7 +613,7 @@ static DispatchOutcome Handle(commands::ApplyDelay& command, bool, Attempt) {
 	}
 	const bool automatic = selected == AutoInputDelayChoice;
 	if (!automatic) {
-		if (selected < MinimumInputDelay || selected > MaximumInputDelay) return DispatchOutcome::Dispatched;
+		if (selected < SafeInputDelay(runtime->preferences.lowerInputLag) || selected > MaximumInputDelay) return DispatchOutcome::Dispatched;
 		runtime->selectedDelay = selected;
 		runtime->EditPreferences().inputDelay = selected;
 	}
@@ -621,6 +621,15 @@ static DispatchOutcome Handle(commands::ApplyDelay& command, bool, Attempt) {
 	runtime->EditPreferences().autoInputDelay = automatic;
 	if (automatic) runtime->autoDelayCheck.Want(GetTickCount64());
 	UserApp::netplay->client.SetSelectedDelay(ReadyDelay());
+	if (!OverlayPrefs::SavePlayerPreferences(runtime->preferences)) runtime->error = loc::T("runtime.delay_save_failed");
+	return DispatchOutcome::Dispatched;
+}
+// The opponent's least delay, Safe or a number, saved as chosen; Ready locks it.
+static DispatchOutcome Handle(commands::ChooseOpponentDelay& command, bool, Attempt) {
+	if (!Current(command.generation)) return DispatchOutcome::Dropped;
+	if (const auto decision = Decide(netplay::CommandKind::ApplyDelay, command.generation); !decision.accepted) return Refused(decision);
+	if (CurrentGates().delayLocked || command.asked < SafeOpponentDelayChoice || (command.asked != SafeOpponentDelayChoice && command.asked < SafeInputDelay(runtime->preferences.lowerInputLag)) || command.asked > MaximumInputDelay) return DispatchOutcome::Dispatched;
+	UserApp::netplay->client.SetSelectedOpponentDelay(runtime->EditPreferences().opponentDelay = command.asked);
 	if (!OverlayPrefs::SavePlayerPreferences(runtime->preferences)) runtime->error = loc::T("runtime.delay_save_failed");
 	return DispatchOutcome::Dispatched;
 }
@@ -674,10 +683,13 @@ bool AutoDelayMeasured() {
     return runtime->autoDelayCheck.Measured(CurrentProbePeer(revision));
 }
 
+// Never below the floor, which follows Lower input lag: it may have come on
+// since the delay was chosen, or Auto's range may sit under it.
 int ReadyDelay() {
-    if(!runtime->preferences.autoInputDelay) return runtime->selectedDelay;
+    const bool lower=runtime->preferences.lowerInputLag;
+    if(!runtime->preferences.autoInputDelay) return FloorInputDelay(runtime->selectedDelay,lower);
     std::uint64_t revision=0;
-    return runtime->autoDelayCheck.Delay(CurrentProbePeer(revision),static_cast<AutoDelayStyle>(runtime->preferences.autoDelayStyle));
+    return FloorInputDelay(runtime->autoDelayCheck.Delay(CurrentProbePeer(revision),static_cast<AutoDelayStyle>(runtime->preferences.autoDelayStyle)),lower);
 }
 
 // A Ready sent mid-check would start the match's own link beside the
@@ -750,33 +762,6 @@ void TickAutoDelay(bool helperReady) {
         !CurrentGates().canProbe || !AutoCheckClear(peer,tableIndex)) return;
     const auto request=runtime->nextProbeRequest;
     if(RequestAutoCheck(peer,revision)) check.Asked(request);
-}
-
-// Sets the rules chosen on Create on the new room's tables, one at a time,
-// whether or not Ember is on screen (netplay::CreatedRules).
-void TickCreatedRules(bool helperReady) {
-    auto& rules=runtime->createdRules;
-    if(!rules.Active()) return;
-    const auto now=GetTickCount64();
-    if(!runtime->attached || !UserApp::netplay) {
-        // Not in the room (yet): only the wait for it is timed.
-        room::Action unused; rules.Next(room::Snapshot(),false,now,unused);
-        if(!rules.Active()) spdlog::info("Room: created room rules ended reason={}",rules.Ended());
-        return;
-    }
-    auto& client=UserApp::netplay->client;
-    const auto state=runtime->controller.GetSnapshot();
-    const bool canSend=helperReady && state.room==netplay::RoomState::Joined && state.control==netplay::Health::Healthy &&
-        state.recovery==netplay::Recovery::None && (!state.coordinated || state.authorityWritable) && !client.GetRoomSnapshot().closed;
-    room::Action action;
-    if(rules.Next(client.GetRoomSnapshot(),canSend,now,action)) {
-        std::uint64_t actionId=0;
-        if(client.SendRoomAction(action,&actionId)==session::SendResult::Queued) {
-            rules.Sent(action,now);
-            spdlog::info("Room: created room rules sent table={} revision={} action={}",action.table,action.tableRevision,actionId);
-        }
-    }
-    if(!rules.Active()) spdlog::info("Room: created room rules ended reason={}",rules.Ended());
 }
 
 void DrainCommands(bool helperReady) {

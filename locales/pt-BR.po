@@ -1939,7 +1939,7 @@ msgid "settings.auto_delay_style"
 msgstr "Estilo do Auto"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Como o Auto usa o teste de conexão. Equilibrado: de 1 a 3 frames. Responsivo: um frame a menos, de 0 a 2, mais rollback. Suave: um frame a mais, de 1 a 4, menos rollback."
+msgstr "Como o Auto usa o teste de conexão. Equilibrado: de {0} a {1} frames. Responsivo: um frame a menos, de {2} a {3}, mais rollback. Suave: um frame a mais, de {4} a {5}, menos rollback."
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "Equilibrado"
@@ -4228,10 +4228,22 @@ msgid "room.ready_up"
 msgstr "Marcar Pronto"
 
 msgid "room.selected_delay.detail"
-msgstr "Ajuste de {0} a {1} quadros, ou desça abaixo de 0 para Auto. 0 não adiciona atraso e exige um ping baixo e estável."
+msgstr "Ajuste de {0} a {1} quadros, ou desça abaixo de {0} para Auto. Quanto menos atraso você escolher, mais rollback seu oponente terá."
 
 msgid "room.selected_delay.locked"
 msgstr "O atraso selecionado está bloqueado nesta partida."
+
+msgid "room.opponent_delay"
+msgstr "Atraso do oponente"
+
+msgid "room.opponent_delay.safe"
+msgstr "Seguro, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "O menor atraso de entrada com que seu oponente joga. Quanto menos atraso ele tiver, mais rollback você terá. Seguro pede {0}, ou {1} quando os dois estão com Menos atraso de entrada ligado."
+
+msgid "room.opponent_delay.range"
+msgstr "Ajuste de {0} a {1} quadros, ou desça abaixo de {0} para Seguro. Selecionar volta para Seguro."
 
 msgid "room.match_delay.at_least"
 msgstr "Pelo menos {0} quadros"
