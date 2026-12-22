@@ -34,7 +34,7 @@ constexpr int kFirstMatchSlot = 280, kLastMatchSlot = replayslots::kSlots - 1;
 // active is the one of saves that belongs to the game's own account once
 // SetGameAccount told it; before that, and in the launcher, the account
 // signed in to the running Steam client (its ActiveUser, or under Proton the
-// client's MostRecent login). It is empty when that account is unknown or
+// client's signed-in login from loginusers.vdf). It is empty when that account is unknown or
 // has no saves here. outbox holds replays on their way into the
 // archive (%LOCALAPPDATA%, so a failing archive folder does not stop it),
 // empty when Windows has no local settings folder.
