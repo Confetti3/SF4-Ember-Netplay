@@ -125,8 +125,10 @@ with tempfile.TemporaryDirectory() as folder:
         home = pages[game + '.html']
         assert f'href="/{game}" data-nav="{game}" aria-current="page"' in home and f'href="/{game}"' in pages['index.html']
         assert f'<html lang="en" data-game="{game}">' in home and 'id="install"' in home and '{{' not in home
-        download = '/releases' if game == 'sfxt' else '/releases/latest'
-        assert f'href="{shell.PRODUCTS[game].repository}{download}"' in home and 'SF4-Ember-Netplay/releases/latest' not in home
+        download = f'href="{shell.PRODUCTS[game].repository}/releases/latest"'
+        assert f'id="get" {download}' in home and 'SF4-Ember-Netplay/releases/latest' not in home
+        assert download in home.split('id="install"', 1)[1].split('</section>', 1)[0]
+        assert f'data-{game}-{download}' in pages['rooms.html']
         assert f'src="/assets/{game}-battle.webp"' in home and f'href="/assets/{game}-battle.webp"' in home
         for board in ('rooms', 'rankings'):
             assert f'href="/{board}?game={game}"' in home

@@ -13,7 +13,7 @@
       list: '/rooms.json', board: '/rankings.json', points: '/points.json', account: '/account', roster: 44,
       accountPoints: { unit: 'BP', board: 'Battle points' } },
     sfxt: { key: 'sfxt', app: 'SFxT Ember', name: 'SFxT Ember', scheme: 'ember-sfxt', invitePage: '/x',
-      download: 'https://github.com/Ember-Netplay-Org/SFXT-Ember-Netplay/releases', faces: false, versions: false,
+      download: 'https://github.com/Ember-Netplay-Org/SFXT-Ember-Netplay/releases/latest', faces: false, versions: false,
       list: '/rooms-sfxt.json', board: '/rankings-sfxt.json', points: '/points-sfxt.json', account: '/account-sfxt', roster: 55,
       accountPoints: { unit: 'AP', board: 'Account points' } },
     sfv: { key: 'sfv', app: 'SFV Ember', name: 'SFV Ember', scheme: 'ember-sfv', invitePage: '/v',
