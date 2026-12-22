@@ -12,7 +12,7 @@ async fn short_service() -> (String, ember_short::AppState) {
     let port = listener.local_addr().unwrap().port();
     let served = state.clone();
     tokio::spawn(async move {
-        let _ = ember_short::serve_until(listener, served, std::future::pending()).await;
+        let _ = ember_short::serve_until(listener, served, std::future::pending(), None).await;
     });
     (format!("http://127.0.0.1:{port}/s/v1/"), state)
 }
