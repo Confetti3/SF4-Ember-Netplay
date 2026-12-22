@@ -4,6 +4,7 @@
 #include "sf4e__OverlayPrefs.hxx"
 #include "sf4e__OverlayRandomFighter.hxx"
 #include "sf4e__WatchedPicture.hxx"
+#include "sf4e__MusicPanelView.hxx"
 #include "sf4e__CrashDiagnostics.hxx"
 #include "sf4e__NetplayFacade.hxx"
 #include "sf4e__SelfTest.hxx"
@@ -766,7 +767,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // the call who sat down. The room is the snapshot's; the unread count is
     // the room screen's own.
     const auto trainingRoom = training.available && inRoom ? sf4e::ui::DescribeTrainingRoom(snapshot.Room(), shell.UnreadChat()) : sf4e::ui::TrainingRoomStatus{};
-    const sf4e::ui::PanelMusic music{{snapshot.music, snapshot.preferences.music}, [](const sf4e::music::Request& r) { return sf4e::NetplayFacade::SubmitRuntimeCommand(sf4e::commands::Music{r}); }};
+    const sf4e::ui::PanelMusic music{sf4e::overlay::MusicPanelView(snapshot.music, snapshot.preferences.music), [](const sf4e::music::Request& r) { return sf4e::NetplayFacade::SubmitRuntimeCommand(sf4e::commands::Music{r}); }};
     s_f10 = presentation.Available() ? sf4e::ui::F10Owner::Menu : trainingRoom.InRoom() ? sf4e::ui::F10Owner::RoomTraining : sf4e::ui::F10Owner::Game;
     // Training's keys and pad stay off during any replay, an export's too.
     if (focused && training.available && !playback.playback && !menuShown()) {
@@ -937,6 +938,7 @@ void Overlay::FreeOverlay() {
     sf4e::menu_backdrop::ArtGone();
     s_selectionArt.reset();
     sf4e::overlay::ReleaseWatchedPicture();
+    sf4e::overlay::ReleaseMusicPanelView();
     // The window no longer takes drops once Ember's hooks are gone.
     sf4e::platform::AcceptDroppedFiles(s_overlayWindow, false);
     sf4e::NetplayFacade::NoteGameWindow(nullptr);
