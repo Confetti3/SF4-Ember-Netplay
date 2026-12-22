@@ -6815,9 +6815,6 @@ msgstr "Přehrát"
 msgid "replays.controls.pause"
 msgstr "Pozastavit"
 
-msgid "replays.controls.step"
-msgstr "Krok"
-
 msgid "replays.controls.speed"
 msgstr "Rychlost"
 
@@ -6830,17 +6827,17 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "Vstupy"
-
-msgid "replays.controls.meter"
-msgstr "Měřič"
-
 msgid "replays.controls.round"
 msgstr "Kolo {0}"
 
 msgid "replays.controls.frame"
 msgstr "Snímek {0}"
+
+msgid "replays.controls.previous_round"
+msgstr "Předchozí kolo"
+
+msgid "replays.controls.next_round"
+msgstr "Další kolo"
 
 msgid "replays.takeover.take"
 msgstr "Převzít"
@@ -6874,6 +6871,93 @@ msgstr "Konec kola"
 
 msgid "replays.controls.unavailable"
 msgstr "Ovládání funguje během boje"
+
+msgid "replays.hint.take"
+msgstr "Převzít H1 / H2"
+
+msgid "replays.hint.options"
+msgstr "Možnosti záznamu"
+
+msgid "replays.options.tab"
+msgstr "Záznam"
+
+msgid "replays.options.lanes"
+msgstr "Stopy vstupů"
+
+msgid "replays.options.meter"
+msgstr "Měřič snímků"
+
+msgid "replays.options.other"
+msgstr "Druhý bojovník při převzetí"
+
+msgid "replays.options.follow"
+msgstr "Podle záznamu"
+
+msgid "replays.options.stand"
+msgstr "Stojí"
+
+msgid "replays.options.block"
+msgstr "Blokuje"
+
+msgid "replays.options.low"
+msgstr "Blok dole"
+
+msgid "replays.options.countdown"
+msgstr "Odpočet před převzetím"
+
+msgid "replays.options.seconds"
+msgstr "{0} s"
+
+msgid "replays.options.bar"
+msgstr "Lišta záznamu"
+
+msgid "replays.options.shown"
+msgstr "Zobrazena"
+
+msgid "replays.options.hidden"
+msgstr "Skryta"
+
+msgid "replays.options.keys"
+msgstr "{0} mění, {1} upravuje, {2} zavírá. Myš a šipky fungují také."
+
+msgid "replays.options.takeover"
+msgstr "Při převzetí ovládají ovladač a klávesy tvého bojovníka: tady použij myš."
+
+msgid "camera.bar.start"
+msgstr "Na začátek"
+
+msgid "camera.bar.previous"
+msgstr "Předchozí značka"
+
+msgid "camera.bar.back"
+msgstr "Snímek zpět"
+
+msgid "camera.bar.forward"
+msgstr "Snímek vpřed"
+
+msgid "camera.bar.next"
+msgstr "Další značka"
+
+msgid "camera.bar.end"
+msgstr "Na konec"
+
+msgid "camera.bar.hide"
+msgstr "Skrýt"
+
+msgid "camera.bar.show"
+msgstr "Zobrazit editor videa"
+
+msgid "camera.pad.add_key"
+msgstr "Přidat klíč"
+
+msgid "camera.pad.delete_key"
+msgstr "Smazat klíč"
+
+msgid "camera.pad.undo_delete"
+msgstr "Vrátit smazání"
+
+msgid "camera.pad.free_camera"
+msgstr "Volná kamera"
 
 msgid "room.training"
 msgstr "Čekat v tréninku"

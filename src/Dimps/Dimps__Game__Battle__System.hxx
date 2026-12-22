@@ -247,6 +247,12 @@ namespace Dimps {
                 static DWORD* GetSimulationFlags(System* s) {
                     return (DWORD*)((unsigned int)s + 0x1454);
                 }
+                // Whether the pause state (0x5DBAA0) holds the update core's
+                // tasks: CheckAny(0xd) as it last acted on it (TaskHold.hxx).
+                // Not in the System memento; SaveState keeps it (d.tasksHeld).
+                static DWORD* GetTasksHeld(System* s) {
+                    return (DWORD*)((unsigned int)s + 0x145c);
+                }
                 static int* GetPausingPlayer(System* s) {
                     // 0x5DB7BE stores the player after Pause::Unit Open at 0x5DB799.
                     // 0x5DB673 (forced close), 0x5DB8C4 (resume), and 0x5DA896

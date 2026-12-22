@@ -1,4 +1,5 @@
 #include "CameraPanel.hxx"
+#include "CameraPanelParts.hxx"
 #include "MenuDialogs.hxx"
 #include "MenuProbes.hxx"
 #include "V2.hxx"
@@ -20,18 +21,22 @@
 
 namespace sf4e { namespace ui {
 namespace camera = sf4e::training::camera;
+using namespace camerapanel;
+namespace camerapanel { bool barMin = false; }
 namespace {
 bool s_open = false, s_fileSet = false;
 // The mouse jog: while on, the mouse over the picture moves the camera. Holding Ctrl does the same without it.
 bool s_mouse = false;
-// The panel and the timeline can each shrink to their header row.
-bool s_panelMin = false, s_barMin = false;
+// The panel can shrink to its header row (and the timeline, camerapanel::barMin).
+bool s_panelMin = false;
 // How solid the panel and the timeline are; low, the picture shows through them.
 float s_opacity = 0.9f;
 float s_reserve = 0;
-// The views this frame offers and the one the player is on (PanelViews.hxx). Over a replay the camera is either the
-// video editor (timeline, shot keys, the replay controls inside) or just the camera beside the plain replay controls'
-// strip.
+// The video editor is open over the replay this frame, shown or hidden by H (camerapanel::EditorHidden).
+bool s_editorOpen = false;
+// The views this frame offers and the one the player is on (PanelViews.hxx). Over a replay the panel is the Replay tab
+// (the replay's options), the camera beside the replay controls' strip, or the video editor (timeline, shot keys, the
+// replay controls inside).
 PanelViews s_offered;
 // The view last chosen is kept apart from the one shown, so a place that
 // offers only the music section (the menus) leaves Training's camera chosen.
@@ -41,8 +46,8 @@ PanelView s_view = PanelView::Camera, s_chosen = PanelView::Camera;
 // frame; the Training lab runs.
 OverlayPresentation* s_shell = nullptr;
 int s_panelKey = netplay::DefaultPanelKey;
-// The key that opens and closes the panel, as the preferences name it (PanelKeyName order).
-ImGuiKey PanelImGuiKey() {
+}  // namespace
+ImGuiKey camerapanel::PanelImGuiKey() {
     switch (s_panelKey) {
     case 1: return ImGuiKey_End;
     case 2: return ImGuiKey_Pause;
@@ -50,6 +55,7 @@ ImGuiKey PanelImGuiKey() {
     default: return ImGuiKey_Home;
     }
 }
+namespace {
 bool s_settings = false, s_backToShell = false, s_focused = false, s_training = false;
 // However Music settings' window shuts (its Back, Training starting, the music
 // player no longer offered), it opens again on its first page.
@@ -59,19 +65,17 @@ void ShutSettings() {
     if (std::exchange(s_backToShell, false) && s_shell) s_shell->Open("the music settings closed");
 }
 bool Editing() { return s_view == PanelView::Editor; }
-// The one way the view changes: the camera's Video editor and Replay controls buttons.
+// The one way the view changes: the tabs over a replay, the panel's key opening it there, and the strip's hint.
 void Show(PanelView view) { if (Offers(s_offered, view)) s_view = s_chosen = view; }
+}  // namespace
+namespace camerapanel {
 // The panel's sizes are design pixels: times the panel's unit they are the screen's. The unit is the replay
 // controls' (ReplayPlaybackHud.hxx: the game's picture's, not the menu's scale) times the player's Interface size,
 // and the panel's windows draw their text at it too (BeginPanelWindow), so a label and its button are one size
 // whatever the display's scale. `need` is a width measured outside those windows, where text is the menu's size
 // (Theme.hxx: Scale()): where the screen is narrower than that width comes to at the unit, the unit is the one it
 // fits at.
-constexpr float PanelWidth = 336, PanelMargin = 24, PanelTop = 80, ItemGap = 8, RowGap = 6;
 float FitUnit(float need) { return (std::min)(ReplayHudScale() * InterfaceScale(), Scale() * ImGui::GetMainViewport()->Size.x / need); }
-// One of the panel's windows: how solid its backdrop is, its corners and its padding.
-struct PanelLook { float backdrop, rounding; ImVec2 padding; };
-constexpr PanelLook SideLook{0.94f, 4, ImVec2(14, 12)}, TimelineLook{0.96f, 0, ImVec2(24, 10)};
 constexpr ImGuiWindowFlags PanelFlags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
     ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
 constexpr int PanelColors = 12, PanelVars = 9;
@@ -102,16 +106,7 @@ bool BeginPanelWindow(const char* name, const PanelLook& look, ImGuiWindowFlags 
     return open;
 }
 void EndPanelWindow() { ImGui::End(); ImGui::PopStyleVar(PanelVars); ImGui::PopStyleColor(PanelColors); }
-// Numpad and number-row keys: the arrows and letters are what keyboard players fight with.
-const ImGuiKey ViewKeys[camera::ViewSlots] = {ImGuiKey_1, ImGuiKey_2, ImGuiKey_3, ImGuiKey_4};
-struct EffectKey { ImGuiKey key; const char* id; const char* label; };
-const EffectKey Effects[] = {{ImGuiKey_5, "push", "Push in"}, {ImGuiKey_6, "pull", "Pull out"}, {ImGuiKey_7, "orbit", "Orbit 360"},
-    {ImGuiKey_8, "crash", "Crash zoom"}, {ImGuiKey_9, "vertigo", "Vertigo"}, {ImGuiKey_0, "dutch", "Dutch tilt"}};
 void Order(const nlohmann::json& body) { std::string error; camera::Phone().Order(body, error); }
-// A button of the panel or the timeline. `widest` is the widest label it shows over its states, where it has more
-// than one (Widest): the button is that wide in each, so its row keeps its place as it is used. `lit` draws it in
-// the accent (the choice in effect); `off` greys it, and it presses nothing.
-struct Button { const char* label; const char* widest; std::function<void()> press; bool lit = false, off = false; };
 const char* Widest(std::initializer_list<const char*> labels) {
     return *std::max_element(labels.begin(), labels.end(), [](const char* a, const char* b) { return ImGui::CalcTextSize(a, nullptr, true).x < ImGui::CalcTextSize(b, nullptr, true).x; });
 }
@@ -143,6 +138,40 @@ void DrawRun(const std::vector<Button>& run) {
         Draw(run[i], ButtonWidth(run[i]));
     }
 }
+float RowEnd() { return ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x; }
+// Carries a control to the replay's playback, where it is listening.
+std::function<void()> Send(const ReplayBar& bar, replaytransport::Command command) { return [&bar, command] { if (bar.send) bar.send(command); }; }
+// A scrub by frames from where the replay is, or from where a jump is already going so quick steps add up.
+// Scrubbing pauses the replay first, as an editor does; the pause and the jump reach the playback together.
+// One toggle at a time: the playback's view of "paused" lags a frame or two, and a second toggle would play it again.
+void Pause(const ReplayBar& bar) {
+    static int last = -100;
+    // A frame count that started again (a device reset recreates ImGui) holds nothing back.
+    const int now = ImGui::GetFrameCount();
+    if (bar.paused || !bar.send || (now >= last && now - last < 6)) return;
+    last = now; bar.send(replaytransport::Command::TogglePause);
+}
+void Jump(const ReplayBar& bar, int frame) { Pause(bar); camera::Phone().AskSeek(frame); }
+void StepBack(const ReplayBar& bar, int frames) {
+    camera::Control& phone = camera::Phone();
+    int round = 0, goal = 0;
+    const int from = phone.Goal(round, goal) ? goal : (std::max)(phone.Frame(), 0);
+    Jump(bar, (std::max)(phone.Floor(), (std::min)(from - frames, (std::max)(phone.Total() - 1, 0))));
+}
+void RemoveKey(const camera::Settings& s) {
+    switch (replaybar::DeleteOrUndo(s.selected, static_cast<int>(s.keys.size()), s.undoable)) {
+    case replaybar::Removal::Delete: Order({{"delKey", s.selected}}); break;
+    case replaybar::Removal::Undo: Order({{"undoKey", true}}); break;
+    case replaybar::Removal::Nothing: break;
+    }
+}
+}  // namespace camerapanel
+namespace {
+// Numpad and number-row keys: the arrows and letters are what keyboard players fight with.
+const ImGuiKey ViewKeys[camera::ViewSlots] = {ImGuiKey_1, ImGuiKey_2, ImGuiKey_3, ImGuiKey_4};
+struct EffectKey { ImGuiKey key; const char* id; const char* label; };
+const EffectKey Effects[] = {{ImGuiKey_5, "push", "Push in"}, {ImGuiKey_6, "pull", "Pull out"}, {ImGuiKey_7, "orbit", "Orbit 360"},
+    {ImGuiKey_8, "crash", "Crash zoom"}, {ImGuiKey_9, "vertigo", "Vertigo"}, {ImGuiKey_0, "dutch", "Dutch tilt"}};
 // The run over as many lines as it takes for every label to fit, each line's buttons sharing what is left of it.
 void DrawFlow(const std::vector<Button>& run) {
     const float gap = ImGui::GetStyle().ItemSpacing.x, room = ImGui::GetContentRegionAvail().x;
@@ -156,17 +185,14 @@ void DrawFlow(const std::vector<Button>& run) {
         }
     }
 }
-// Where a row ends, for what is set against its right edge. Asked at the row's start.
-float RowEnd() { return ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x; }
-// A section's header: true while the section is open. The harness hears whether its label fits beside the arrow.
+// A section's header: true while the section is open. The harness hears
+// whether its label fits beside the arrow.
 bool Header(const char* label, ImGuiTreeNodeFlags flags = 0) {
     const bool open = ImGui::CollapsingHeader(label, flags);
     if (MenuProbesActive()) ReportMenuText((std::string("camera-panel/") + label).c_str(), 0, 0, ImGui::CalcTextSize(label, nullptr, true).x,
         ImGui::GetItemRectSize().x - ImGui::GetFontSize() - 4 * ImGui::GetStyle().FramePadding.x);
     return open;
 }
-// Carries a control to the replay's playback, where it is listening.
-std::function<void()> Send(const ReplayBar& bar, replaytransport::Command command) { return [&bar, command] { if (bar.send) bar.send(command); }; }
 // Held keys move the camera by the frame's time, so the speed does not depend on the frame rate.
 void HeldKeys(float dt) {
     const bool shift = ImGui::IsKeyDown(ImGuiMod_Shift), slow = ImGui::IsKeyDown(ImGuiMod_Alt);
@@ -203,24 +229,8 @@ void Mouse() {
     }
     if (!by.Identity()) camera::Phone().Nudge(by);
 }
-// A scrub by frames from where the replay is, or from where a jump is already going so quick steps add up.
-// Scrubbing pauses the replay first, as an editor does; the pause and the jump reach the playback together.
-// One toggle at a time: the playback's view of "paused" lags a frame or two, and a second toggle would play it again.
-void Pause(const ReplayBar& bar) {
-    static int last = -100;
-    // A frame count that started again (a device reset recreates ImGui) holds nothing back.
-    const int now = ImGui::GetFrameCount();
-    if (bar.paused || !bar.send || (now >= last && now - last < 6)) return;
-    last = now; bar.send(replaytransport::Command::TogglePause);
-}
-void Jump(const ReplayBar& bar, int frame) { Pause(bar); camera::Phone().AskSeek(frame); }
-void StepBack(const ReplayBar& bar, int frames) {
-    camera::Control& phone = camera::Phone();
-    int round = 0, goal = 0;
-    const int from = phone.Goal(round, goal) ? goal : (std::max)(phone.Frame(), 0);
-    Jump(bar, (std::max)(phone.Floor(), (std::min)(from - frames, (std::max)(phone.Total() - 1, 0))));
-}
-void Keys(const camera::Settings& now, const ReplayBar& bar) {
+// The camera's keys. The video editor's own (the replay bar, the shot keys) are CameraTimeline.cxx's EditorInput.
+void Keys(const camera::Settings& now) {
     const auto& io = ImGui::GetIO();
     if (io.WantTextInput) return;
     HeldKeys(io.DeltaTime);
@@ -230,20 +240,10 @@ void Keys(const camera::Settings& now, const ReplayBar& bar) {
         if (ImGui::IsKeyPressed(ViewKeys[i], false)) Order(ctrl ? nlohmann::json{{"saveView", i}} : nlohmann::json{{"goView", i}});
     if (!ctrl)
         for (const auto& e : Effects) if (ImGui::IsKeyPressed(e.key, false)) Order({{"effect", e.id}});
-    if (ImGui::IsKeyPressed(ImGuiKey_Backspace, false)) Order({{"reset", true}});
-    if (ImGui::IsKeyPressed(ImGuiKey_Insert, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadR3, false)) Order({{"free", !now.free}});
+    // R resets: Home is the video editor's go to the start.
+    if (ImGui::IsKeyPressed(ImGuiKey_R, false)) Order({{"reset", true}});
+    if (ImGui::IsKeyPressed(ImGuiKey_Insert, false)) Order({{"free", !now.free}});
     if (ImGui::IsKeyPressed(ImGuiKey_M, false)) s_mouse = !s_mouse;
-    if (bar.on && Editing()) {
-        // Held, the comma steps back again after 300 ms, ten times a second; the wheel over the timeline scrubs too.
-        for (int steps = ImGui::GetKeyPressedAmount(ImGuiKey_Comma, .3f, .1f); steps > 0; --steps) StepBack(bar, 1);
-        if (ImGui::IsKeyPressed(ImGuiKey_K, false)) Order({{"addKey", {{"at", camera::OffsetsJson(now.live)}, {"ease", 1}}}});
-        const int frame = camera::Phone().Frame();
-        for (const auto& k : now.keys) {
-            if (ImGui::IsKeyPressed(ImGuiKey_RightBracket, false) && k.frame > frame + 1) { Jump(bar, k.frame); break; }
-        }
-        if (ImGui::IsKeyPressed(ImGuiKey_LeftBracket, false))
-            for (auto k = now.keys.rbegin(); k != now.keys.rend(); ++k) if (k->frame < frame - 1) { Jump(bar, k->frame); break; }
-    }
     if (ImGui::IsKeyPressed(ImGuiKey_T, false)) Order({{"tour", true}});
     if (ImGui::IsKeyPressed(ImGuiKey_Backspace, false)) Order({{"stopGlide", true}});
 }
@@ -283,8 +283,9 @@ void KeyRows(const camera::Settings& s) {
         std::vector<Button> eases;
         for (int e = 0; e < 3; ++e) eases.push_back({names[e], nullptr, [&s, e] { Order({{"easeKey", {{"key", s.selected}, {"ease", e}}}}); }, static_cast<int>(s.keys[s.selected].ease) == e});
         DrawFlow(eases);
-        DrawFlow({{"Update key from sliders", nullptr, [&s] { Order({{"updateKey", s.selected}}); }}, {"Delete key", nullptr, [&s] { Order({{"delKey", s.selected}}); }}});
+        DrawFlow({{"Update key from sliders", nullptr, [&s] { Order({{"updateKey", s.selected}}); }}, {loc::T("camera.pad.delete_key"), nullptr, [&s] { RemoveKey(s); }}});
     }
+    if (s.undoable) DrawFlow({{loc::T("camera.pad.undo_delete"), nullptr, [] { Order({{"undoKey", true}}); }}});
     // The shot renders from a replay out of Ember's Replays, with two keys or more; a render that ended can run again.
     const auto render = camera::Phone().GetRender();
     const bool ready = render == camera::Render::Ready && s.keys.size() >= 2, again = render == camera::Render::Done || render == camera::Render::Failed;
@@ -296,129 +297,6 @@ void KeyRows(const camera::Settings& s) {
         ImGui::TextWrapped("Render needs a replay from Ember's Replays");
         ImGui::PopStyleColor();
     }
-}
-// The timeline's first row: the transport at its left, then where the replay is or where a jump is going, and the
-// shot's buttons at its right end.
-struct TimelineRow {
-    std::vector<Button> transport, shot;
-    std::string place;
-    bool going = false;
-    int total = 1;
-};
-std::string PlaceAt(int frame, int total) { char text[64]; std::snprintf(text, sizeof text, "  f %d / %d  %.1f s", frame, total, frame / 60.f); return text; }
-std::string PlaceGoing(int goal) { char text[48]; std::snprintf(text, sizeof text, "   Playing to frame %d", goal); return text; }
-// The row this frame. Its buttons act on `s` and `bar`, which outlive it.
-TimelineRow RowOf(const camera::Settings& s, const ReplayBar& bar) {
-    camera::Control& phone = camera::Phone();
-    TimelineRow row;
-    row.total = (std::max)(phone.Total(), 1);
-    const int frame = (std::max)(phone.Frame(), 0);
-    int prevKey = -1, nextKey = -1;
-    for (const auto& k : s.keys) { if (k.frame < frame - 1) prevKey = k.frame; if (k.frame > frame + 1 && nextKey < 0) nextKey = k.frame; }
-    const auto jump = [&bar](int to) { return [&bar, to] { if (to >= 0) Jump(bar, to); }; };
-    row.transport = {{"|<", nullptr, jump(0)}, {"< key", nullptr, jump(prevKey)},
-        Toggle(bar.paused, "Play  F1", "Pause  F1", Send(bar, replaytransport::Command::TogglePause)),
-        {"key >", nullptr, jump(nextKey)}, {"Step  F2", nullptr, Send(bar, replaytransport::Command::Step)}, {"Back 1  ,", nullptr, [&bar] { StepBack(bar, 1); }}};
-    row.shot = {Toggle(s.loop, "Loop: on", "Loop: off", [&s] { Order({{"loop", !s.loop}}); }),
-        Toggle(s.dolly, "Follow: on", "Follow: off", [&s] { Order({{"dolly", !s.dolly}}); }),
-        {"Add key  (K)", nullptr, [&s] { Order({{"addKey", {{"at", camera::OffsetsJson(s.live)}, {"ease", 1}}}}); }},
-        Toggle(s_barMin, "^##bmin", "v##bmin", [] { s_barMin = !s_barMin; })};
-    int round = 0, goal = 0;
-    row.going = phone.GetSeek() != camera::Seek::None;
-    if (row.going) phone.Goal(round, goal);
-    row.place = row.going ? PlaceGoing(goal) : PlaceAt(frame, row.total);
-    return row;
-}
-// The width the row needs at the font and the frame padding in use, its gaps and the window's padding at `unit`:
-// every button, and the place with its widest digits, so the row does not ask for more as the replay plays.
-// DrawCameraPanel measures it before the panel's windows begin, where both are the menu's.
-float RowNeed(const TimelineRow& row, float unit) {
-    const auto widest = [](std::string text) { for (char& ch : text) if (ch >= '0' && ch <= '9') ch = '8'; return ImGui::CalcTextSize(text.c_str()).x; };
-    const float gap = ItemGap * unit, place = (std::max)(widest(PlaceAt(row.total, row.total)), widest(PlaceGoing(row.total)));
-    return 2 * TimelineLook.padding.x * unit + RunWidth(row.transport, gap) + gap + place + gap + RunWidth(row.shot, gap);
-}
-// The bar under the row, and how far the playhead's line reaches past it.
-constexpr float BarHeight = 44, PlayheadReach = 4;
-// The timeline's height at `unit`: its padding, the row and, unless it is shrunk to the row, the bar. Measured
-// like RowNeed, outside the panel's windows, where a frame's height is the menu's.
-float TimelineHeight(float unit) {
-    const float row = ImGui::GetFrameHeight() * unit / Scale();
-    return 2 * TimelineLook.padding.y * unit + row + (s_barMin ? 0 : (RowGap + BarHeight + PlayheadReach) * unit);
-}
-// The bar: a click or drag on empty bar jumps there (once, on release); a diamond is picked and dragged to move it.
-void DrawBar(const camera::Settings& s, const ReplayBar& bar, int total, float unit) {
-    auto* draw = ImGui::GetWindowDrawList();
-    const auto& c = v2::Colors();
-    camera::Control& phone = camera::Phone();
-    const int frame = (std::max)(phone.Frame(), 0);
-    const ImVec2 p0 = ImGui::GetCursorScreenPos();
-    const float w = ImGui::GetContentRegionAvail().x, h = BarHeight * unit;
-    ImGui::InvisibleButton("##bar", ImVec2(w, h));
-    const auto frameAt = [&](float x) { return std::clamp(static_cast<int>(std::lround((x - p0.x) / w * (total - 1))), 0, total - 1); };
-    const auto xOf = [&](int f) { return p0.x + static_cast<float>(f) / static_cast<float>((std::max)(total - 1, 1)) * w; };
-    static int dragKey = -1, dragFrame = 0, scrubFrame = 0; static bool scrub = false;
-    const float mouseX = ImGui::GetIO().MousePos.x;
-    if (ImGui::IsItemActivated()) {
-        int hit = -1; float best = 10 * unit;
-        for (std::size_t i = 0; i < s.keys.size(); ++i) { const float d = std::fabs(mouseX - xOf(s.keys[i].frame)); if (d <= best) { best = d; hit = static_cast<int>(i); } }
-        if (hit >= 0) {
-            dragKey = hit; dragFrame = s.keys[hit].frame;
-            // Picking a key puts its camera on the sliders to be tuned, and shows the sliders' camera.
-            Order({{"selectKey", hit}, {"live", camera::OffsetsJson(s.keys[hit].at)}, {"dolly", false}});
-        } else { scrub = true; scrubFrame = frameAt(mouseX); Pause(bar); }
-    }
-    if (ImGui::IsItemActive()) { if (dragKey >= 0) dragFrame = frameAt(mouseX); else if (scrub) scrubFrame = frameAt(mouseX); }
-    if (ImGui::IsItemDeactivated()) {
-        if (dragKey >= 0 && dragKey < static_cast<int>(s.keys.size()) && dragFrame != s.keys[dragKey].frame) Order({{"moveKey", {{"key", dragKey}, {"frame", dragFrame}}}});
-        else if (scrub) Jump(bar, scrubFrame);
-        dragKey = -1; scrub = false;
-    }
-    // The wheel over the bar scrubs a frame at a time (Shift: ten), up going back.
-    if (ImGui::IsItemHovered() && ImGui::GetIO().MouseWheel != 0) StepBack(bar, static_cast<int>(std::lround(ImGui::GetIO().MouseWheel)) * (ImGui::GetIO().KeyShift ? 10 : 1));
-    draw->AddRectFilled(p0, ImVec2(p0.x + w, p0.y + h), c.button);
-    // Before the floor (the frame the video editor opened at) no snapshot was taken: no jump goes back there.
-    if (phone.Floor() > 0) draw->AddRectFilled(p0, ImVec2(xOf(phone.Floor()), p0.y + h), v2::color::Alpha(c.border, 0.6f));
-    draw->AddRect(p0, ImVec2(p0.x + w, p0.y + h), c.border);
-    for (int f = 0; f < total; f += 60) {
-        const bool five = f % 300 == 0;
-        draw->AddLine(ImVec2(xOf(f), p0.y + h), ImVec2(xOf(f), p0.y + h - (five ? 14 : 7) * unit), c.border);
-        if (five) { char t[16]; std::snprintf(t, sizeof t, "%ds", f / 60); draw->AddText(ImVec2(xOf(f) + 3, p0.y + h - 16 * unit), c.muted, t); }
-    }
-    const float mid = p0.y + 20 * unit;
-    draw->AddLine(ImVec2(p0.x, mid), ImVec2(p0.x + w, mid), c.border, 2);
-    for (std::size_t i = 0; i < s.keys.size(); ++i) {
-        const int f = static_cast<int>(i) == dragKey ? dragFrame : s.keys[i].frame;
-        const float x = xOf(f), r = 8 * unit;
-        const ImU32 fill = static_cast<int>(i) == s.selected ? c.accent : c.button;
-        draw->AddQuadFilled(ImVec2(x, mid - r), ImVec2(x + r, mid), ImVec2(x, mid + r), ImVec2(x - r, mid), fill);
-        draw->AddQuad(ImVec2(x, mid - r), ImVec2(x + r, mid), ImVec2(x, mid + r), ImVec2(x - r, mid), c.accent, 2);
-        char n[8]; std::snprintf(n, sizeof n, "%d", static_cast<int>(i) + 1);
-        draw->AddText(ImVec2(x - 3 * unit, mid + r + 1), c.muted, n);
-    }
-    if (scrub) draw->AddLine(ImVec2(xOf(scrubFrame), p0.y), ImVec2(xOf(scrubFrame), p0.y + h), c.muted, 2);
-    int goalRound = 0, goalFrame = 0;
-    if (phone.Goal(goalRound, goalFrame)) draw->AddLine(ImVec2(xOf(goalFrame), p0.y), ImVec2(xOf(goalFrame), p0.y + h), c.accent, 2);
-    draw->AddLine(ImVec2(xOf(frame), p0.y - PlayheadReach * unit), ImVec2(xOf(frame), p0.y + h + PlayheadReach * unit), c.text, 2);
-}
-// The timeline under a replay: the transport, a bar for the round with the shot keys on it, and the jump.
-void DrawTimeline(const camera::Settings& s, const ReplayBar& bar, const TimelineRow& row, float unit, float height) {
-    const auto* vp = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x, vp->Pos.y + vp->Size.y - height));
-    ImGui::SetNextWindowSize(ImVec2(vp->Size.x, height));
-    if (BeginPanelWindow("##cameratimeline", TimelineLook, ImGuiWindowFlags_NoScrollbar, unit)) {
-        const float shot = RowEnd() - RunWidth(row.shot, ImGui::GetStyle().ItemSpacing.x);
-        DrawRun(row.transport);
-        ImGui::SameLine();
-        ImGui::PushStyleColor(ImGuiCol_Text, row.going ? v2::Colors().accent : v2::Colors().text);
-        ImGui::TextUnformatted(row.place.c_str());
-        ImGui::PopStyleColor();
-        // The place ends where the shot's buttons begin, at the latest.
-        if (MenuProbesActive()) ReportMenuText("camera-timeline/place", 0, 0, ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x, shot);
-        ImGui::SameLine(shot);
-        DrawRun(row.shot);
-        if (!s_barMin) DrawBar(s, bar, row.total, unit);
-    }
-    EndPanelWindow();
 }
 // Begins the panel's window at the top right, over the timeline (`timeline` high, 0 without it): a taller panel
 // scrolls. It goes in front of Ember's menu, which a click brings to the front (else its key opens it out of sight
@@ -449,11 +327,14 @@ bool TitleRow(const camera::Settings& s, float unit) {
     const float gap = ImGui::GetStyle().ItemSpacing.x, opacity = 84 * unit;
     const char* shrink = s_panelMin ? "+##pmin" : "-##pmin";
     const float shrinkAt = RowEnd() - ButtonWidth(shrink);
-    ImGui::PushStyleColor(ImGuiCol_Text, c.accent); ImGui::TextUnformatted("CAMERA"); ImGui::PopStyleColor();
-    ImGui::SameLine();
-    ImGui::PushStyleColor(ImGuiCol_Text, c.muted);
-    ImGui::TextUnformatted(s.gliding ? "GLIDE" : s.free ? "FREE" : "LIVE");
-    ImGui::PopStyleColor();
+    // The Replay tab is no camera: its row has only the see-through slider and the shrink button.
+    if (s_view != PanelView::Replay) {
+        ImGui::PushStyleColor(ImGuiCol_Text, c.accent); ImGui::TextUnformatted("CAMERA"); ImGui::PopStyleColor();
+        ImGui::SameLine();
+        ImGui::PushStyleColor(ImGuiCol_Text, c.muted);
+        ImGui::TextUnformatted(s.gliding ? "GLIDE" : s.free ? "FREE" : "LIVE");
+        ImGui::PopStyleColor();
+    }
     // See-through: the whole panel and the timeline fade, so the picture shows behind them.
     ImGui::SameLine(shrinkAt - gap - opacity);
     ImGui::SetNextItemWidth(opacity);
@@ -464,17 +345,12 @@ bool TitleRow(const camera::Settings& s, float unit) {
     if (ImGui::SmallButton(shrink)) s_panelMin = !s_panelMin;
     return !s_panelMin;
 }
-// Over a replay: the video editor (timeline, keys, the replay controls inside) or the plain replay controls, the
-// accent on the one this frame began on. Inside the editor, the replay controls: what the strip has, with the same keys.
-void ReplaySection(const ReplayBar& bar) {
-    const bool editor = Editing();
-    DrawFlow({{"Video editor", nullptr, [] { Show(PanelView::Editor); }, editor}, {"Replay controls", nullptr, [] { Show(PanelView::Camera); }, !editor}});
-    if (!Editing() || !Header("Playback", ImGuiTreeNodeFlags_DefaultOpen)) return;
-    static const char* const speeds[] = {"Speed 1x  F3 F4", "Speed 1/2  F3 F4", "Speed 1/4  F3 F4"};
-    Button inputs = Toggle(bar.lanes, "Inputs on  F9", "Inputs off  F9", Send(bar, replaytransport::Command::Inputs));
-    inputs.off = !bar.lanesKnown;
-    DrawFlow({{speeds[bar.divisor == 4 ? 2 : bar.divisor == 2 ? 1 : 0], Widest({speeds[0], speeds[1], speeds[2]}), Send(bar, replaytransport::Command::CycleSpeed)}, inputs,
-        Toggle(bar.meter, "Meter on  F5", "Meter off  F5", Send(bar, replaytransport::Command::Meter))});
+// Over a replay, the tabs: the Replay tab first, then the camera and the video editor (timeline, keys, the replay
+// controls inside), the accent on the one this frame began on.
+void Tabs() {
+    const PanelView at = s_view;
+    DrawFlow({{loc::T("replays.options.tab"), nullptr, [] { Show(PanelView::Replay); }, at == PanelView::Replay},
+        {"Camera##tab", nullptr, [] { Show(PanelView::Camera); }, at == PanelView::Camera}, {"Video editor", nullptr, [] { Show(PanelView::Editor); }, at == PanelView::Editor}});
 }
 // The camera's offsets as sliders (a drag is a hand on the camera), and its switches.
 void CameraSection(const camera::Settings& s) {
@@ -485,7 +361,7 @@ void CameraSection(const camera::Settings& s) {
     }
     if (moved) Order({{"live", camera::OffsetsJson(o)}});
     ImGui::Spacing();
-    DrawFlow({{"Reset camera  (Backspace)", nullptr, [] { Order({{"reset", true}}); }},
+    DrawFlow({{"Reset camera  (R)", nullptr, [] { Order({{"reset", true}}); }},
         Toggle(s.free, "Free camera: on  (Ins)", "Free camera: off  (Ins)", [&s] { Order({{"free", !s.free}}); }),
         Toggle(s_mouse, "Mouse jog: on  (M)", "Mouse jog: off  (M)", [] { s_mouse = !s_mouse; })});
 }
@@ -520,15 +396,20 @@ void EffectsSection() {
 }
 void HelpSection() {
     ImGui::PushStyleColor(ImGuiCol_Text, v2::Colors().muted);
-    ImGui::TextWrapped("%s closes this panel. The slider at the top makes the panel and the timeline see-through.\n\nTimeline: scrubbing pauses the replay. Drag the bar to jump (back to where you have played from the fight's start). Click a diamond to pick it, drag to move it. Wheel over the bar scrubs (Shift: 10), comma steps back, K adds a key, [ and ] jump between keys.\n\nMouse (jog on, or hold Ctrl) on the picture: drag orbits, middle/right/Shift drag pans, wheel zooms. Right stick (or keypad 4/6/8/2) orbit and tilt, Shift pans, +/- or PgUp/PgDn zoom, 7/9 roll, Alt slower. Press the right stick: free camera.", netplay::PanelKeyName(s_panelKey));
+    ImGui::TextWrapped("%s closes this panel. The slider at the top makes the panel and the timeline see-through.\n\nTimeline: scrubbing pauses the replay. Drag the bar to jump (back to where the video editor opened). Click a diamond to pick it, drag to move it. Wheel over the bar scrubs (Shift: 10). Home and End go to the start and the end (unless one is the key of this panel), [ and ] to the previous and next mark (a key, the start, the end), comma or Left steps back, Right steps on, Space plays or pauses, K adds a key, Delete deletes the picked key, Ctrl+Z brings it back, H hides the editor. The editor takes the mouse and the keyboard; the pad stays off while it is open.\n\nMouse (jog on, or hold Ctrl) on the picture: drag orbits, middle/right/Shift drag pans, wheel zooms. Keypad 4/6/8/2 orbit and tilt, Shift pans, +/- or PgUp/PgDn zoom, 7/9 roll, Alt slower. R resets the camera, Insert frees it.", netplay::PanelKeyName(s_panelKey));
     ImGui::PopStyleColor();
 }
 void DrawWindow(const camera::Settings& s, const ReplayBar& bar, float unit, float timeline, const PanelMusic& music) {
     if (BeginSideWindow("##camerapanel", unit, timeline) && TitleRow(s, unit)) {
         ImGui::Spacing();
+        if (Offers(s_offered, PanelView::Replay)) { Tabs(); ImGui::Separator(); }
+        if (s_view == PanelView::Replay) {
+            if (ReplayTab(bar, s_focused)) s_open = false;
+            EndPanelWindow();
+            return;
+        }
         MusicSection(music);
         ImGui::Separator();
-        if (bar.on) ReplaySection(bar);
         if (Header("Camera", ImGuiTreeNodeFlags_DefaultOpen)) CameraSection(s);
         if (bar.on && Editing() && Header("Shot keys", ImGuiTreeNodeFlags_DefaultOpen)) KeyRows(s);
         if (Header("Saved views  (1-4)###views")) ViewsSection(s, unit);
@@ -540,7 +421,8 @@ void DrawWindow(const camera::Settings& s, const ReplayBar& bar, float unit, flo
 }  // namespace
 
 bool CameraPanelOpen() { return s_open; }
-bool CameraEditorShown() { return s_reserve > 0; }
+void OpenReplayOptions() { s_open = true; Show(PanelView::Replay); ReplayTabOpened(); }
+bool CameraEditorShown() { return s_editorOpen; }
 
 void SetPanelKey(int key) { s_panelKey = netplay::ValidPanelKey(key) ? key : netplay::DefaultPanelKey; }
 PanelFrame CameraPanelFrame(const PanelViews& offered, bool training, bool focused, OverlayPresentation& shell, int labWidth) {
@@ -574,22 +456,35 @@ void ShowMusicSettings(const char* why) {
 void DrawCameraPanel(const PanelFrame& frame, const std::filesystem::path& views, const ReplayBar& replay, const PanelMusic& music) {
     if (!s_fileSet) { camera::Phone().SetFile(views); s_fileSet = true; }
     s_reserve = 0;
-    if (s_focused && !ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(PanelImGuiKey(), false) && !frame.offered.empty()) s_open = !s_open;
+    // Over a replay the key opens the panel on its Replay tab.
+    if (s_focused && !ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(PanelImGuiKey(), false) && !frame.offered.empty()) {
+        s_open = !s_open;
+        if (s_open) { Show(PanelView::Replay); ReplayTabOpened(); }
+    }
+    // The Replay tab takes the pad (the replay controls' own pad stands down), but not from a takeover's fighter.
+    camera::Phone().SetPadTaken(!frame.settings && frame.shown == PanelView::Replay && replay.takeover == takeover::Phase::Off);
+    camera::Phone().SetPanelShown(frame.settings || frame.shown.has_value());
     // The video editor is drawn: the one fact the playback and this panel both read (Music settings takes the frame from it).
     const bool editor = replay.on && !frame.settings && frame.shown == PanelView::Editor;
     camera::Phone().SetEditing(editor);
+    if (editor && !s_editorOpen) EditorOpened();
+    s_editorOpen = editor;
     if (frame.settings) { if (DrawMusicSettings(music, frame.labWidth)) ShutSettings(); return; }
     if (!frame.shown) return;
     // What the panel's window takes of the screen's width, at the menu's unit as FitUnit asks.
     const float side = (PanelWidth + 2 * PanelMargin) * Scale();
     if (*frame.shown == PanelView::Music) { DrawMusicWindow(music, FitUnit(side)); return; }
     const auto settings = camera::Phone().Get();
-    Keys(settings, replay);
+    // The camera's keys with the camera's tabs: the Replay tab is a list of its own.
+    if (*frame.shown != PanelView::Replay) Keys(settings);
     if (!editor) { DrawWindow(settings, replay, FitUnit(side), 0, music); return; }
+    // The editor's keys first: the replay bar acts.
+    EditorInput(settings, replay, s_focused);
     // The editor: the panel over the timeline, both at the unit the wider of the two fits the screen at. The row
     // and the timeline's height are measured here, before either window begins.
     const TimelineRow row = RowOf(settings, replay);
     const float unit = FitUnit((std::max)(side, RowNeed(row, Scale())));
+    if (EditorHidden()) { DrawHiddenHint(unit); return; }
     s_reserve = TimelineHeight(unit);
     DrawWindow(settings, replay, unit, s_reserve, music);
     DrawTimeline(settings, replay, row, unit, s_reserve);
@@ -600,6 +495,9 @@ void DrawCameraPanel(const PanelFrame& frame, const std::filesystem::path& direc
     bar.on = replayOn && replays.playback.armed;
     bar.paused = replays.playback.paused; bar.divisor = replays.playback.divisor; bar.lanes = replays.playback.lanes;
     bar.meter = replays.meterShown; bar.lanesKnown = replays.lanes != nullptr; bar.send = std::move(send);
+    bar.barHidden = replays.playback.barHidden; bar.takeover = replays.playback.takeover; bar.other = replays.playback.plan.other;
+    bar.round = replays.playback.round;
+    for (int round = 0; round < replaytransport::kRounds; ++round) bar.roundFrames[round] = static_cast<int>(replays.playback.roundFrames[round]);
     DrawCameraPanel(frame, directory / "camera-views.json", bar, music);
 }
 } }

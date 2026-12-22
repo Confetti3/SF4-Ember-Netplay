@@ -6815,9 +6815,6 @@ msgstr "Afspelen"
 msgid "replays.controls.pause"
 msgstr "Pauze"
 
-msgid "replays.controls.step"
-msgstr "Stap"
-
 msgid "replays.controls.speed"
 msgstr "Snelheid"
 
@@ -6830,17 +6827,17 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "Invoer"
-
-msgid "replays.controls.meter"
-msgstr "Meter"
-
 msgid "replays.controls.round"
 msgstr "Ronde {0}"
 
 msgid "replays.controls.frame"
 msgstr "Frame {0}"
+
+msgid "replays.controls.previous_round"
+msgstr "Vorige ronde"
+
+msgid "replays.controls.next_round"
+msgstr "Volgende ronde"
 
 msgid "replays.takeover.take"
 msgstr "Overnemen"
@@ -6874,6 +6871,93 @@ msgstr "Ronde voorbij"
 
 msgid "replays.controls.unavailable"
 msgstr "Bediening werkt tijdens het gevecht"
+
+msgid "replays.hint.take"
+msgstr "Neem P1 / P2 over"
+
+msgid "replays.hint.options"
+msgstr "Replay-opties"
+
+msgid "replays.options.tab"
+msgstr "Replay"
+
+msgid "replays.options.lanes"
+msgstr "Invoerbanen"
+
+msgid "replays.options.meter"
+msgstr "Framemeter"
+
+msgid "replays.options.other"
+msgstr "Andere vechter bij overname"
+
+msgid "replays.options.follow"
+msgstr "Volgt de replay"
+
+msgid "replays.options.stand"
+msgstr "Staat"
+
+msgid "replays.options.block"
+msgstr "Blokt"
+
+msgid "replays.options.low"
+msgstr "Blokt laag"
+
+msgid "replays.options.countdown"
+msgstr "Aftellen bij overname"
+
+msgid "replays.options.seconds"
+msgstr "{0} s"
+
+msgid "replays.options.bar"
+msgstr "Replaybalk"
+
+msgid "replays.options.shown"
+msgstr "Zichtbaar"
+
+msgid "replays.options.hidden"
+msgstr "Verborgen"
+
+msgid "replays.options.keys"
+msgstr "{0} wijzigt, {1} stelt bij, {2} sluit. Muis en pijltjestoetsen werken ook."
+
+msgid "replays.options.takeover"
+msgstr "Tijdens een overname bespelen pad en toetsen je vechter: gebruik hier de muis."
+
+msgid "camera.bar.start"
+msgstr "Naar het begin"
+
+msgid "camera.bar.previous"
+msgstr "Vorige markering"
+
+msgid "camera.bar.back"
+msgstr "Frame terug"
+
+msgid "camera.bar.forward"
+msgstr "Frame vooruit"
+
+msgid "camera.bar.next"
+msgstr "Volgende markering"
+
+msgid "camera.bar.end"
+msgstr "Naar het einde"
+
+msgid "camera.bar.hide"
+msgstr "Verbergen"
+
+msgid "camera.bar.show"
+msgstr "Video-editor tonen"
+
+msgid "camera.pad.add_key"
+msgstr "Sleutel toevoegen"
+
+msgid "camera.pad.delete_key"
+msgstr "Sleutel verwijderen"
+
+msgid "camera.pad.undo_delete"
+msgstr "Verwijderen ongedaan maken"
+
+msgid "camera.pad.free_camera"
+msgstr "Vrije camera"
 
 msgid "room.training"
 msgstr "Wachten in Training"

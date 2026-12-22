@@ -6815,9 +6815,6 @@ msgstr "Пуск"
 msgid "replays.controls.pause"
 msgstr "Пауза"
 
-msgid "replays.controls.step"
-msgstr "Шаг"
-
 msgid "replays.controls.speed"
 msgstr "Скорость"
 
@@ -6830,17 +6827,17 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "Ввод"
-
-msgid "replays.controls.meter"
-msgstr "Счётчик"
-
 msgid "replays.controls.round"
 msgstr "Раунд {0}"
 
 msgid "replays.controls.frame"
 msgstr "Кадр {0}"
+
+msgid "replays.controls.previous_round"
+msgstr "Предыдущий раунд"
+
+msgid "replays.controls.next_round"
+msgstr "Следующий раунд"
 
 msgid "replays.takeover.take"
 msgstr "Взять управление"
@@ -6874,6 +6871,93 @@ msgstr "Раунд окончен"
 
 msgid "replays.controls.unavailable"
 msgstr "Управление работает во время боя"
+
+msgid "replays.hint.take"
+msgstr "Взять И1 / И2"
+
+msgid "replays.hint.options"
+msgstr "Настройки повтора"
+
+msgid "replays.options.tab"
+msgstr "Повтор"
+
+msgid "replays.options.lanes"
+msgstr "Дорожки ввода"
+
+msgid "replays.options.meter"
+msgstr "Счётчик кадров"
+
+msgid "replays.options.other"
+msgstr "Другой боец при перехвате"
+
+msgid "replays.options.follow"
+msgstr "Как в повторе"
+
+msgid "replays.options.stand"
+msgstr "Стоит"
+
+msgid "replays.options.block"
+msgstr "Блокирует"
+
+msgid "replays.options.low"
+msgstr "Нижний блок"
+
+msgid "replays.options.countdown"
+msgstr "Отсчёт перед перехватом"
+
+msgid "replays.options.seconds"
+msgstr "{0} с"
+
+msgid "replays.options.bar"
+msgstr "Панель повтора"
+
+msgid "replays.options.shown"
+msgstr "Показана"
+
+msgid "replays.options.hidden"
+msgstr "Скрыта"
+
+msgid "replays.options.keys"
+msgstr "{0} меняет, {1} регулирует, {2} закрывает. Мышь и стрелки тоже работают."
+
+msgid "replays.options.takeover"
+msgstr "При перехвате геймпад и клавиши управляют вашим бойцом: здесь используйте мышь."
+
+msgid "camera.bar.start"
+msgstr "В начало"
+
+msgid "camera.bar.previous"
+msgstr "Предыдущая метка"
+
+msgid "camera.bar.back"
+msgstr "Кадр назад"
+
+msgid "camera.bar.forward"
+msgstr "Кадр вперёд"
+
+msgid "camera.bar.next"
+msgstr "Следующая метка"
+
+msgid "camera.bar.end"
+msgstr "В конец"
+
+msgid "camera.bar.hide"
+msgstr "Скрыть"
+
+msgid "camera.bar.show"
+msgstr "Показать видеоредактор"
+
+msgid "camera.pad.add_key"
+msgstr "Добавить ключ"
+
+msgid "camera.pad.delete_key"
+msgstr "Удалить ключ"
+
+msgid "camera.pad.undo_delete"
+msgstr "Отменить удаление"
+
+msgid "camera.pad.free_camera"
+msgstr "Свободная камера"
 
 msgid "room.training"
 msgstr "Ждать в тренировке"

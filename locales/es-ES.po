@@ -6815,9 +6815,6 @@ msgstr "Reproducir"
 msgid "replays.controls.pause"
 msgstr "Pausa"
 
-msgid "replays.controls.step"
-msgstr "Avanzar"
-
 msgid "replays.controls.speed"
 msgstr "Velocidad"
 
@@ -6830,17 +6827,17 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "Entradas"
-
-msgid "replays.controls.meter"
-msgstr "Medidor"
-
 msgid "replays.controls.round"
 msgstr "Asalto {0}"
 
 msgid "replays.controls.frame"
 msgstr "Frame {0}"
+
+msgid "replays.controls.previous_round"
+msgstr "Ronda anterior"
+
+msgid "replays.controls.next_round"
+msgstr "Siguiente ronda"
 
 msgid "replays.takeover.take"
 msgstr "Tomar el control"
@@ -6874,6 +6871,93 @@ msgstr "Fin del asalto"
 
 msgid "replays.controls.unavailable"
 msgstr "Los controles funcionan durante el combate"
+
+msgid "replays.hint.take"
+msgstr "Tomar el control J1 / J2"
+
+msgid "replays.hint.options"
+msgstr "Opciones de la repetición"
+
+msgid "replays.options.tab"
+msgstr "Repetición"
+
+msgid "replays.options.lanes"
+msgstr "Carriles de entradas"
+
+msgid "replays.options.meter"
+msgstr "Medidor de frames"
+
+msgid "replays.options.other"
+msgstr "Otro luchador al tomar el control"
+
+msgid "replays.options.follow"
+msgstr "Sigue la repetición"
+
+msgid "replays.options.stand"
+msgstr "De pie"
+
+msgid "replays.options.block"
+msgstr "Bloquea"
+
+msgid "replays.options.low"
+msgstr "Bloqueo bajo"
+
+msgid "replays.options.countdown"
+msgstr "Cuenta atrás al tomar el control"
+
+msgid "replays.options.seconds"
+msgstr "{0} s"
+
+msgid "replays.options.bar"
+msgstr "Barra de la repetición"
+
+msgid "replays.options.shown"
+msgstr "Visible"
+
+msgid "replays.options.hidden"
+msgstr "Oculta"
+
+msgid "replays.options.keys"
+msgstr "{0} cambia, {1} ajusta, {2} cierra. El ratón y las flechas también sirven."
+
+msgid "replays.options.takeover"
+msgstr "Al tomar el control, el mando y las teclas juegan con tu luchador: usa aquí el ratón."
+
+msgid "camera.bar.start"
+msgstr "Ir al inicio"
+
+msgid "camera.bar.previous"
+msgstr "Marca anterior"
+
+msgid "camera.bar.back"
+msgstr "Fotograma atrás"
+
+msgid "camera.bar.forward"
+msgstr "Fotograma adelante"
+
+msgid "camera.bar.next"
+msgstr "Marca siguiente"
+
+msgid "camera.bar.end"
+msgstr "Ir al final"
+
+msgid "camera.bar.hide"
+msgstr "Ocultar"
+
+msgid "camera.bar.show"
+msgstr "Mostrar el editor de vídeo"
+
+msgid "camera.pad.add_key"
+msgstr "Añadir clave"
+
+msgid "camera.pad.delete_key"
+msgstr "Eliminar clave"
+
+msgid "camera.pad.undo_delete"
+msgstr "Deshacer eliminación"
+
+msgid "camera.pad.free_camera"
+msgstr "Cámara libre"
 
 msgid "room.training"
 msgstr "Esperar en entrenamiento"

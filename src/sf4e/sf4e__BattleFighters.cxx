@@ -35,11 +35,29 @@ bool sf4e::battle::PlaceFighters(Dimps::Game::Battle::System* system, const floa
 	// a fighter that moved meanwhile back at the press-down x in full.
 	const float now[2] = {(actors[0]->*Actor::publicMethods.GetCurrentRootPosition)()[0], (actors[1]->*Actor::publicMethods.GetCurrentRootPosition)()[0]};
 	const training::Placement plan = training::PlanPlacement(now, x);
-	for (unsigned side = 0; side < 2; ++side) if (plan.move[side]) Actor::PlaceAt(actors[side], x[side]);
+	for (unsigned side = 0; side < 2; ++side) {
+		if (!plan.move[side]) continue;
+		Actor::PlaceAt(actors[side], x[side]);
+		training::FollowAt(Actor::GetFollowPoint(actors[side]), (actors[side]->*Actor::publicMethods.GetCurrentBonePositionByID)(Actor::BP_TRS));
+	}
 	if (!plan.camera) return true;
 	System::SetCameraX(system, training::CameraFor(x));
 	for (unsigned side = 0; side < 2; ++side) Actor::staticMethods.UpdateScreenRelativeEdges(actors[side]);
 	return true;
+}
+
+sf4e::battle::Camera sf4e::battle::ReadCamera(Dimps::Game::Battle::System* system) {
+	using Native = Dimps::Game::Battle::System;
+	using Unit = Dimps::Game::Battle::Camera::Unit;
+	Camera result;
+	const auto actors = ReadActors(system);
+	Unit* unit = system ? (Unit*)(system->*Native::publicMethods.GetUnitByIndex)(Native::U_CAMERA) : nullptr;
+	if (!unit || !actors[0] || !actors[1]) return result;
+	std::memcpy(result.targets, (const unsigned char*)system + 0x10, sizeof(result.targets));
+	for (unsigned side = 0; side < 2; ++side) std::memcpy(result.follow[side], Actor::GetFollowPoint(actors[side]), sizeof(result.follow[side]));
+	std::memcpy(result.view, Unit::GetViewMatrix(unit), sizeof(result.view));
+	result.valid = true;
+	return result;
 }
 
 // The boxes and the camera as the game holds them now. Game thread, in a fight.

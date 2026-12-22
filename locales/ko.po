@@ -6815,9 +6815,6 @@ msgstr "재생"
 msgid "replays.controls.pause"
 msgstr "일시정지"
 
-msgid "replays.controls.step"
-msgstr "프레임 진행"
-
 msgid "replays.controls.speed"
 msgstr "속도"
 
@@ -6830,17 +6827,17 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "입력"
-
-msgid "replays.controls.meter"
-msgstr "미터"
-
 msgid "replays.controls.round"
 msgstr "라운드 {0}"
 
 msgid "replays.controls.frame"
 msgstr "{0}프레임"
+
+msgid "replays.controls.previous_round"
+msgstr "이전 라운드"
+
+msgid "replays.controls.next_round"
+msgstr "다음 라운드"
 
 msgid "replays.takeover.take"
 msgstr "조작 넘겨받기"
@@ -6874,6 +6871,93 @@ msgstr "라운드 종료"
 
 msgid "replays.controls.unavailable"
 msgstr "조작은 대전 중에만 가능"
+
+msgid "replays.hint.take"
+msgstr "P1 / P2 조작"
+
+msgid "replays.hint.options"
+msgstr "리플레이 설정"
+
+msgid "replays.options.tab"
+msgstr "리플레이"
+
+msgid "replays.options.lanes"
+msgstr "입력 표시"
+
+msgid "replays.options.meter"
+msgstr "프레임 미터"
+
+msgid "replays.options.other"
+msgstr "조작 중 상대"
+
+msgid "replays.options.follow"
+msgstr "리플레이대로"
+
+msgid "replays.options.stand"
+msgstr "서기"
+
+msgid "replays.options.block"
+msgstr "가드"
+
+msgid "replays.options.low"
+msgstr "앉아 가드"
+
+msgid "replays.options.countdown"
+msgstr "조작 전 카운트다운"
+
+msgid "replays.options.seconds"
+msgstr "{0}초"
+
+msgid "replays.options.bar"
+msgstr "리플레이 바"
+
+msgid "replays.options.shown"
+msgstr "표시"
+
+msgid "replays.options.hidden"
+msgstr "숨김"
+
+msgid "replays.options.keys"
+msgstr "{0} 변경, {1} 조절, {2} 닫기. 마우스와 화살표 키도 됩니다."
+
+msgid "replays.options.takeover"
+msgstr "조작 중에는 패드와 키가 내 캐릭터를 움직입니다. 여기서는 마우스를 쓰세요."
+
+msgid "camera.bar.start"
+msgstr "처음으로"
+
+msgid "camera.bar.previous"
+msgstr "이전 마크"
+
+msgid "camera.bar.back"
+msgstr "1프레임 뒤로"
+
+msgid "camera.bar.forward"
+msgstr "1프레임 앞으로"
+
+msgid "camera.bar.next"
+msgstr "다음 마크"
+
+msgid "camera.bar.end"
+msgstr "끝으로"
+
+msgid "camera.bar.hide"
+msgstr "숨기기"
+
+msgid "camera.bar.show"
+msgstr "비디오 편집기 표시"
+
+msgid "camera.pad.add_key"
+msgstr "키 추가"
+
+msgid "camera.pad.delete_key"
+msgstr "키 삭제"
+
+msgid "camera.pad.undo_delete"
+msgstr "삭제 취소"
+
+msgid "camera.pad.free_camera"
+msgstr "자유 카메라"
 
 msgid "room.training"
 msgstr "트레이닝에서 대기"

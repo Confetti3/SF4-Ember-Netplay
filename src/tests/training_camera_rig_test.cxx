@@ -136,8 +136,19 @@ int main() {
             tl.Order({{"easeKey", {{"key", 0}, {"ease", 2}}}}, error);
             Require(tl.Get().keys[0].ease == Ease::Hold, "Ease must be set on a key");
             Require(tl.Order({{"delKey", 9}}, error).is_null() && !error.empty(), "A key that is not there must be refused");
+            Require(tl.Order({{"undoKey", true}}, error).is_null() && !error.empty(), "Undo with no key deleted must be refused");
             tl.Order({{"delKey", 0}}, error);
-            Require(tl.Get().keys.size() == 2 && tl.Get().selected == -1, "Delete key must drop it and the selection");
+            Require(tl.Get().keys.size() == 2 && tl.Get().selected == -1 && tl.Get().undoable, "Delete key must drop it and the selection, and offer undo");
+            // Undo puts the deleted key back where it was, picked, with its camera and ease; once.
+            tl.Order({{"undoKey", true}}, error);
+            Require(error.empty() && tl.Get().keys.size() == 3 && tl.Get().selected == 0 && tl.Get().keys[0].frame == 100 &&
+                    tl.Get().keys[0].ease == Ease::Hold && Near(tl.Get().keys[0].at.yaw, 0.7f) && !tl.Get().undoable, "Undo must bring the deleted key back, picked");
+            Require(tl.Order({{"undoKey", true}}, error).is_null(), "A key must come back only once");
+            // Another change to the keys drops what undo would bring back.
+            tl.Order({{"delKey", 0}}, error); tl.SetFrame(50); tl.Order({{"addKey", {{"at", {{"yaw", 0.2}}}}}}, error);
+            Require(!tl.Get().undoable && tl.Order({{"undoKey", true}}, error).is_null(), "Adding a key must drop the undo");
+            tl.Order({{"delKey", 0}}, error);
+            Require(tl.Get().keys.size() == 2 && tl.Get().keys[0].frame == 300, "Delete key must drop the key it names");
             int frame = -1;
             tl.Order({{"seek", 150}}, error);
             Require(tl.TakeSeek(frame) && frame == 150 && !tl.TakeSeek(frame), "A seek must be taken once");

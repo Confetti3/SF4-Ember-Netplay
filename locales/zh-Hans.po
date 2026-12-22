@@ -6815,9 +6815,6 @@ msgstr "播放"
 msgid "replays.controls.pause"
 msgstr "暂停"
 
-msgid "replays.controls.step"
-msgstr "逐帧"
-
 msgid "replays.controls.speed"
 msgstr "速度"
 
@@ -6830,17 +6827,17 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "输入"
-
-msgid "replays.controls.meter"
-msgstr "帧数表"
-
 msgid "replays.controls.round"
 msgstr "第 {0} 回合"
 
 msgid "replays.controls.frame"
 msgstr "第 {0} 帧"
+
+msgid "replays.controls.previous_round"
+msgstr "上一回合"
+
+msgid "replays.controls.next_round"
+msgstr "下一回合"
 
 msgid "replays.takeover.take"
 msgstr "接管"
@@ -6874,6 +6871,93 @@ msgstr "回合结束"
 
 msgid "replays.controls.unavailable"
 msgstr "仅在对战中可用"
+
+msgid "replays.hint.take"
+msgstr "接管 P1 / P2"
+
+msgid "replays.hint.options"
+msgstr "回放选项"
+
+msgid "replays.options.tab"
+msgstr "回放"
+
+msgid "replays.options.lanes"
+msgstr "输入显示"
+
+msgid "replays.options.meter"
+msgstr "帧数表"
+
+msgid "replays.options.other"
+msgstr "接管时的对手"
+
+msgid "replays.options.follow"
+msgstr "按回放"
+
+msgid "replays.options.stand"
+msgstr "站立"
+
+msgid "replays.options.block"
+msgstr "防御"
+
+msgid "replays.options.low"
+msgstr "下段防御"
+
+msgid "replays.options.countdown"
+msgstr "接管倒计时"
+
+msgid "replays.options.seconds"
+msgstr "{0} 秒"
+
+msgid "replays.options.bar"
+msgstr "回放栏"
+
+msgid "replays.options.shown"
+msgstr "显示"
+
+msgid "replays.options.hidden"
+msgstr "隐藏"
+
+msgid "replays.options.keys"
+msgstr "{0} 更改，{1} 调整，{2} 关闭。鼠标和方向键也可以用。"
+
+msgid "replays.options.takeover"
+msgstr "接管时手柄和按键操作你的角色：这里请用鼠标。"
+
+msgid "camera.bar.start"
+msgstr "回到开头"
+
+msgid "camera.bar.previous"
+msgstr "上一个标记"
+
+msgid "camera.bar.back"
+msgstr "后退一帧"
+
+msgid "camera.bar.forward"
+msgstr "前进一帧"
+
+msgid "camera.bar.next"
+msgstr "下一个标记"
+
+msgid "camera.bar.end"
+msgstr "跳到结尾"
+
+msgid "camera.bar.hide"
+msgstr "隐藏"
+
+msgid "camera.bar.show"
+msgstr "显示视频编辑器"
+
+msgid "camera.pad.add_key"
+msgstr "添加关键帧"
+
+msgid "camera.pad.delete_key"
+msgstr "删除关键帧"
+
+msgid "camera.pad.undo_delete"
+msgstr "撤销删除"
+
+msgid "camera.pad.free_camera"
+msgstr "自由镜头"
 
 msgid "room.training"
 msgstr "在训练中等待"

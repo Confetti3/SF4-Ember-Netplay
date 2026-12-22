@@ -6418,9 +6418,6 @@ msgstr "Play"
 msgid "replays.controls.pause"
 msgstr "Pause"
 
-msgid "replays.controls.step"
-msgstr "Step"
-
 msgid "replays.controls.speed"
 msgstr "Speed"
 
@@ -6433,17 +6430,17 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "Inputs"
-
-msgid "replays.controls.meter"
-msgstr "Meter"
-
 msgid "replays.controls.round"
 msgstr "Round {0}"
 
 msgid "replays.controls.frame"
 msgstr "Frame {0}"
+
+msgid "replays.controls.previous_round"
+msgstr "Previous round"
+
+msgid "replays.controls.next_round"
+msgstr "Next round"
 
 msgid "replays.takeover.take"
 msgstr "Take over"
@@ -6477,6 +6474,93 @@ msgstr "Round over"
 
 msgid "replays.controls.unavailable"
 msgstr "Controls work during the fight"
+
+msgid "replays.hint.take"
+msgstr "Take over P1 / P2"
+
+msgid "replays.hint.options"
+msgstr "Replay options"
+
+msgid "replays.options.tab"
+msgstr "Replay"
+
+msgid "replays.options.lanes"
+msgstr "Input lanes"
+
+msgid "replays.options.meter"
+msgstr "Frame meter"
+
+msgid "replays.options.other"
+msgstr "Other fighter during takeover"
+
+msgid "replays.options.follow"
+msgstr "Follow replay"
+
+msgid "replays.options.stand"
+msgstr "Stand"
+
+msgid "replays.options.block"
+msgstr "Block"
+
+msgid "replays.options.low"
+msgstr "Low block"
+
+msgid "replays.options.countdown"
+msgstr "Takeover countdown"
+
+msgid "replays.options.seconds"
+msgstr "{0} s"
+
+msgid "replays.options.bar"
+msgstr "Replay bar"
+
+msgid "replays.options.shown"
+msgstr "Shown"
+
+msgid "replays.options.hidden"
+msgstr "Hidden"
+
+msgid "replays.options.keys"
+msgstr "{0} changes, {1} adjusts, {2} closes. The mouse and the arrow keys work too."
+
+msgid "replays.options.takeover"
+msgstr "During a takeover the pad and the keys play your fighter: use the mouse here."
+
+msgid "camera.bar.start"
+msgstr "Go to the start"
+
+msgid "camera.bar.previous"
+msgstr "Previous mark"
+
+msgid "camera.bar.back"
+msgstr "Frame back"
+
+msgid "camera.bar.forward"
+msgstr "Frame forward"
+
+msgid "camera.bar.next"
+msgstr "Next mark"
+
+msgid "camera.bar.end"
+msgstr "Go to the end"
+
+msgid "camera.bar.hide"
+msgstr "Hide"
+
+msgid "camera.bar.show"
+msgstr "Show the video editor"
+
+msgid "camera.pad.add_key"
+msgstr "Add key"
+
+msgid "camera.pad.delete_key"
+msgstr "Delete key"
+
+msgid "camera.pad.undo_delete"
+msgstr "Undo delete"
+
+msgid "camera.pad.free_camera"
+msgstr "Free camera"
 
 msgid "room.training"
 msgstr "Wait in Training"
