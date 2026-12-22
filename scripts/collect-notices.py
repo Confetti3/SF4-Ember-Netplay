@@ -65,6 +65,8 @@ embedded = [('Unicode Character Database data (problem-report redaction tables, 
              'remote QR code)', repo / 'src' / 'third_party' / 'qrcodegen' / 'LICENSE.txt'),
             ('minimp3 by lieff (src/third_party/minimp3, the music player\'s MP3 decoding)',
              repo / 'src' / 'third_party' / 'minimp3' / 'LICENSE'),
+            ('DXVK by Philip Rebohle and contributors (the 32-bit d3d9.dll Sidecar.dll carries for the Vulkan '
+             'setting; source and build in cmake/dxvk-pin.json)', repo / 'src' / 'third_party' / 'dxvk' / 'LICENSE'),
             ('List of Dirty, Naughty, Obscene, and Otherwise Bad Words by Shutterstock and contributors '
              '(assets/chat-filter, the room chat filter word lists, embedded in the interface)',
              repo / 'assets' / 'chat-filter' / 'LICENSE')]

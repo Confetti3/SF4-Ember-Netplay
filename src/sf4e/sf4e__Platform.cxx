@@ -27,6 +27,7 @@
 #include "../training/TrainingRuntime.hxx"
 #include "sf4e__Borderless.hxx"
 #include "sf4e__FullscreenFit.hxx"
+#include "sf4e__Dxvk.hxx"
 #include "sf4e__SelfTest.hxx"
 #include "sf4e__StartupLog.hxx"
 #include "../platform/ModulePin.hxx"
@@ -78,6 +79,7 @@ void fPlatform::Install() {
 }
 
 void fD3D::Install() {
+    sf4e::dxvk::Install();
     void (fD3D:: * _fDestroy)() = &fD3D::Destroy;
     DWORD(fD3D:: * _fReset)() = &fD3D::Reset;
     void(fD3D:: * _fRunScene_Render)(rPlatform::CommandBuffer*) = &fD3D::RunScene_Render;
@@ -346,7 +348,13 @@ void fD3D::BuildPresentParameters() {
 }
 
 DWORD fD3D::CreateDevice() {
-    const DWORD out = (this->*rD3D::privateMethods.CreateDevice)();
+    DWORD out = (this->*rD3D::privateMethods.CreateDevice)();
+    // DXVK made the Direct3D but not the device: once more on the system's.
+    if (IDirect3D9* system = sf4e::dxvk::SystemAfterFailedDevice(lpD3D, static_cast<long>(out))) {
+        lpD3D = system;
+        if (adapterOrdinal >= system->GetAdapterCount()) adapterOrdinal = 0;
+        out = (this->*rD3D::privateMethods.CreateDevice)();
+    }
     if (out == 0) sf4e::fullscreenfit::AfterDevice(this);
     return out;
 }
@@ -558,6 +566,7 @@ int fMain::ApplyStartupParams(void* params) {
     const auto snapshot = sf4e::NetplayFacade::GetRuntimeSnapshotShared();
     sf4e::borderless::Choose(snapshot->preferences.borderless);
     sf4e::fullscreenfit::Choose(snapshot->preferences.fullscreenActualSize);
+    sf4e::dxvk::Choose(snapshot->preferences.dxvk);
     bool fasterDisplay = snapshot->preferences.fasterDisplay;
 #ifdef SF4E_SELFTEST
     // A self-test run with SF4E_SELFTEST_RENDER_THREAD=1 draws on the game's rendering thread, as a player with

@@ -15,6 +15,12 @@ $EmberWindowsHostTestLabel = 'windows_host'
 $EmberCrossExcludedTestLabel = "^($EmberExcludedTestLabel|$EmberWindowsHostTestLabel)$"
 $EmberCrossRequiredTests = @('HelperRust','EmberRust','BridgeSdk')
 $EmberWindowsHostRequiredTests = @('BuildProvenance','NightlyPublication','NightlyPaths','PackageFiles')
+# The dxvk field of the build receipt: the pinned tag (cmake/dxvk-pin.json) and the hash of the DLL the build
+# carries, or $null when it was given none (informational: a build without one is not refused).
+function New-DxvkReceipt([string]$Repo, [string]$DxvkDll) {
+    if (-not $DxvkDll) { return $null }
+    [ordered]@{ tag = [string](Get-Content -LiteralPath (Join-Path $Repo 'cmake/dxvk-pin.json') -Raw | ConvertFrom-Json).tag; sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $DxvkDll).Hash.ToLowerInvariant() }
+}
 function Get-SourceFingerprint([string]$SourceRoot) {
     $paths = [string[]]@(& git -C $SourceRoot ls-files --cached --others --exclude-standard)
     if ($LASTEXITCODE) { throw 'Source inventory failed' }

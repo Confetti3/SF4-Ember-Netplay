@@ -22,6 +22,7 @@
 #include "RowId.hxx"
 #include "Theme.hxx"
 #include "V2.hxx"
+#include "VulkanRows.hxx"
 #include "VersionLine.hxx"
 #include "WatchedPicture.hxx"
 #include "../common/FighterCatalog.hxx"
@@ -116,6 +117,7 @@ public:
             buttons{"buttons", "settings.group.buttons", I::Adjustments, &ButtonsPanel}, advanced{"advanced", "settings.group.advanced", I::ChartBar, &AdvancedPanel},
             defaults{"defaults", "screen.defaults", I::Flag, &Defaults}, training{"training", "home.training", I::Flame, &Training},
             display{"screen", "settings.group.screen", I::Typography, &ScreenText},
+            vulkan{"vulkan", "settings.group.vulkan", I::Palette, &Vulkan}, vulkanOptions{"vulkan-options", "settings.group.vulkan_options", I::Wave, &VulkanOptions},
             matchHud{"match-hud", "settings.match_hud", I::LayoutNavbar, &MatchHud, &MatchHudPicture},
             roomLayout{"room-layout", "settings.group.room_layout", I::LayoutDashboard, &RoomLayout, &RoomLayoutPicture},
             watched{"watched", "settings.group.watched", I::Movie, &Watched, &PictureSpot},
@@ -134,7 +136,7 @@ public:
             {"tab-interface", "settings.tab.interface", {&display, &matchHud, &roomLayout, &watched, &gameThemes}},
             {"tab-audio", "settings.tab.audio", {&sounds, &music}},
             {"tab-access", "settings.tab.accessibility", {&speech, &help}},
-            {"tab-system", "settings.tab.system", {&updates, &support, &about}}};
+            {"tab-system", "settings.tab.system", {&updates, &vulkan, &vulkanOptions, &support, &about}}};
         return tabs;
     }
     static const Tab* TabOf(const std::string& screen) {
@@ -192,6 +194,12 @@ public:
             OnOffValue(p, "faster-display", loc::T("player.faster_display"), loc::T("player.faster_display_detail"), v.canEditPreferences),
             OnOffValue(p, "background-play", loc::T("player.background_play"), loc::T("player.background_play_detail"), v.canEditPreferences)};
     }
+    // Vulkan (DXVK) and its options (VulkanRows.hxx).
+    static VulkanRowsInput VulkanInput(Shell& s, const ShellView& v) { return {s.preferences_, v.dxvk, v.canEditPreferences, Reason(v)}; }
+    // A build that carries no DXVK (no SF4E_DXVK_DLL at configure: Status::version is empty, CarriesDxvk) has no Vulkan to switch, so neither panel is shown.
+    static Entries Vulkan(Shell& s, const ShellView& v) { if (!CarriesDxvk(v.dxvk)) return {}; auto rows = VulkanRows(VulkanInput(s, v)); for (auto& r : VulkanGpuRows(VulkanInput(s, v))) rows.push_back(std::move(r)); return rows; }
+    // System has room for two panels on a 720-line screen (Interface has none): the switch with the GPU rows, then pacing and picture.
+    static Entries VulkanOptions(Shell& s, const ShellView& v) { if (!CarriesDxvk(v.dxvk)) return {}; auto rows = VulkanPacingRows(VulkanInput(s, v)); for (auto& r : VulkanImageRows(VulkanInput(s, v))) rows.push_back(std::move(r)); return rows; }
     // The Player page: the name, then the rows of Controls' panels and the window's.
     static Entries Controls(Shell& s, const ShellView& v) {
         Entries rows = {NameRow(s, v)};
@@ -574,7 +582,9 @@ public:
         auto& built = s.settingsPanels_;
         built.clear();
         for (const SettingsPanel* panel : tab.panels) {
-            built.push_back({panel, panel->rows(s, v)});
+            auto rows = panel->rows(s, v);
+            if (rows.empty()) continue;
+            built.push_back({panel, std::move(rows)});
             for (auto& row : built.back().rows) row.group = loc::T(panel->heading);
         }
         if (screen != tab.screen) {

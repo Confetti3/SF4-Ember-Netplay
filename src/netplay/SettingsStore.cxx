@@ -27,7 +27,7 @@ void RetireLegacy(Json& document) {
     for (const char* key : {"host", "join", "mainMenu", "windows", "debug"}) overlay.erase(key);
 }
 // With the on/off preferences (BoolPreferences), the keys kept in the netplay section.
-const char* NetplayKeys[] = { "inputDelay", "buttonPrompts", "controllerMappings", "buttonLayouts", "layoutProfiles", "autoInputDelay", "autoDelayStyle", "opponentDelay", "editionSelect", "roundCount", "roundTimeIntegral", "matchHudSize", "panelKey", "matchHudAnchor", "pictureSpot", "pictureMode", "wornTitle", "wornIcon", "gameThemeMenus", "gameThemeBattleHud", "roomColumn", "roomSplit", "matchHudLayout", "matchHudNameOffset", "readySoundVolume", "interfaceScale", "trainingWidth", "roomDefaults", "country", "area", "speech", "fightChat", "roomFilter", "cardDevice", "cardShowLink", "cardLooking", "cardPins", "endlessLobbyMusic" };
+const char* NetplayKeys[] = { "inputDelay", "buttonPrompts", "controllerMappings", "buttonLayouts", "layoutProfiles", "autoInputDelay", "autoDelayStyle", "opponentDelay", "editionSelect", "roundCount", "roundTimeIntegral", "matchHudSize", "panelKey", "matchHudAnchor", "pictureSpot", "pictureMode", "wornTitle", "wornIcon", "gameThemeMenus", "gameThemeBattleHud", "roomColumn", "roomSplit", "matchHudLayout", "matchHudNameOffset", "readySoundVolume", "interfaceScale", "trainingWidth", "roomDefaults", "country", "area", "speech", "dxvk", "fightChat", "roomFilter", "cardDevice", "cardShowLink", "cardLooking", "cardPins", "endlessLobbyMusic" };
 
 void MergeLauncher(Json& document, const Json& launcher) {
     // Only durable preferences enter the new store. Originals/backups retain

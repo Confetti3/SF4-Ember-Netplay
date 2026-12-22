@@ -10,6 +10,15 @@
 - Select and Start take an attack on pads Ember serves: recognised pads and sticks set up with Ember's wizard. A pad the game reads through DirectInput (one Ember has no mapping for, every pad with Let the game read controllers on, or when Ember's controller layer failed to start) gets no Select or Start change; use the game's own key config there.
 - Start no longer cancels a button capture on the Button layout page. Move the stick, press Esc or wait to cancel.
 
+## Vulkan (experimental)
+
+- Settings > System has a new Vulkan (experimental) switch. With it on, the game draws through DXVK, which turns its Direct3D 9 graphics into Vulkan, the way it runs on Linux and Steam Deck. It applies the next time the game starts. The pinned DXVK v3.1.1 (zlib licence) is carried inside Sidecar.dll (a build made without it shows no Vulkan panels). Online matches are not affected: only the drawing changes, and the two players may choose differently.
+- The Vulkan panel and a new Vulkan options panel hold DXVK's own options (Performance HUD, shader cache, Tear-free, Max frame latency, frame rate cap, refresh rate, exclusive fullscreen, latency sleep, GPU choice, hide integrated GPU, descriptor buffer, descriptor heap, Graphics Pipeline Library, anisotropic filtering, float emulation), each with what it does. They are greyed while Vulkan is off. VSync stays off, and frame caps under 120 are not offered, because Ember paces the game's frames itself.
+- Descriptor heap stays off unless you turn it on: newer DXVK releases turn it off on RTX 50 and AMD cards, where it can freeze the game, and Ember does the same with the DXVK it carries.
+- Lines in %APPDATA%\sf4e\dxvk.user.conf are added after Ember's and win over the rows. A dxvk.conf in the game folder is not used while Vulkan is on; copy its lines into that file.
+- If Vulkan cannot start (no Vulkan driver, no suitable GPU, another d3d9.dll mod in the game folder), the game draws with Direct3D 9 as before, the log says why, and the menu says so once.
+- Local tests and the in-game self-test on one PC only; not yet played in a two-PC match.
+
 ## Changes you may notice
 
 - The Video, Camera and Music panel key moved from F12 to Home for everyone, because Steam takes F12 for screenshots. Settings > Accessibility > Help > Video, Camera and Music key picks Home, End, Pause or F12.

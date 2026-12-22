@@ -37,6 +37,28 @@ try {
     Write-Output 'PASS ordinal source fingerprint and en-US build receipt across en-US/th-TH/tr-TR/sv-SE/nl-BE'
 } finally { [cultureinfo]::CurrentCulture = $originalCulture }
 Write-Output 'PASS matching source/cache/stage receipt'
+# The dxvk field of the receipt build-current.ps1 writes: the pinned tag and the DLL's hash when a DXVK DLL was
+# given, null when not, and a receipt that predates the field still passes the guard.
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$pinTag = [string](Get-Content -LiteralPath (Join-Path $repoRoot 'cmake/dxvk-pin.json') -Raw | ConvertFrom-Json).tag
+if (-not $pinTag) { throw 'cmake/dxvk-pin.json has no tag' }
+$dll = Join-Path $fixture 'dxvk_d3d9.dll'
+[IO.File]::WriteAllText($dll, 'fixture only - not a DXVK')
+$carried = (New-DxvkReceipt $repoRoot $dll) | ConvertTo-Json | ConvertFrom-Json
+if ($carried.tag -cne $pinTag -or $carried.sha256 -cne (Get-FileHash -Algorithm SHA256 -LiteralPath $dll).Hash.ToLowerInvariant()) { throw 'The dxvk receipt does not carry the pinned tag and the DLL hash' }
+if ($null -ne (New-DxvkReceipt $repoRoot '')) { throw 'A build given no DXVK DLL must record dxvk as null' }
+if ((@{ dxvk = (New-DxvkReceipt $repoRoot '') } | ConvertTo-Json) -notmatch '"dxvk":\s*null') { throw 'A null dxvk is not written as null' }
+if ((Get-Content (Join-Path $PSScriptRoot 'build-current.ps1') -Raw) -notmatch 'dxvk=\$dxvkReceipt;') { throw 'build-current.ps1 does not write dxvk into the receipt' }
+$receiptPath = Join-Path $build 'build-provenance.json'
+$plainReceipt = Get-Content $receiptPath -Raw
+foreach ($dxvk in @($null, $carried)) {
+    $withDxvk = $plainReceipt | ConvertFrom-Json
+    $withDxvk | Add-Member -NotePropertyName dxvk -NotePropertyValue $dxvk -Force
+    $withDxvk | ConvertTo-Json -Depth 4 | Set-Content $receiptPath
+    Assert-BuildReceipt $source $build $stage | Out-Null
+}
+Set-Content $receiptPath $plainReceipt
+Write-Output 'PASS receipt dxvk carries the pinned tag and DLL hash, or null; the guard accepts either'
 function Expect-Rejection([string]$Expected) {
     try { Assert-BuildReceipt $source $build $stage | Out-Null; throw 'Unexpected acceptance' }
     catch { if ($_.Exception.Message -notlike $Expected) { throw }; Write-Output "PASS rejected: $Expected" }

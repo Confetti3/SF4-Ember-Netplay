@@ -1,0 +1,11 @@
+{
+  "tag": "v3.1.1",
+  "commit": "b1a1c99ab52b687cf950d62c88bc2fa316b41663",
+  "file": "dxvk_d3d9.dll",
+  "sha256": "ae112c5652bb7779634a9f582a17663616a441c1623b82f5b1bc2de3e19f8cbd",
+  "licence": "zlib",
+  "source": "https://github.com/doitsujin/dxvk",
+  "build": "scripts/dxvk/build-dxvk.sh: 32-bit d3d9.dll only (meson cross build-win32.txt, release, -Db_ndebug=true, d3d8/d3d10/d3d11/dxgi off), stripped with i686-w64-mingw32-strip",
+  "toolchain": "WSL Ubuntu, Homebrew meson 1.12.1, ninja 1.13.2, glslang 16.6.0, mingw-w64 14.0.0_3; built 2026-10-15 and run in game since. The link stamps a time into the PE header, so a rebuild has another SHA-256: build-dxvk.sh --any-hash, then check the new DLL in game before recording its hash here.",
+  "why": "v3.2.1 removed dxvk.latencySleep and dxvk.latencyTolerance, which players' dxvk.conf files use. Its safety change, descriptor heaps off on NVIDIA Blackwell (#6067) and, from 3.2, on AMD's Windows driver (#5837), is carried by Ember's dxvk.conf instead (dxvk.enableDescriptorHeap = False unless the player turns it on)."
+}
