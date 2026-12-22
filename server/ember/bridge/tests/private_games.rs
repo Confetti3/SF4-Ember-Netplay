@@ -64,7 +64,9 @@ async fn pair_records(bridge: &Bridge) -> u64 {
 }
 
 async fn send(bridge: &Bridge, player: &Player, report: Json_) -> (StatusCode, Json_) {
-    bridge.post(player.token(), PRIVATE_GAMES_PATH, report).await
+    bridge
+        .post(player.token(), PRIVATE_GAMES_PATH, report)
+        .await
 }
 
 /// Sends `report` as `player` and answers the outcome it was given.
@@ -78,9 +80,15 @@ async fn outcome(bridge: &Bridge, player: &Player, report: Json_) -> String {
 async fn two_agreeing_reports_count_the_game_for_both() {
     let (bridge, _fake, first, second) = two_players().await;
     // Player 1 (account 100) won, with fighter 3 against fighter 7.
-    assert_eq!(outcome(&bridge, &first, report(1, 0, 0, Some([3, 7]))).await, "waiting");
+    assert_eq!(
+        outcome(&bridge, &first, report(1, 0, 0, Some([3, 7]))).await,
+        "waiting"
+    );
     assert_eq!(account_points(&bridge, "100").await, None);
-    assert_eq!(outcome(&bridge, &second, report(1, 1, 0, Some([3, 7]))).await, "counted");
+    assert_eq!(
+        outcome(&bridge, &second, report(1, 1, 0, Some([3, 7]))).await,
+        "counted"
+    );
     assert_eq!(account_points(&bridge, "100").await, Some((1, 1)));
     assert_eq!(account_points(&bridge, "200").await, Some((1, 0)));
     assert_eq!(fighters(&bridge, "100").await, vec![(3, 1, 1)]);
@@ -89,8 +97,14 @@ async fn two_agreeing_reports_count_the_game_for_both() {
     assert!(ratings(&bridge).await.is_empty());
     assert_eq!(pair_records(&bridge).await, 0);
     // The game is closed: neither report counts it again.
-    assert_eq!(outcome(&bridge, &first, report(1, 0, 0, Some([3, 7]))).await, "closed");
-    assert_eq!(outcome(&bridge, &second, report(1, 1, 0, Some([3, 7]))).await, "closed");
+    assert_eq!(
+        outcome(&bridge, &first, report(1, 0, 0, Some([3, 7]))).await,
+        "closed"
+    );
+    assert_eq!(
+        outcome(&bridge, &second, report(1, 1, 0, Some([3, 7]))).await,
+        "closed"
+    );
     assert_eq!(account_points(&bridge, "100").await, Some((1, 1)));
 
     // An in-place rematch shares the generation. Without fighters it earns BP only.
@@ -109,12 +123,28 @@ async fn reports_that_disagree_count_nothing() {
     let (bridge, _fake, first, second) = two_players().await;
     // Each says they won; then the fighters differ; then both claim seat 0.
     for (generation, mine, theirs) in [
-        (1, report(1, 0, 0, Some([3, 7])), report(1, 1, 1, Some([3, 7]))),
-        (2, report(2, 0, 0, Some([3, 7])), report(2, 1, 0, Some([3, 8]))),
+        (
+            1,
+            report(1, 0, 0, Some([3, 7])),
+            report(1, 1, 1, Some([3, 7])),
+        ),
+        (
+            2,
+            report(2, 0, 0, Some([3, 7])),
+            report(2, 1, 0, Some([3, 8])),
+        ),
         (3, report(3, 0, 0, None), report(3, 0, 0, None)),
     ] {
-        assert_eq!(outcome(&bridge, &first, mine).await, "waiting", "{generation}");
-        assert_eq!(outcome(&bridge, &second, theirs).await, "disagreed", "{generation}");
+        assert_eq!(
+            outcome(&bridge, &first, mine).await,
+            "waiting",
+            "{generation}"
+        );
+        assert_eq!(
+            outcome(&bridge, &second, theirs).await,
+            "disagreed",
+            "{generation}"
+        );
         // A third report finds the game closed.
         assert_eq!(
             outcome(&bridge, &first, report(generation, 1, 0, None)).await,
@@ -128,9 +158,15 @@ async fn reports_that_disagree_count_nothing() {
 #[tokio::test]
 async fn one_report_alone_counts_nothing() {
     let (bridge, _fake, first, _second) = two_players().await;
-    assert_eq!(outcome(&bridge, &first, report(1, 0, 0, None)).await, "waiting");
+    assert_eq!(
+        outcome(&bridge, &first, report(1, 0, 0, None)).await,
+        "waiting"
+    );
     // Sent again, it still waits for the other player's.
-    assert_eq!(outcome(&bridge, &first, report(1, 0, 0, None)).await, "waiting");
+    assert_eq!(
+        outcome(&bridge, &first, report(1, 0, 0, None)).await,
+        "waiting"
+    );
     assert_eq!(account_points(&bridge, "100").await, None);
 }
 
@@ -138,10 +174,16 @@ async fn one_report_alone_counts_nothing() {
 async fn two_ember_ids_of_one_account_count_nothing() {
     let (bridge, _fake, first, _second) = two_players().await;
     let third = player(&bridge, 3).await;
-    assert_eq!(outcome(&bridge, &first, report(1, 0, 0, None)).await, "waiting");
+    assert_eq!(
+        outcome(&bridge, &first, report(1, 0, 0, None)).await,
+        "waiting"
+    );
     // Account 100 signs in again from a third Ember ID, which takes it over.
     common::seed::move_discord(bridge.state(), "100", third.id().as_str()).await;
-    assert_eq!(outcome(&bridge, &third, report(1, 1, 0, None)).await, "disagreed");
+    assert_eq!(
+        outcome(&bridge, &third, report(1, 1, 0, None)).await,
+        "disagreed"
+    );
     assert_eq!(account_points(&bridge, "100").await, None);
 }
 
@@ -157,24 +199,47 @@ async fn the_sitting_cap_is_shared_with_public_games() {
         &bridge,
         &fake,
         &room_id,
-        (1..=7).map(|generation| game(generation, 0, &first, &second, None)).collect(),
+        (1..=7)
+            .map(|generation| game(generation, 0, &first, &second, None))
+            .collect(),
     )
     .await;
     assert_eq!(account_points(&bridge, "100").await, Some((7, 7)));
     // The game that earned points is counted; the one past the cap is
     // answered as capped, not as counted.
     for (generation, answer) in [(1, "counted"), (2, "capped")] {
-        assert_eq!(outcome(&bridge, &first, report(generation, 0, 0, None)).await, "waiting");
-        assert_eq!(outcome(&bridge, &second, report(generation, 1, 0, None)).await, answer);
+        assert_eq!(
+            outcome(&bridge, &first, report(generation, 0, 0, None)).await,
+            "waiting"
+        );
+        assert_eq!(
+            outcome(&bridge, &second, report(generation, 1, 0, None)).await,
+            answer
+        );
     }
     assert_eq!(account_points(&bridge, "100").await, Some((8, 8)));
     assert_eq!(account_points(&bridge, "200").await, Some((8, 0)));
     // Playing privately must not reduce a later public game's rating weight.
-    let rated: u32 = bridge.state().db.read(|tx| {
-        Ok(tx.query_row("SELECT games FROM rated_pairs WHERE game = 'usf4'", [], |row| row.get(0))?)
-    }).await.unwrap();
+    let rated: u32 = bridge
+        .state()
+        .db
+        .read(|tx| {
+            Ok(tx.query_row(
+                "SELECT games FROM rated_pairs WHERE game = 'usf4'",
+                [],
+                |row| row.get(0),
+            )?)
+        })
+        .await
+        .unwrap();
     assert_eq!(rated, 7);
-    play(&bridge, &fake, &room_id, vec![game(8, 0, &second, &first, None)]).await;
+    play(
+        &bridge,
+        &fake,
+        &room_id,
+        vec![game(8, 0, &second, &first, None)],
+    )
+    .await;
     assert_eq!(account_points(&bridge, "200").await, Some((8, 0)));
 }
 

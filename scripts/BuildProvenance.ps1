@@ -38,6 +38,14 @@ function Assert-CMakeSource([string]$SourceRoot, [string]$BuildRoot) {
     $homePath = [IO.Path]::GetFullPath($homeLine[0].Substring($homeLine[0].IndexOf('=')+1))
     if ($homePath -ne [IO.Path]::GetFullPath($SourceRoot)) { throw "CMake source mismatch: $homePath" }
 }
+# A folder first configured with the 32-bit compiler tools keeps their linker in its CMake cache, and that linker runs
+# out of address space on the test programs (Enter-EmberVcEnvironment). A folder not configured yet passes.
+function Assert-CMakeToolchain([string]$BuildRoot) {
+    $cache = Join-Path $BuildRoot 'CMakeCache.txt'
+    if ((Test-Path -LiteralPath $cache) -and (Select-String -LiteralPath $cache -Pattern '^CMAKE_LINKER:FILEPATH=.*[\\/]Hostx86[\\/]' -Quiet)) {
+        throw "$BuildRoot was configured with the 32-bit compiler tools; delete $cache and build again"
+    }
+}
 function Get-DependencyReceipt([string]$SourceRoot, [string]$BuildRoot) {
     $root = Join-Path $BuildRoot 'dependencies/x86-windows-wchar-filenames'
     $abiPath = Join-Path $root 'share/ggpo/vcpkg_abi_info.txt'
