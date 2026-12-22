@@ -211,7 +211,9 @@ fn settle(
     } else {
         (&first.account, &mine.account)
     };
-    let fighters = mine.fighters.map(|fighters| fighters.by_result(mine.winner));
+    let fighters = mine
+        .fighters
+        .map(|fighters| fighters.by_result(mine.winner));
     if count_points(tx, winner, loser, fighters, now)? {
         Ok(PrivateGameAnswer::Counted {})
     } else {

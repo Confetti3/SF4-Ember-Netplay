@@ -66,6 +66,7 @@ $compilerCacheOptions = if ($CompilerCache -and $cross) {
     Remove-Item Env:SF4E_COMPILER_LAUNCHER, Env:RUSTC_WRAPPER -ErrorAction SilentlyContinue
     '-UCMAKE_C_COMPILER_LAUNCHER', '-UCMAKE_CXX_COMPILER_LAUNCHER', '-UCMAKE_MSVC_DEBUG_INFORMATION_FORMAT'
 }
+if (!$cross) { Assert-CMakeToolchain $build }
 & (Join-Path $PSScriptRoot 'build-current-dependencies.ps1') -VisualStudioPath $tools.VisualStudioPath -VcpkgRoot $tools.VcpkgRoot
 $dependencies = Join-Path $build 'dependencies'
 $before = Get-SourceFingerprint $repo
