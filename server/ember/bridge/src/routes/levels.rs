@@ -11,7 +11,9 @@ use std::collections::HashMap;
 
 use ember_protocol::{
     friends::parse_friend_code,
-    levels::{CardAnswers, CardLookup, CardSelector, OwnLevels, PrivateGameReport, Relation, RivalCard},
+    levels::{
+        CardAnswers, CardLookup, CardSelector, OwnLevels, PrivateGameReport, Relation, RivalCard,
+    },
 };
 use rusqlite::Transaction;
 
