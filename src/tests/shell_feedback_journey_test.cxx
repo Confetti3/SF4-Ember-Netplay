@@ -42,7 +42,7 @@ void LanguageSaveFailure() {
  h.shell.SetLanguageSaver([](const std::string&,std::string& diagnostic){diagnostic="Read-only folder";return false;});
  std::string status;Tone tone=Tone::Neutral;
  SetMenuStatusProbe([&](const char* text,Tone t){status=text;tone=t;});
- h.Screen("tab-access/text");h.FocusOn("language");h.Press(MenuInput::Right);h.Frame(0,45);
+ h.Screen("tab-interface/screen");h.FocusOn("language");h.Press(MenuInput::Right);h.Frame(0,45);
  const std::string failure=loc::T("settings.language_save_failed");
  Check(status==failure&&tone==Tone::Error,"A failed language save was not reported where the language is set");
  h.Screen("join");h.Frame(0,2);Check(status!=failure,"The language save failure followed the player to another screen");
@@ -50,8 +50,8 @@ void LanguageSaveFailure() {
  Check(status==h.view.session.error,"A session error lost to a stale language save failure");
  h.view.session.error.clear();h.view.controllerUnavailable=true;h.Frame();
  Check(status==loc::T("controller.disconnected"),"A controller disconnect lost to a stale language save failure");
- h.view.controllerUnavailable=false;h.Screen("tab-access/text");h.Frame(0,2);
- Check(status==failure,"The failure did not return with the Text and language panel");
+ h.view.controllerUnavailable=false;h.Screen("tab-interface/screen");h.Frame(0,2);
+ Check(status==failure,"The failure did not return with the Screen and text panel");
  SetMenuStatusProbe({});loc::SetActive(loc::Locale::En);
 }
 // What the session reports is worded in the active language, and a replacement
@@ -157,22 +157,19 @@ void ProblemReportJourneys() {
  {
   Harness h;h.Frame();
   std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});
-  h.Screen("tab-about/reports");
-  Check(rows.size()==2&&rows[0].id=="send-reports","Settings' Problem reports panel does not hold its two rows");
-  Check(rows[0].value==loc::T("common.off")&&!h.view.preferences.sendProblemReports,"Problem reports are not off at first");
+  h.Screen("tab-account/privacy");
+  Check(rows.back().id=="send-reports","Settings' Privacy panel does not end with problem reports");
+  Check(rows.back().value==loc::T("common.off")&&!h.view.preferences.sendProblemReports,"Problem reports are not off at first");
   h.FocusOn("send-reports");h.Press(MenuInput::Right);h.Frame(0,45);
   Check(!h.actions.empty()&&Is<commands::SavePreferences>(h.actions.back(),[](const commands::SavePreferences& s){return s.preferences.sendProblemReports;}),
    "Turning problem reports on did not save");
   h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();
-  Check(rows[0].value==loc::T("common.on"),"The setting does not show it is on");
+  Check(rows.back().value==loc::T("common.on"),"The setting does not show it is on");
   h.FocusOn("send-reports");h.Press(MenuInput::Left);h.Frame(0,45);
   Check(Is<commands::SavePreferences>(h.actions.back(),[](const commands::SavePreferences& s){return !s.preferences.sendProblemReports;}),"Turning problem reports off did not save");
   h.view.preferences=std::get<commands::SavePreferences>(h.actions.back()).preferences;h.Frame();
-  h.Choose("sent-reports");
+  h.Screen("tab-system/support");h.Choose("sent-reports");
   Check(h.shell.Navigation().Screen()=="sent-reports"&&rows.size()==1&&rows[0].id=="sent-none","Sent reports does not say there are none");
-  // Discord keeps only its own rows.
-  h.Screen("tab-online/discord");h.Frame();
-  Check(std::none_of(rows.begin(),rows.end(),[](const MenuEntry& e){return e.id=="crash-reports"||e.id=="send-reports";}),"Discord still holds a report setting");
   SetMenuEntriesProbe({});
  }
  HeadlessImGui imgui;auto& io=imgui.io;
@@ -338,11 +335,20 @@ void V2AuditJourneys() {
  // last, and a DirectInput stick steps them with HP and LP, which is what
  // the hint bar and the strip's ends name for it.
  {
-  Harness h;h.Frame();h.Screen("tab-player");
+  Harness h;h.Frame();h.Screen("tab-account");
   std::vector<std::string> seen{h.shell.Navigation().Screen()};
-  for(int i=0;i<6;++i){h.Press(MenuInput::NextTab);seen.push_back(h.shell.Navigation().Screen());}
-  Check(seen.back()=="tab-player"&&std::set<std::string>(seen.begin(),seen.end()).size()==6,"RB does not reach every Settings tab and wrap to the first");
-  h.Press(MenuInput::PrevTab);Check(h.shell.Navigation().Screen()==seen[5],"LB on the first tab did not wrap to the last");
+  for(int i=0;i<7;++i){h.Press(MenuInput::NextTab);seen.push_back(h.shell.Navigation().Screen());}
+  Check(seen.back()=="tab-account"&&std::set<std::string>(seen.begin(),seen.end()).size()==7,"RB does not reach every Settings tab and wrap to the first");
+  h.Press(MenuInput::PrevTab);Check(h.shell.Navigation().Screen()==seen[6],"LB on the first tab did not wrap to the last");
+  // The directions reach the strip in every Settings tab: Up from the top row, then Right steps a tab and stays on the strip, Down comes back to the rows.
+  for(const auto& tab:seen){
+   h.Screen(tab.c_str());for(int i=0;i<12&&!h.shell.Navigation().TabsFocused();++i)h.Press(MenuInput::Up);
+   Check(h.shell.Navigation().TabsFocused(),("Up from the top row of "+tab+" did not reach the tabs").c_str());
+   h.Press(MenuInput::Right);
+   Check(h.shell.Navigation().Screen()!=tab&&h.shell.Navigation().TabsFocused(),"Right on the tab strip did not step to the next tab and stay on the strip");
+   h.Press(MenuInput::Down);
+   Check(!h.shell.Navigation().TabsFocused()&&!h.shell.Navigation().Focus().empty(),"Down from the tab strip did not come back to the rows");
+  }
   h.Press(MenuInput::Back);Check(h.shell.Navigation().Screen()=="home","A tab stepped to stacked on the one it left");
   h.Screen("awards");h.Press(MenuInput::PrevTab);Check(h.shell.Navigation().Screen()=="friends","LB on Awards did not step to Friends");
   h.Press(ControllerButtons(0x400,input::PadDirectInput,input::MenuButtons{}.heavyPunch,{}));Check(h.shell.Navigation().Screen()=="awards","A stick's HP did not step the tab");
@@ -390,24 +396,37 @@ void V2AuditJourneys() {
   h.FocusOn("welcome-next");h.Press(MenuInput::Select);
   Check(h.shell.Navigation().Screen()=="welcome"&&h.shell.Navigation().Focus()=="language","Next did not go on to the language step");
  }
- // Settings, Player: Button layout opens the gameplay pad's layout, and the
+ // Settings, Controls, Buttons: Button layout opens the gameplay pad's layout, and the
  // Settings tabs do not come with it.
  {
   Harness h;h.view.padLayer=gamepads::Layer::Active;h.view.inputDevice.type=input::PadXInput;
   gamepads::PadView pad;pad.id=5;pad.slot=0;pad.gameplay=true;pad.identity={"guid","serial","path","Pad"};pad.name="Pad";h.view.pads={pad};h.Frame();
   std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});
-  h.Screen("tab-player/controls");h.Frame();
+  h.Screen("tab-controls/buttons");h.Frame();
   SetMenuEntriesProbe({});
-  Check(std::any_of(rows.begin(),rows.end(),[](const MenuEntry& e){return e.id=="controls";}),"The Player panel does not hold Button layout");
-  h.Choose("controls");Check(h.shell.Navigation().Screen()=="button-layout","Button layout on the Player tab did nothing");
+  Check(std::any_of(rows.begin(),rows.end(),[](const MenuEntry& e){return e.id=="controls";}),"The Buttons panel does not hold Button layout");
+  h.Choose("controls");Check(h.shell.Navigation().Screen()=="button-layout","Button layout on the Controls tab did nothing");
   h.Press(MenuInput::NextTab);Check(h.shell.Navigation().Screen()=="button-layout","RB on Button layout stepped a Settings tab");
  }
  // Select on a word value with no list of values does what the hint bar
  // says, nothing: Auto input delay stays Auto (it once stepped to 0 frames).
  {
-  Harness h;h.view.preferences.autoInputDelay=true;h.Frame();h.Screen("tab-matches/defaults");h.FocusOn("delay");
+  Harness h;h.view.preferences.autoInputDelay=true;h.Frame();h.Screen("tab-gameplay/defaults");h.FocusOn("delay");
   const auto before=h.actions.size();h.Press(MenuInput::Select);h.Frame(0,40);
   Check(std::none_of(h.actions.begin()+static_cast<std::ptrdiff_t>(before),h.actions.end(),[](const ShellAction& a){return Is<commands::SavePreferences>(a,[](const commands::SavePreferences& s){return !s.preferences.autoInputDelay;});}),
    "Select stepped Auto input delay");
+ }
+ // Home's cards are their labels alone (players asked for less text there);
+ // other lists still draw a row's detail under its label.
+ {
+  Harness h;h.Frame();
+  // A card probe turns the probe reports on; the card text probe hears the lines.
+  std::set<std::string> lines;SetMenuCardProbe([](const char*,ImVec2,ImVec2){});SetMenuCardTextProbe([&](const std::string& id,const std::string&){lines.insert(id);});
+  h.shell.Navigation().Home();h.Frame(0,2);
+  Check(h.shell.Navigation().Screen()=="home"&&std::none_of(lines.begin(),lines.end(),[](const std::string& id){return id.size()>7&&id.compare(id.size()-7,7,"/detail")==0;}),
+   "A Home card drew its detail under its label");
+  lines.clear();h.Screen("online");h.Frame(0,2);
+  Check(lines.count("create/detail")==1,"Online play's cards lost their detail line");
+  SetMenuCardProbe({});SetMenuCardTextProbe({});
  }
 }

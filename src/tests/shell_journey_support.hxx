@@ -56,9 +56,11 @@ struct Harness {
  void Press(unsigned b){Frame();Frame(b);Frame();}
  void FocusOn(const char* id){
   const auto at=[&]{return shell.Navigation().Focus()==id;};
+  // A press that went up onto the tab strip (a stop above the rows) comes back down: the walk is among the rows.
+  const auto step=[&](unsigned direction){Press(direction);if(shell.Navigation().TabsFocused())Press(MenuInput::Down);};
   // Up to the top, then down; each stops where focus stops moving.
   const auto walk=[&](unsigned direction){
-   for(int i=0;i<100&&!at();++i){const std::string before=shell.Navigation().Focus();Press(direction);if(shell.Navigation().Focus()==before)break;}
+   for(int i=0;i<100&&!at();++i){const std::string before=shell.Navigation().Focus();step(direction);if(shell.Navigation().Focus()==before)break;}
   };
   Frame();walk(MenuInput::Up);walk(MenuInput::Down);
   // A grid's cells sit side by side and a board moves by where its rows are
@@ -70,11 +72,11 @@ struct Harness {
    for(unsigned direction:{MenuInput::Up,MenuInput::Down,MenuInput::Left,MenuInput::Right}){
     shell.Navigation().Prefer(reached[i]);Frame();
     std::string lit=shell.Navigation().Lit(reached[i]);
-    Press(direction);
+    step(direction);
     // A table card lights its places one by one before Left and Right leave
     // it: a press that only moved the card's light is pressed again.
     for(int k=0;k<4&&!at()&&reached[i].compare(0,6,"table-")==0&&shell.Navigation().Focus()==reached[i]&&shell.Navigation().Lit(reached[i])!=lit;++k){
-     lit=shell.Navigation().Lit(reached[i]);Press(direction);
+     lit=shell.Navigation().Lit(reached[i]);step(direction);
     }
     if(at())break;
     const std::string now=shell.Navigation().Focus();

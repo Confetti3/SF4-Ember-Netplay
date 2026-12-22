@@ -525,9 +525,6 @@ msgstr "Основной персонаж"
 msgid "screen.about"
 msgstr "Справка и сведения"
 
-msgid "screen.discord"
-msgstr "Discord"
-
 msgid "screen.room_invitation"
 msgstr "Приглашение в лобби"
 
@@ -632,9 +629,6 @@ msgstr "Ретранслятор"
 
 msgid "network.relay_chip"
 msgstr "Ретранслятор: {0}"
-
-msgid "network.relay_detail"
-msgstr "Сервер-ретранслятор, который помогает игре находить других игроков. Трафик матча идёт через него только тогда, когда прямое соединение невозможно."
 
 msgid "network.relay_connected"
 msgstr "{0} · подключено"
@@ -880,7 +874,7 @@ msgid "replays.share"
 msgstr "Делиться моими повторами"
 
 msgid "replays.share_detail"
-msgstr "Отправляет игры, которые вы сыграете с этого момента, в публичный архив повторов вашего bridge, с вашим именем и страной; соперник называется, только если он тоже делится. Игры организованных турниров отправляются всегда, с именами обоих игроков. Архивные игры, где названы оба игрока, также могут показываться на YouTube-канале Ember. Отправляются только пока вы вошли через Discord (Настройки > Онлайн > Discord)."
+msgstr "Отправляет игры, которые вы сыграете с этого момента, в публичный архив повторов вашего bridge, с вашим именем и страной; соперник называется, только если он тоже делится. Игры организованных турниров отправляются всегда, с именами обоих игроков. Архивные игры, где названы оба игрока, также могут показываться на YouTube-канале Ember. Отправляются только пока вы вошли через Discord (Настройки > Аккаунт > Подключения)."
 
 msgid "replays.link"
 msgstr "Воспроизвести повтор по ссылке"
@@ -2343,6 +2337,12 @@ msgstr "Подсказка клавиши меню"
 msgid "settings.shortcut_hint_detail"
 msgstr "Когда меню Ember закрывается, на несколько секунд показывает F10 или Start, чтобы было понятно, как открыть его снова."
 
+msgid "settings.panel_key"
+msgstr "Клавиша видео, камеры и музыки"
+
+msgid "settings.panel_key_detail"
+msgstr "Клавиша, которая открывает и закрывает панель видео, камеры и музыки. По умолчанию Home, потому что Steam использует F12 для скриншотов."
+
 msgid "settings.interface_size"
 msgstr "Размер интерфейса"
 
@@ -2536,7 +2536,7 @@ msgid "room.table_closed"
 msgstr "Ячейка закрыта"
 
 msgid "controller.disconnected"
-msgstr "Контроллер отключён. Подключите его снова или выберите другой в Настройки > Игрок и контроллер."
+msgstr "Контроллер отключён. Подключите его снова или выберите другой в Настройки > Управление."
 
 msgid "controller.none"
 msgstr "Выберите игровое устройство"
@@ -4051,7 +4051,7 @@ msgid "room.waiting_other_seat"
 msgstr "Ожидание соперника на втором месте. Пока ждёте, можно сменить бойца."
 
 msgid "room.controller_required"
-msgstr "Назначьте или подключите контроллер в «Настройки > Игрок и контроллер»."
+msgstr "Назначьте или подключите контроллер в «Настройки > Управление»."
 
 msgid "room.ready.cancel_detail"
 msgstr "Вы готовы. Отмените готовность, затем выберите «Сменить бойца»."
@@ -6519,9 +6519,6 @@ msgstr "Начало: {0} к."
 msgid "training.start_unknown"
 msgstr "Начало: --"
 
-msgid "settings.training_replays"
-msgstr "Тренировка и повторы"
-
 msgid "speech.setting"
 msgstr "Озвучивание"
 
@@ -7143,9 +7140,6 @@ msgstr "Игра аварийно завершилась при загрузке
 msgid "launcher.start_failed_sending"
 msgstr "Сбой запуска игры или мода. Включено «Отправлять отчёты о проблемах», поэтому отчёт отправляется. Журнал лаунчера находится в %APPDATA%\\sf4e\\logs."
 
-msgid "reports.settings_title"
-msgstr "Отчёты о проблемах"
-
 msgid "reports.sent_list"
 msgstr "Отправленные отчёты"
 
@@ -7165,7 +7159,7 @@ msgid "reports.send_always"
 msgstr "Отправлять всегда"
 
 msgid "reports.send_always_detail"
-msgstr "Отправляет этот отчёт, а дальше отчёт о каждом следующем сбое без вопроса, с малым дампом, если сбой его записал. Дамп содержит необработанную память потоков игры и может содержать личные данные, которые, в отличие от логов, из него не удаляются. Без вопроса уходит не больше {0} за 24 часа, и учитывается каждый отправленный отчёт. Отключить можно в разделе «Настройки», «Отчёты о проблемах»."
+msgstr "Отправляет этот отчёт, а дальше отчёт о каждом следующем сбое без вопроса, с малым дампом, если сбой его записал. Дамп содержит необработанную память потоков игры и может содержать личные данные, которые, в отличие от логов, из него не удаляются. Без вопроса уходит не больше {0} за 24 часа, и учитывается каждый отправленный отчёт. Отключить можно в разделе «Настройки», «Аккаунт > Конфиденциальность»."
 
 msgid "reports.dump_included"
 msgstr "Дамп сбоя: приложен."
@@ -7261,7 +7255,7 @@ msgid "controller.connected"
 msgstr "{0} подключён."
 
 msgid "controller.connected_keyboard"
-msgstr "{0} подключён. Вы играете с клавиатурой; для смены используйте Сменить контроллер в Настройки > Игрок и контроллер."
+msgstr "{0} подключён. Вы играете с клавиатурой; для смены используйте Сменить контроллер в Настройки > Управление."
 
 msgid "controller.connected_unmapped"
 msgstr "{0} подключён. Откройте Ember, чтобы настроить его кнопки."
@@ -7312,7 +7306,7 @@ msgid "controllers.game_reads"
 msgstr "Игра читает контроллеры"
 
 msgid "controllers.game_reads_detail"
-msgstr "Разрешить игре читать контроллеры включено, поэтому Ember не настраивает и не проверяет контроллеры. Выключите эту опцию в Игрок и контроллер и перезапустите игру."
+msgstr "Разрешить игре читать контроллеры включено, поэтому Ember не настраивает и не проверяет контроллеры. Выключите эту опцию в Управление и перезапустите игру."
 
 msgid "controllers.none"
 msgstr "Нет подключённых контроллеров"
@@ -9133,32 +9127,17 @@ msgstr "Размер картинки"
 msgid "settings.picture_size_detail"
 msgstr "Насколько велика картинка просматриваемой игры. Мышью можно тянуть за её уголок."
 
-msgid "settings.tab.player"
-msgstr "Игрок"
-
-msgid "settings.tab.matches"
-msgstr "Матчи"
-
 msgid "settings.tab.interface"
 msgstr "Интерфейс"
+
+msgid "settings.tab.audio"
+msgstr "Звук"
 
 msgid "settings.tab.accessibility"
 msgstr "Доступность"
 
-msgid "settings.tab.online"
-msgstr "Онлайн"
-
-msgid "settings.tab.about"
-msgstr "О программе"
-
-msgid "settings.group.look"
-msgstr "Внешний вид"
-
 msgid "settings.group.sounds"
 msgstr "Звуки"
-
-msgid "settings.group.text"
-msgstr "Текст и язык"
 
 msgid "settings.group.help"
 msgstr "Подсказки на экране"
@@ -9174,6 +9153,45 @@ msgstr "Открыть панель"
 
 msgid "settings.panel.close_action"
 msgstr "Закрыть панель"
+
+msgid "settings.tab.controls"
+msgstr "Управление"
+
+msgid "settings.tab.gameplay"
+msgstr "Игра"
+
+msgid "settings.tab.system"
+msgstr "Система"
+
+msgid "settings.tab.account"
+msgstr "Аккаунт"
+
+msgid "settings.group.controller"
+msgstr "Контроллер"
+
+msgid "settings.group.buttons"
+msgstr "Кнопки"
+
+msgid "settings.group.advanced"
+msgstr "Дополнительно"
+
+msgid "settings.group.screen"
+msgstr "Экран и текст"
+
+msgid "settings.group.watched"
+msgstr "Просматриваемый матч"
+
+msgid "settings.group.privacy"
+msgstr "Конфиденциальность"
+
+msgid "settings.group.connections"
+msgstr "Подключения"
+
+msgid "settings.group.support"
+msgstr "Поддержка"
+
+msgid "settings.link_detail"
+msgstr "Этот параметр находится в разделе {0} · {1}. Выбор переходит туда."
 
 msgid "class.developer"
 msgstr "Dev"
@@ -10580,7 +10598,7 @@ msgid "public.failure.sanctioned"
 msgstr "Дело от модератора держит вас вне открытых лобби. Откройте Открытые лобби, чтобы узнать почему."
 
 msgid "public.failure.discord_required"
-msgstr "Открытые лобби требуют подключённого аккаунта Discord. Сначала Подключить Discord в разделе «Настройки > Онлайн > Discord»."
+msgstr "Открытые лобби требуют подключённого аккаунта Discord. Сначала Подключить Discord в разделе «Настройки > Аккаунт > Подключения»."
 
 msgid "public.failure.discord_too_new"
 msgstr "Ваш аккаунт Discord слишком новый для открытых лобби. Попробуйте через несколько дней."
@@ -10589,7 +10607,7 @@ msgid "public.failure.steam_required"
 msgstr "Открытые лобби требуют аккаунта Steam. Запустите игру через Steam."
 
 msgid "public.failure.account_required"
-msgstr "Открытые лобби требуют аккаунта Steam или подключённого аккаунта Discord. Запустите игру через Steam или подключите Discord в разделе «Настройки > Онлайн > Discord»."
+msgstr "Открытые лобби требуют аккаунта Steam или подключённого аккаунта Discord. Запустите игру через Steam или подключите Discord в разделе «Настройки > Аккаунт > Подключения»."
 
 msgid "public.failure.name_refused"
 msgstr "Это название лобби не разрешено. Выберите другое."

@@ -15,16 +15,17 @@ std::vector<std::string> Words(std::initializer_list<const char*> keys) {
     for (const char* key : keys) words.push_back(loc::T(key));
     return words;
 }
-std::vector<std::string> ValueLabels(const std::string& id, const std::string& value) {
+std::vector<std::string> ValueLabels(const std::string& id) {
     std::vector<std::string> labels;
-    if (value == loc::T("common.on") || value == loc::T("common.off")) return Words({"common.off", "common.on"});
+    if (id == "speech-remind") { for (const char* key : RemindWords) labels.push_back(loc::T(key)); return labels; }
     if (id == "hud-spacing") return Words({"spacing.normal", "spacing.raised"});
     if (id == "delay-policy") return Words({"room.delay_policy.shared", "room.delay_policy.own"});
     if (id == "room-type") for (const auto type : {room::RoomType::Classic, room::RoomType::Arcade, room::RoomType::King}) labels.push_back(RoomTypeName(type));
     if (id == "visibility") return Words({"public.visibility.private", "public.visibility.public"});
     if (id == "privacy" || id == "room-privacy") return Words({"room.privacy.friends", "room.privacy.hidden"});
-    if (id == "watched-picture" || id == "arrange-picture") return Words({"size.small", "size.large", "room.v2.picture_none"});
+    if (id == "watched-picture") return Words({"size.small", "size.large", "room.v2.picture_none"});
     if (id == "hud-size" || id == "picture-size") return Words({"size.small", "size.standard", "size.large"});
+    if (id == "panel-key") for (int i = 0; i < netplay::PanelKeyCount; ++i) labels.push_back(netplay::PanelKeyName(i));
     if (id == "hud-layout") for (int i = 0; i <= 1; ++i) labels.push_back(MatchStripLayoutName(i));
     if (id == "hud-position") for (int i = 0; i <= netplay::MaxMatchHudAnchor; ++i) labels.push_back(MatchStripAnchorName(i));
     // Picture corners step top right, top left, bottom right, bottom left (PlayerPreferences::pictureSpot).
@@ -47,6 +48,6 @@ std::vector<std::string> ValueLabels(const std::string& id, const std::string& v
 }
 
 void ApplicationShell::OfferValues(std::vector<MenuEntry>& rows) {
-    for (auto& e : rows) OfferSteps(e, ValueLabels(e.id, e.value));
+    for (auto& e : rows) OfferSteps(e, e.toggle != MenuSwitch::None ? Words({"common.off", "common.on"}) : ValueLabels(e.id));
 }
 } }

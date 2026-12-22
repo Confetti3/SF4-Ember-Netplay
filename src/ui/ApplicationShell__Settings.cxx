@@ -1,13 +1,14 @@
-// Settings: six tabs, each a rail of panels. A panel (SettingsPanel) is the
+// Settings: seven tabs, each a rail of panels. A panel (SettingsPanel) is the
 // model: its id, a heading, the one builder of its rows and, for a few, a
-// picture beside them. A tab's screen ("tab-matches") has one row per panel;
+// picture beside them. A tab's screen ("tab-gameplay") has one row per panel;
 // Select opens the panel as its own screen, the tab and the panel's id
-// ("tab-matches/training-replays"), so Back closes it. A
+// ("tab-gameplay/defaults"), so Back closes it. Each setting has one panel; a
+// link row on another tab names it and goes there. A
 // few pages stand on their own (Page): Player from Home and a room's Controls
 // row, Controllers from Pad setup, Profile from Home, Sent reports from the
-// Problem reports panel, and About for a screen nothing else draws. Each is
-// one builder a panel may share, so every row keeps its id and the shell's
-// handlers serve both.
+// Support panel, and About (Home's Help & about). Player, Profile and About
+// show again rows whose home is a panel, from the same builders, so every row
+// keeps its id and the shell's handlers serve both.
 #include "ApplicationShell.hxx"
 #include "AreaNames.hxx"
 #include "CardEditRows.hxx"
@@ -16,6 +17,7 @@
 #include "LineIcons.hxx"
 #include "LinkRows.hxx"
 #include "MenuRows.hxx"
+#include "MusicPanel.hxx"
 #include "PlayerCard.hxx"
 #include "RowId.hxx"
 #include "Theme.hxx"
@@ -30,6 +32,7 @@
 #include "../session/TrainingCall.hxx"
 #include <imgui.h>
 #include <algorithm>
+#include <memory>
 #include <cfloat>
 #include <cmath>
 #include <ctime>
@@ -89,7 +92,7 @@ const char* Reason(const ShellView& v) { return v.canEditPreferences ? loc::T("s
 // A Settings panel: its id, unique across the tabs, its heading (a locale
 // key), the icon on its rail head, the one builder of its rows and, for a
 // panel with something to show beside them, its picture. Each is a named
-// constant in SettingsScreens::Tabs; its screen is its tab and its id ("tab-access/text"), the id the menu walk
+// constant in SettingsScreens::Tabs; its screen is its tab and its id ("tab-interface/screen"), the id the menu walk
 // and the journeys open it by.
 struct ApplicationShell::SettingsPanel {
     using Build = std::vector<MenuEntry> (*)(ApplicationShell&, const ShellView&);
@@ -109,23 +112,29 @@ public:
     // The tabs in order, each with its panels in the order its rail shows them.
     static const std::vector<Tab>& Tabs() {
         using I = LineIcon;
-        static const SettingsPanel controls{"controls", "screen.player", I::User, &Controls}, country{"country", "settings.place", I::World, &Country},
-            profile{"profile", "home.profile", I::Id, &Profile, &ProfileCard}, defaults{"defaults", "screen.defaults", I::Adjustments, &Defaults},
-            trainingReplays{"training-replays", "settings.training_replays", I::Movie, &TrainingReplays, &PictureSpot},
-            look{"look", "settings.group.look", I::Palette, &Look}, gameThemes{"game-themes", "settings.group.game_themes", I::Brush, &GameThemeParts}, matchHud{"match-hud", "settings.match_hud", I::LayoutNavbar, &MatchHud, &MatchHudPicture},
+        static const SettingsPanel controller{"controller", "settings.group.controller", I::User, &ControllerPanel},
+            buttons{"buttons", "settings.group.buttons", I::Adjustments, &ButtonsPanel}, advanced{"advanced", "settings.group.advanced", I::ChartBar, &AdvancedPanel},
+            defaults{"defaults", "screen.defaults", I::Flag, &Defaults}, training{"training", "home.training", I::Flame, &Training},
+            display{"screen", "settings.group.screen", I::Typography, &ScreenText},
+            matchHud{"match-hud", "settings.match_hud", I::LayoutNavbar, &MatchHud, &MatchHudPicture},
             roomLayout{"room-layout", "settings.group.room_layout", I::LayoutDashboard, &RoomLayout, &RoomLayoutPicture},
-            sounds{"sounds", "settings.group.sounds", I::Volume, &Sounds}, speech{"speech", "speech.setting", I::Speakerphone, &Speech},
-            text{"text", "settings.group.text", I::Typography, &Text}, help{"help", "settings.group.help", I::Help, &Help},
-            discord{"discord", "screen.discord", I::Discord, &Discord}, rankings{"rankings", "screen.rankings", I::ChartBar, &Rankings},
-            friends{"friends", "profile.tab.friends", I::Users, &Friends},
-            about{"about", "home.about", I::Info, &About}, reports{"reports", "reports.settings_title", I::Bug, &Reports};
+            watched{"watched", "settings.group.watched", I::Movie, &Watched, &PictureSpot},
+            gameThemes{"game-themes", "settings.group.game_themes", I::Brush, &GameThemeParts}, sounds{"sounds", "settings.group.sounds", I::Volume, &Sounds},
+            music{"music", "music.title", I::Music, &Music},
+            speech{"speech", "speech.setting", I::Speakerphone, &Speech}, help{"help", "settings.group.help", I::Help, &Help},
+            profile{"profile", "home.profile", I::Id, &ProfilePanel, &ProfileCard}, country{"country", "settings.place", I::World, &Country},
+            privacy{"privacy", "settings.group.privacy", I::ShieldStar, &Privacy},
+            connections{"connections", "settings.group.connections", I::Discord, &Connections}, friends{"friends", "profile.tab.friends", I::Users, &Friends},
+            updates{"updates", "screen.updates", I::World, &Updates}, support{"support", "settings.group.support", I::Bug, &Support},
+            about{"about", "home.about", I::Info, &AboutRows};
         static const std::vector<Tab> tabs = {
-            {"tab-player", "settings.tab.player", {&controls, &country, &profile}},
-            {"tab-matches", "settings.tab.matches", {&defaults, &trainingReplays}},
-            {"tab-interface", "settings.tab.interface", {&look, &gameThemes, &matchHud, &roomLayout, &sounds}},
-            {"tab-access", "settings.tab.accessibility", {&speech, &text, &help}},
-            {"tab-online", "settings.tab.online", {&discord, &rankings, &friends}},
-            {"tab-about", "settings.tab.about", {&about, &reports}}};
+            {"tab-account", "settings.tab.account", {&profile, &country, &privacy, &connections, &friends}},
+            {"tab-controls", "settings.tab.controls", {&controller, &buttons, &advanced}},
+            {"tab-gameplay", "settings.tab.gameplay", {&defaults, &training}},
+            {"tab-interface", "settings.tab.interface", {&display, &matchHud, &roomLayout, &watched, &gameThemes}},
+            {"tab-audio", "settings.tab.audio", {&sounds, &music}},
+            {"tab-access", "settings.tab.accessibility", {&speech, &help}},
+            {"tab-system", "settings.tab.system", {&updates, &support, &about}}};
         return tabs;
     }
     static const Tab* TabOf(const std::string& screen) {
@@ -133,7 +142,7 @@ public:
         for (const auto& t : Tabs()) if (tab == t.screen) return &t;
         return nullptr;
     }
-    // The built panel a panel's screen or its head's id ("tab-matches/defaults")
+    // The built panel a panel's screen or its head's id ("tab-gameplay/defaults")
     // names; null for the tab itself and for any other row (Retry saving).
     static const BuiltPanel* Built(const Shell& s, const std::string& id) {
         const auto slash = id.find('/');
@@ -142,39 +151,67 @@ public:
         return nullptr;
     }
 
-    // The pages outside the tabs, each one builder's rows.
+    // The pages outside the tabs.
     struct Page { const char* screen; const char* title; SettingsPanel::Build rows; };
     static const Page* PageOf(const std::string& screen) {
         static const Page pages[] = {
             {"player", "player.title", &Controls},
             {"controllers", "controllers.title", &ControllerList},
-            {"profile", "profile.title", &Profile},
+            {"profile", "profile.title", &ProfilePanel},
             {"card-edit", "card.edit", &CardEdit},
             {card_edit::PinsScreen, "card.pins_row", &CardPins},
             {card_edit::LookingScreen, "card.looking_row", &CardLooking},
             {"main-character", "profile.choose_main_title", &MainCharacters},
             {"sent-reports", "reports.sent_list", &SentReports},
-            {"about", "about.title", &About}};
+            {"about", "about.title", &About},
+            {MusicLibraryScreen, "music.library", &MusicLibrary},
+            {MusicMixScreen, "music.mix", &MusicMix}};
         for (const auto& p : pages) if (screen == p.screen) return &p;
         return nullptr;
     }
 
     // The builders. Each says what its rows are; a tab's panel and a page share them.
-    static Entries Controls(Shell& s, const ShellView& v) {
-        return PlayerControllerRows(s.preferences_, v.controller, v.inputDevice.type, v.gameplayBrand, v.pads,
-            gamepads::LayerPending(s.preferences_.controllerLayer, v.runningControllerLayer), v.canChangeController, v.canEditPreferences,
+    static Entries ControllerPanel(Shell& s, const ShellView& v) {
+        return ControllerSettingRows(s.preferences_, v.controller, v.pads, gamepads::LayerPending(s.preferences_.controllerLayer, v.runningControllerLayer),
+            v.canChangeController, v.canEditPreferences);
+    }
+    static Entries ButtonsPanel(Shell& s, const ShellView& v) {
+        return ButtonSettingRows(s.preferences_, v.controller, v.inputDevice.type, v.gameplayBrand, v.pads, v.canEditPreferences,
             v.session.room == netplay::RoomState::Idle, v.padLayer);
     }
+    static Entries AdvancedPanel(Shell& s, const ShellView& v) {
+        const auto& p = s.preferences_;
+        return {OnOffValue(p, "lower-input-lag", loc::T("player.lower_input_lag"), loc::T("player.lower_input_lag_detail"), v.canEditPreferences),
+            OnOffValue(p, "lower-keyboard-lag", loc::T("player.lower_keyboard_lag"), loc::T("player.lower_keyboard_lag_detail"), v.canEditPreferences)};
+    }
+    // The game window's own switches, on Screen and text.
+    static Entries WindowRows(Shell& s, const ShellView& v) {
+        const auto& p = s.preferences_;
+        return {OnOffValue(p, "borderless", loc::T("player.borderless"), loc::T("player.borderless_detail"), v.canEditPreferences),
+            OnOffValue(p, "actual-size", loc::T("player.actual_size"), loc::T("player.actual_size_detail"), v.canEditPreferences),
+            OnOffValue(p, "faster-display", loc::T("player.faster_display"), loc::T("player.faster_display_detail"), v.canEditPreferences),
+            OnOffValue(p, "background-play", loc::T("player.background_play"), loc::T("player.background_play_detail"), v.canEditPreferences)};
+    }
+    // The Player page: the name, then the rows of Controls' panels and the window's.
+    static Entries Controls(Shell& s, const ShellView& v) {
+        Entries rows = {NameRow(s, v)};
+        for (const auto build : {&ControllerPanel, &ButtonsPanel, &AdvancedPanel, &WindowRows})
+            for (auto& row : build(s, v)) rows.push_back(std::move(row));
+        return rows;
+    }
     static Entries ControllerList(Shell&, const ShellView& v) { return ControllerRows(v.padLayer, v.pads, v.canChangeController, v.canEditPreferences); }
-    // The flag beside the player's name, where Select opens the country picker, and the
-    // area they play from, which Left and Right step and Select lists (AreaChoiceTexts).
-    static Entries Country(Shell& s, const ShellView& v) {
+    // The flag beside the player's name; Select opens the country picker.
+    static MenuEntry CountryRow(Shell& s, const ShellView& v) {
         auto row = Row("country", loc::T("settings.country"), v.canEditPreferences ? loc::T("settings.country_detail") : Reason(v), v.canEditPreferences);
         row.value = CountryPicker::ChoiceText(s.preferences_.country, v.automaticCountry);
+        return row;
+    }
+    // The country and the area they play from, which Left and Right step and Select lists (AreaChoiceTexts).
+    static Entries Country(Shell& s, const ShellView& v) {
         auto area = Value("area", loc::T("settings.area"), AreaChoiceText(s.preferences_.area, v.automaticArea),
             v.canEditPreferences ? loc::T("settings.area_detail") : Reason(v), v.canEditPreferences);
         OfferSteps(area, AreaChoiceTexts(v.automaticArea));
-        return {row, area};
+        return {CountryRow(s, v), area};
     }
     // The rows Profile and Edit card share.
     static MenuEntry NameRow(Shell& s, const ShellView& v) { return TextRow("name", loc::T("profile.player_name"), s.preferences_.displayName, 31, v.canEditPreferences); }
@@ -187,17 +224,19 @@ public:
     static MenuEntry SteamRow(Shell& s, const ShellView& v) {
         return OnOffValue(s.preferences_, "share-steam", loc::T("profile.share_steam"), loc::T("profile.share_steam_detail"), v.canEditPreferences);
     }
-    static Entries Profile(Shell& s, const ShellView& v) {
+    static MenuEntry RecordRow(const ShellView& v) {
         const auto& record = v.preferences.record;
-        Entries rows = {NameRow(s, v), MainRow(s),
-            Row("record", loc::T("profile.record"), record.available ? loc::Tf("profile.record_detail", record.wins, record.losses) : loc::T("profile.record_unavailable"))};
-        rows[2].info = true;
-        rows[2].value = record.available ? RecordValue(record) : loc::T("common.unavailable");
-        rows.push_back(SteamRow(s, v));
-        rows.push_back(Row("awards", loc::T("screen.awards"), loc::T("awards.entry_detail")));
-        rows.back().value = EarnedCount(v);
-        return rows;
+        auto row = Row("record", loc::T("profile.record"), record.available ? loc::Tf("profile.record_detail", record.wins, record.losses) : loc::T("profile.record_unavailable"));
+        row.info = true;
+        row.value = record.available ? RecordValue(record) : loc::T("common.unavailable");
+        return row;
     }
+    static MenuEntry AwardsRow(const ShellView& v) {
+        auto row = Row("awards", loc::T("screen.awards"), loc::T("awards.entry_detail"));
+        row.value = EarnedCount(v);
+        return row;
+    }
+    static Entries ProfilePanel(Shell& s, const ShellView& v) { return {NameRow(s, v), MainRow(s), RecordRow(v), AwardsRow(v)}; }
     // Edit card (from the Card tab): what the card shows, each row's own page,
     // keyboard or switch, beside the card as others see it. The title and icon
     // are worn on the awards wall, which their rows open. How the player plays
@@ -213,7 +252,7 @@ public:
             row.group = loc::T("card.awards");
             return row;
         };
-        auto name = NameRow(s, v), flag = Country(s, v).front(), main = MainRow(s);
+        auto name = NameRow(s, v), flag = CountryRow(s, v), main = MainRow(s);
         if (!v.canEditPreferences) { main.enabled = false; main.detail = loc::T("profile.leave_room_to_edit"); }
         Entries rows = {name, flag, main, award("card.title_row", "card-title", p.wornTitle, true), award("card.icon_row", "card-icon", p.wornIcon, false), card_edit::PinsEntry(card)};
         rows.back().group = loc::T("card.awards");
@@ -255,35 +294,50 @@ public:
         std::string title;
         return s.RoomSetupRows(v, "defaults", v.session.room == netplay::RoomState::Opening, Reason(v), title);
     }
-    static Entries TrainingReplays(Shell& s, const ShellView& v) {
+    static Entries Training(Shell& s, const ShellView& v) {
+        return {OnOffValue(s.preferences_, "training-auto-ready", loc::T("settings.training_auto_ready"),
+            loc::Tf("settings.training_auto_ready_detail", room::TrainingCall::ReadyWindowMs / 1000), v.canEditPreferences)};
+    }
+    // The watched game's picture, and where it sits and how big (the panel's map also drags it there).
+    static Entries Watched(Shell& s, const ShellView& v) {
         const auto& p = s.preferences_;
-        Entries rows = {OnOffValue(p, "match-frame-meter", loc::T("settings.match_frame_meter"),
-                loc::T(match_frame_meter::Allowed(v.room.serverOwned) ? "settings.match_frame_meter_detail" : "settings.match_frame_meter_private"), v.canEditPreferences),
-            OnOffValue(p, "training-auto-ready", loc::T("settings.training_auto_ready"), loc::Tf("settings.training_auto_ready_detail", room::TrainingCall::ReadyWindowMs / 1000), v.canEditPreferences),
-            OnOffValue(p, "replay-save-watched", loc::T("replays.save_watched"), loc::T("replays.save_watched_detail"), v.canEditPreferences),
-            OnOffValue(p, "replay-share", loc::T("replays.share"), loc::T("replays.share_detail"), v.canEditPreferences),
-            PictureMode(s, v, "watched-picture")};
-        // Where the picture sits and how big (the Matches tab's map also drags it there).
         const int corners[] = {4, 3, 2, 1};
         const char* sizes[] = {loc::T("size.small"), loc::T("size.standard"), loc::T("size.large")};
         const bool shown = v.CanEditRoomSettings() && p.pictureMode != netplay::PictureOff;
-        rows.push_back(Value("picture-corner", loc::T("settings.picture_corner"), MatchStripAnchorName(corners[p.pictureSpot % 4]), loc::T("settings.picture_corner_detail"), shown));
-        rows.push_back(Value("picture-size", loc::T("settings.picture_size"), sizes[p.pictureSpot / 4], loc::T("settings.picture_size_detail"), shown));
-        return rows;
+        return {PictureMode(s, v),
+            Value("picture-corner", loc::T("settings.picture_corner"), MatchStripAnchorName(corners[p.pictureSpot % 4]), loc::T("settings.picture_corner_detail"), shown),
+            Value("picture-size", loc::T("settings.picture_size"), sizes[p.pictureSpot / 4], loc::T("settings.picture_size_detail"), shown)};
     }
-    // The watched game's picture: Small, Big or Off (PlayerPreferences::pictureMode),
-    // as Matches and Room layout each name their row.
-    static MenuEntry PictureMode(Shell& s, const ShellView& v, const char* id) {
+    // What leaves this PC: the Steam profile, games played and watched, Discord
+    // activity and invitations, problem reports (Select reads what one holds).
+    static Entries Privacy(Shell& s, const ShellView& v) {
+        const auto& p = s.preferences_;
+        auto send = OnOffValue(p, "send-reports", loc::T("reports.setting"),
+            loc::Tf("reports.setting_detail", reports::AutomaticPerDay) + "\n\n" + loc::T("reports.payload") + "\n\n" + loc::T("reports.what_is_sent"), v.canEditPreferences);
+        send.reading = true;
+        return {SteamRow(s, v), OnOffValue(p, "replay-share", loc::T("replays.share"), loc::T("replays.share_detail"), v.canEditPreferences),
+            OnOffValue(p, "replay-save-watched", loc::T("replays.save_watched"), loc::T("replays.save_watched_detail"), v.canEditPreferences),
+            send};
+    }
+    // The account linked to the Ember ID leads: ranked games, points, friends, shared replays and tournaments need it, and
+    // it may not be the one in the Discord app. The community server is the last row.
+    static Entries Connections(Shell& s, const ShellView& v) {
+        const auto& p = s.preferences_;
+        return {s.identity_.DiscordAccountRow(s.identity_.Discord(v)),
+            OnOffValue(p, "presence", loc::T("discord.show_activity"), v.discordStatus, v.canEditPreferences),
+            OnOffValue(p, "invites", loc::T("discord.allow_invitations"), p.discordPresence ? loc::T("discord.invitation_detail") : loc::T("discord.enable_first"), v.canEditPreferences && p.discordPresence),
+            LinkRow(*platform::FindLink("discord"), v.services, loc::T("discord.server"))};
+    }
+    // The watched game's picture: Small, Big or Off (PlayerPreferences::pictureMode).
+    static MenuEntry PictureMode(Shell& s, const ShellView& v) {
         const char* const names[] = {"size.small", "size.large", "room.v2.picture_none"};
-        return Value(id, loc::T("settings.watched_picture"), loc::T(names[s.preferences_.pictureMode]), loc::T("settings.watched_picture_detail"), v.CanEditRoomSettings());
+        return Value("watched-picture", loc::T("settings.watched_picture"), loc::T(names[s.preferences_.pictureMode]), loc::T("settings.watched_picture_detail"), v.CanEditRoomSettings());
+    }
+    static MenuEntry ScaleRow(Shell& s, const ShellView& v) {
+        return Value("scale", loc::T("settings.interface_size"), InterfaceSizeText(s.preferences_.interfaceScale), std::string(loc::T("settings.interface_size_detail")) + "\n" + Reason(v), v.canEditPreferences);
     }
     static MenuEntry Tv(Shell& s, const ShellView& v) {
-        return Value("tv", loc::T("settings.tv_mode"), s.preferences_.tvMode ? loc::T("common.on") : loc::T("common.off"), loc::T("settings.tv_mode_detail"), v.canEditPreferences);
-    }
-    // TV mode, and Background artwork: the game's own pictures behind the menu.
-    static Entries Look(Shell& s, const ShellView& v) {
-        return {Tv(s, v), OnOffValue(s.preferences_, "menu-artwork", loc::T("settings.menu_artwork"), loc::T("settings.menu_artwork_detail"),
-            v.canEditPreferences)};
+        return Toggle("tv", loc::T("settings.tv_mode"), s.preferences_.tvMode, loc::T("settings.tv_mode_detail"), v.canEditPreferences);
     }
     // A part's theme (PlayerPreferences::gameThemes), from the themes Ember found with that
     // part. A saved theme that is gone shows as the game's own, which is what the game loads.
@@ -315,6 +369,11 @@ public:
     static Entries GameThemeParts(Shell& s, const ShellView& v) {
         Entries rows;
         for (int part = 0; part < netplay::GameThemePartCount; ++part) rows.push_back(GameTheme(s, v, static_cast<netplay::GameThemePart>(part)));
+        // Each part lists its own themes, so each value would take its own width and the arrows would
+        // stand at a different place on every row. They all take the widest part's.
+        const auto words = std::make_shared<std::vector<std::string>>();
+        for (const auto& row : rows) for (const auto& choice : row.choices) words->push_back(choice.label);
+        for (auto& row : rows) row.widthWith = words;
         return rows;
     }
     static Entries MatchHud(Shell& s, const ShellView& v) {
@@ -325,25 +384,55 @@ public:
             Value("hud-name-offset", loc::T("settings.name_offset"), MatchHudNameOffsetText(p.matchHudNameOffset), loc::T("settings.name_offset_detail"), v.canEditPreferences && p.matchHudLayout == 1),
             Value("hud-size", loc::T("settings.match_hud_size"), sizes[(std::max)(0, (std::min)(2, p.matchHudSize))], loc::T("settings.match_hud_size_detail"), v.canEditPreferences),
             Value("hud-position", loc::T("settings.match_hud_position"), MatchStripAnchorName(p.matchHudAnchor), loc::T("settings.match_hud_position_detail"), v.canEditPreferences),
-            Value("hud-spacing", loc::T("settings.edge_spacing"), p.matchHudRaised ? loc::T("spacing.raised") : loc::T("spacing.normal"), loc::T("settings.edge_spacing_detail"), v.canEditPreferences)};
+            Value("hud-spacing", loc::T("settings.edge_spacing"), p.matchHudRaised ? loc::T("spacing.raised") : loc::T("spacing.normal"), loc::T("settings.edge_spacing_detail"), v.canEditPreferences),
+            OnOffValue(p, "match-frame-meter", loc::T("settings.match_frame_meter"),
+                loc::T(match_frame_meter::Allowed(v.room.serverOwned) ? "settings.match_frame_meter_detail" : "settings.match_frame_meter_private"), v.canEditPreferences),
+            OnOffValue(p, "class-emblems", loc::T("settings.class_emblems"), loc::T("settings.class_emblems_detail"), v.canEditPreferences)};
     }
     static Entries Sounds(Shell& s, const ShellView& v) {
         const auto& p = s.preferences_;
-        Entries rows = {OnOffValue(p, "ready-sound", loc::T("settings.ready_sound"), loc::T("settings.ready_sound_detail"), v.canEditPreferences),
+        return {OnOffValue(p, "ready-sound", loc::T("settings.ready_sound"), loc::T("settings.ready_sound_detail"), v.canEditPreferences),
             Value("ready-volume", loc::T("settings.ready_sound_volume"), std::to_string(p.readySoundVolume) + "%", loc::T("settings.ready_sound_volume_detail"), v.canEditPreferences && p.readySound),
             Row("ready-test", loc::T("settings.ready_sound_test"), loc::T("settings.ready_sound_test_detail"), v.canEditPreferences && p.readySound)};
-        // Where Endless lobby music was: the music player's settings (MusicPanel.hxx), which the F12 panel opens too.
-        rows.push_back(Row("music-settings", loc::T("music.settings"), loc::T("music.settings.detail")));
+    }
+    // The music player's own pages (MusicPanel.hxx), which the panel's Music settings shows too. The
+    // game side holds the choices and answers each request. Audio's Music panel is the player's first page.
+    static MusicView MusicOf(const ShellView& v) { return {v.music, v.preferences.music}; }
+    static std::string MusicPageOf(const std::string& screen) { return screen == SettingsMusicScreen ? MusicScreen : screen; }
+    static Entries Music(Shell&, const ShellView& v) { return MusicRowsOf(MusicOf(v), MusicScreen); }
+    static Entries MusicLibrary(Shell&, const ShellView& v) { return MusicRowsOf(MusicOf(v), MusicLibraryScreen); }
+    static Entries MusicMix(Shell&, const ShellView& v) { return MusicRowsOf(MusicOf(v), MusicMixScreen); }
+    // A press on the music rows, sent to the game side as the panel sends it.
+    static bool MusicPress(const ScreenFrame& f, const MenuAction& a, const Submit& submit) {
+        if (!IsMusicScreen(MusicPageOf(f.screen))) return false;
+        return MusicAct(MusicOf(f.view), [&](const music::Request& request) { return submit(ShellAction{commands::Music{request}}); }, a, f.shell.menu_.navigation);
+    }
+    // Accessibility's Help links to two settings that help reading but live on
+    // Interface: each link row shows its setting's name and value, and Select
+    // goes to that row on its panel (Activate).
+    struct Link { const char* id; MenuEntry (*target)(Shell&, const ShellView&); };
+    static constexpr Link Links[] = {{"goto-scale", &ScaleRow}, {"goto-tv", &Tv}};
+    static Entries Help(Shell& s, const ShellView& v) {
+        const int key = netplay::ValidPanelKey(s.preferences_.panelKey) ? s.preferences_.panelKey : netplay::DefaultPanelKey;
+        Entries rows = {OnOffValue(s.preferences_, "shortcut-hint", loc::T("settings.shortcut_hint"), loc::T("settings.shortcut_hint_detail"), v.canEditPreferences),
+            Value("panel-key", loc::T("settings.panel_key"), netplay::PanelKeyName(key), loc::T("settings.panel_key_detail"), v.canEditPreferences)};
+        const std::string where = loc::Tf("settings.link_detail", loc::T("settings.tab.interface"), loc::T("settings.group.screen"));
+        for (const Link& link : Links) {
+            const MenuEntry there = link.target(s, v);
+            rows.push_back(Row(link.id, there.label, where));
+            rows.back().value = there.value;
+            rows.back().readValue = true;
+        }
         return rows;
     }
-    static Entries Help(Shell& s, const ShellView& v) {
-        return {OnOffValue(s.preferences_, "shortcut-hint", loc::T("settings.shortcut_hint"), loc::T("settings.shortcut_hint_detail"), v.canEditPreferences)};
-    }
-    static Entries Rankings(Shell& s, const ShellView& v) {
-        return {OnOffValue(s.preferences_, "class-emblems", loc::T("settings.class_emblems"), loc::T("settings.class_emblems_detail"), v.canEditPreferences)};
-    }
-    static Entries Text(Shell& s, const ShellView& v) {
-        return {Value("scale", loc::T("settings.interface_size"), InterfaceSizeText(s.preferences_.interfaceScale), std::string(loc::T("settings.interface_size_detail")) + "\n" + Reason(v), v.canEditPreferences), Tv(s, v), s.LanguageRow()};
+    // Language and size, TV mode, and the game window's own switches. Help's links and the
+    // language save's error lead there.
+    static constexpr const char* ScreenTextPanel = "tab-interface/screen";
+    static Entries ScreenText(Shell& s, const ShellView& v) {
+        Entries rows = {s.LanguageRow(), ScaleRow(s, v), Tv(s, v)};
+        for (auto& row : WindowRows(s, v)) rows.push_back(std::move(row));
+        rows.push_back(OnOffValue(s.preferences_, "menu-artwork", loc::T("settings.menu_artwork"), loc::T("settings.menu_artwork_detail"), v.canEditPreferences));
+        return rows;
     }
     // The room board's layout, which its grips also drag (RoomGrips). Its parts:
     // hiding one gives its place to the other, or both to the tables. With the
@@ -356,38 +445,19 @@ public:
         Entries rows{Value("arrange-column", loc::T("settings.room_column"), std::to_string(column) + "%", loc::T("settings.room_column_detail"), open),
             Value("arrange-split", loc::T("settings.room_split"), std::to_string(split) + " / " + std::to_string(100 - split), loc::T("settings.room_split_detail"), open),
             Value("arrange-preset", loc::T("settings.room_preset"), loc::T(RoomPresetKeys[RoomPreset(column)]), loc::T("settings.room_preset_detail"), open),
-            Value("arrange-members", loc::T("room.members"), loc::T(p.roomShowMembers ? "common.on" : "common.off"), loc::T("settings.room_show_members_detail"), open),
-            Value("arrange-chat", loc::T("room.chat"), loc::T(p.roomShowChat ? "common.on" : "common.off"), loc::T("settings.room_show_chat_detail"), open),
+            Toggle("arrange-members", loc::T("room.members"), p.roomShowMembers, loc::T("settings.room_show_members_detail"), open),
+            Toggle("arrange-chat", loc::T("room.chat"), p.roomShowChat, loc::T("settings.room_show_chat_detail"), open),
             Value("arrange-tables", loc::T("settings.room_tables"), loc::T(p.roomTableGrid ? "settings.room_tables_grid" : "settings.room_tables_list"), loc::T("settings.room_tables_detail"), open),
             Value("arrange-pictures", loc::T("settings.room_pictures"), loc::T(p.roomCharacterPictures ? "settings.room_pictures_characters" : "settings.room_pictures_portraits"), loc::T("settings.room_pictures_detail"), open),
             OnOffValue(p, "chat-filter", loc::T("settings.chat_filter"), loc::T("settings.chat_filter_detail"), open)};
         const auto fight = FightChatRows(p.fightChat, open);
         rows.insert(rows.end(), fight.begin(), fight.end());
-        rows.push_back(PictureMode(s, v, "arrange-picture"));
         rows.push_back(Row("arrange-reset", loc::T("settings.room_layout_reset"), loc::T("settings.room_layout_reset_detail"), open));
         return rows;
     }
     static Entries Speech(Shell& s, const ShellView& v) { return s.AccessibilityRows(v); }
     // Appear offline, the friend code and Turn off friends (FriendsPanel), which the panel itself answers.
     static Entries Friends(Shell& s, const ShellView& v) { return s.friends_.SettingsRows(v); }
-    static Entries Discord(Shell& s, const ShellView& v) {
-        const auto& p = s.preferences_;
-        // The account linked to the Ember ID leads: ranked games, points, friends, shared replays and tournaments need it, and
-        // it may not be the one in the Discord app. The community server is the last row, as About opens it.
-        return {s.identity_.DiscordAccountRow(s.identity_.Discord(v)),
-            OnOffValue(p, "presence", loc::T("discord.show_activity"), v.discordStatus, v.canEditPreferences),
-            OnOffValue(p, "invites", loc::T("discord.allow_invitations"), p.discordPresence ? loc::T("discord.invitation_detail") : loc::T("discord.enable_first"), v.canEditPreferences && p.discordPresence),
-            LinkRow(*platform::FindLink("discord"), v.services, loc::T("discord.server"))};
-    }
-    // The setting's pane says what a report holds; Select reads it in full.
-    static Entries Reports(Shell& s, const ShellView& v) {
-        auto send = OnOffValue(s.preferences_, "send-reports", loc::T("reports.setting"),
-            loc::Tf("reports.setting_detail", reports::AutomaticPerDay) + "\n\n" + loc::T("reports.payload") + "\n\n" + loc::T("reports.what_is_sent"), v.canEditPreferences);
-        send.reading = true;
-        Entries rows = {send, Row("sent-reports", loc::T("reports.sent_list"), loc::T("reports.sent_list_detail"))};
-        rows.back().value = std::to_string(v.services.sentReports.size());
-        return rows;
-    }
     // Newest first: when, how it went, and the ID the report service gave it.
     static Entries SentReports(Shell&, const ShellView& v) {
         Entries rows;
@@ -400,34 +470,23 @@ public:
         if (rows.empty()) rows.push_back(InfoRow("sent-none", loc::T("reports.none"), "", loc::T("reports.none_detail")));
         return rows;
     }
-    static Entries About(Shell& s, const ShellView& v) {
+    // The service message, on the row whose actions asked for it; its own words otherwise.
+    static std::string Outcome(const ShellView& v, std::initializer_list<platform::ServiceAction> own, std::string idle) {
+        for (const auto action : own) if (v.services.lastAction == action && !v.services.message.empty()) return v.services.message;
+        return idle;
+    }
+    static Entries Updates(Shell& s, const ShellView& v) {
         using platform::ServiceAction;
-        // Each row shows the service message only for the actions it requests.
-        const auto outcome = [&](std::initializer_list<ServiceAction> own, std::string idle) {
-            for (const auto action : own) if (v.services.lastAction == action && !v.services.message.empty()) return v.services.message;
-            return idle;
-        };
-        // The controls, credits and licence are longer than the detail pane, so
-        // Select opens them in a reader a pad or keyboard can scroll.
-        const auto reading = [](MenuEntry e) { e.reading = true; return e; };
         s.channelPick_.Settle(v.services.channel, v.services.pending);
-        Entries rows = {reading(Row("help", loc::T("about.controls"), std::string(loc::T("about.controls_detail")) + "\n\n" + loc::T("about.controls_keyboard"))),
-            reading(Row("credits", loc::T("about.ember"), loc::Tf("about.ember_detail", v.build))),
-            reading(Row("font", loc::T("about.font_license"), FontLicense())),
-            Row("diagnostics", loc::T("about.export_diagnostics"), outcome({ServiceAction::ExportDiagnostics}, loc::T("about.export_diagnostics_detail")), !v.services.pending),
-            Row("problem-report", loc::T("reports.problem"), loc::T("reports.problem_detail"), !v.services.pending),
-            // The version on this PC and the channel its update checks use, as Home's
-            // corner shows them, above the check itself; the build in its pane.
-            InfoRow("version", loc::T("updates.installed_version"), VersionLine(InstalledVersion(v)),
+        // The version on this PC and the channel its update checks use, as Home's
+        // corner shows them, above the check itself; the build in its pane.
+        Entries rows = {InfoRow("version", loc::T("updates.installed_version"), VersionLine(InstalledVersion(v)),
                 v.build.empty() ? std::string(loc::T("updates.installed_version_detail")) : loc::Tf("about.version_detail", v.build)),
             ChannelRow(v.services.channel, &s.channelPick_, v.services.pending),
-            Row("updates", loc::T("updates.check"), outcome({ServiceAction::CheckUpdates, ServiceAction::InstallUpdate, ServiceAction::OpenRecovery}, loc::T("about.updates_detail")), !v.services.pending),
+            Row("updates", loc::T("updates.check"), Outcome(v, {ServiceAction::CheckUpdates, ServiceAction::InstallUpdate, ServiceAction::OpenRecovery}, loc::T("about.updates_detail")), !v.services.pending),
             // Saved on its own, as the language is: it is no room or fighter preference.
-            Value("launch-update-check", loc::T("settings.update_check"), s.launchCheck_ ? loc::T("common.on") : loc::T("common.off"),
+            Toggle("launch-update-check", loc::T("settings.update_check"), s.launchCheck_,
                 s.launchCheckSaveError_.empty() ? std::string(loc::T("settings.update_check_detail")) : s.launchCheckSaveError_)};
-        // Ember's links follow the report, in the table's order (Links.hxx), above the version.
-        auto at = std::find_if(rows.begin(), rows.end(), [](const MenuEntry& e) { return e.id == "version"; });
-        for (const auto& link : platform::Links) at = rows.insert(at, LinkRow(link, v.services)) + 1;
         // The found release, as the launch question offers it: the game closes and the Updates window installs it.
         if (const auto& offer = v.services.offer)
             rows.push_back(ConfirmRow("update-now", loc::T("updates.launch_now"),
@@ -437,8 +496,35 @@ public:
                 v.canEditPreferences ? loc::T("about.open_recovery_detail") : loc::T("about.leave_room_first"), v.canEditPreferences && !v.services.pending));
         return rows;
     }
+    static Entries Support(Shell&, const ShellView& v) {
+        using platform::ServiceAction;
+        auto sent = Row("sent-reports", loc::T("reports.sent_list"), loc::T("reports.sent_list_detail"));
+        sent.value = std::to_string(v.services.sentReports.size());
+        Entries rows = {Row("diagnostics", loc::T("about.export_diagnostics"), Outcome(v, {ServiceAction::ExportDiagnostics}, loc::T("about.export_diagnostics_detail")), !v.services.pending),
+            sent, Row("problem-report", loc::T("reports.problem"), loc::T("reports.problem_detail"), !v.services.pending)};
+        // Ember's links follow the report, in the table's order (Links.hxx).
+        for (const auto& link : platform::Links) rows.push_back(LinkRow(link, v.services));
+        return rows;
+    }
+    // The controls, credits and licence are longer than the detail pane, so
+    // Select opens them in a reader a pad or keyboard can scroll.
+    static Entries AboutRows(Shell&, const ShellView& v) {
+        const auto reading = [](MenuEntry e) { e.reading = true; return e; };
+        return {reading(Row("help", loc::T("about.controls"), std::string(loc::T("about.controls_detail")) + "\n\n" + loc::T("about.controls_keyboard"))),
+            reading(Row("credits", loc::T("about.ember"), loc::Tf("about.ember_detail", v.build))),
+            reading(Row("font", loc::T("about.font_license"), FontLicense()))};
+    }
+    // Home's Help & about: the System tab's rows on one page, in its old order
+    // (about, support with Ember's links, updates); Sent reports joined it from Support.
+    static Entries About(Shell& s, const ShellView& v) {
+        Entries rows = AboutRows(s, v);
+        const Entries support = Support(s, v), updates = Updates(s, v);
+        rows.insert(rows.end(), support.begin(), support.end());
+        rows.insert(rows.end(), updates.begin(), updates.end());
+        return rows;
+    }
 
-    // The pictures beside a panel's rows. The Player tab shows the profile card
+    // The pictures beside a panel's rows. The Profile panel shows the profile card
     // (the L tag) as others will see it.
     static void ProfileCard(Shell&, const ShellView&) {
         ImGui::Dummy(ImVec2(0, 8 * Scale()));
@@ -487,7 +573,11 @@ public:
         }
         if (screen != tab.screen) {
             const BuiltPanel* open = Built(s, screen);
-            return open ? open->rows : Entries{};
+            if (!open) return {};
+            // Left on a row it does not change goes back to the rail.
+            Entries rows = open->rows;
+            for (auto& row : rows) if (!row.adjustable || !row.enabled) row.side = MenuSide::LeftBacks;
+            return rows;
         }
         Entries heads;
         for (const auto& b : built) {
@@ -499,11 +589,13 @@ public:
                 // A value that is not set ("-": no friend code yet) is left out, and a switch says what it switches: "Show activity: On".
                 if (row.info || row.value.empty() || row.value == "-" || values >= 3) continue;
                 ++values;
-                summary += (summary.empty() ? "" : " \xC2\xB7 ") + (row.value == loc::T("common.on") || row.value == loc::T("common.off") ? row.label + ": " + row.value : row.value);
+                summary += (summary.empty() ? "" : " \xC2\xB7 ") + (row.toggle != MenuSwitch::None ? row.label + ": " + row.value : row.value);
             }
             heads.push_back(Row(screen + "/" + b.panel->id, loc::T(b.panel->heading), names));
             heads.back().value = summary;
             heads.back().hint = loc::T("settings.panel.open_action");
+            // Its rows show beside the rail already; Right steps into them, as Select does.
+            heads.back().side = MenuSide::RightSelects;
         }
         return heads;
     }
@@ -526,19 +618,26 @@ public:
     // The letters board, where the language's initials fit a grid. A typed
     // letter goes to its first country, and the board shows that letter's.
     static Entries CountryRows(Shell& s, const ShellView& v, std::string& title);
-    // The failed language save is about the row on the Accessibility tab (Text
-    // and language), so it speaks there only; every report the shell puts
+    // The failed language save is about the row on the Interface tab (Screen
+    // and text), so it speaks there only; every report the shell puts
     // after the panels' word outranks it.
     void Status(const ScreenFrame& f, std::string& status, Tone& tone) const override {
         const auto& error = f.shell.languageSaveError_;
-        if (!error.empty() && SettingsTabOf(f.screen) == "tab-access") { status = error; tone = Tone::Error; }
+        if (!error.empty() && f.screen == ScreenTextPanel) { status = error; tone = Tone::Error; }
     }
     bool Activate(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override {
-        if (a.id == "music-settings") return submit(ShellAction{OpenMusicSettings{}});
+        if (MusicPress(f, a, submit)) return true;
+        for (const Link& link : Links)
+            if (a.id == link.id) {
+                f.shell.ShowTab(ScreenTextPanel);
+                f.shell.menu_.navigation.Prefer(link.target(f.shell, f.view).id);
+                return true;
+            }
         if (FriendsPanel::SettingsRow(a.id) && f.shell.friends_.Activate(f.view, a, f.shell.menu_.navigation, submit)) return true;
         return CardActivate(f, a);
     }
-    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit&) const override { return CardAdjust(f, a); }
+    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override { return MusicPress(f, a, submit) || CardAdjust(f, a); }
+    bool Choose(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override { return MusicPress(f, a, submit); }
     // Left or Right on the card's rows (CardEditRows), while the preferences can change.
     bool CardAdjust(const ScreenFrame& f, const MenuAction& a) const {
         if (!card_edit::OnCardScreen(f.screen) || !card_edit::Owns(a.id)) return false;
@@ -703,6 +802,7 @@ bool ApplicationShell::AdjustSetting(netplay::PlayerPreferences& p, const MenuAc
     if (AdjustFightChat(id, a.delta, p.fightChat)) return true;
     if (id == "hud-layout") p.matchHudLayout = clamp(p.matchHudLayout + a.delta, 0, 1);
     else if (id == "hud-name-offset") p.matchHudNameOffset = clamp(p.matchHudNameOffset + 2 * a.delta, -MaxMatchHudNameOffset, MaxMatchHudNameOffset);
+    else if (id == "panel-key") p.panelKey = netplay::StepPanelKey(p.panelKey, a.delta);
     else if (id == "hud-size") p.matchHudSize = clamp(p.matchHudSize + a.delta, 0, 2);
     else if (id == "hud-position") p.matchHudAnchor = clamp(p.matchHudAnchor + a.delta, 0, MaxMatchHudAnchor);
     else if (id == "hud-spacing") p.matchHudRaised = a.delta > 0;
@@ -717,7 +817,7 @@ bool ApplicationShell::AdjustSetting(netplay::PlayerPreferences& p, const MenuAc
     else if (id == "area") p.area = p.area.Stepped(a.delta);
     else if (id == "picture-corner") p.pictureSpot = p.pictureSpot / 4 * 4 + (p.pictureSpot % 4 + 4 + a.delta) % 4;
     else if (id == "picture-size") p.pictureSpot = p.pictureSpot % 4 + 4 * clamp(p.pictureSpot / 4 + a.delta, 0, 2);
-    else if (id == "watched-picture" || id == "arrange-picture") p.pictureMode = clamp(p.pictureMode + a.delta, PictureSmall, PictureOff);
+    else if (id == "watched-picture") p.pictureMode = clamp(p.pictureMode + a.delta, PictureSmall, PictureOff);
     else if (id == "ready-volume") p.readySoundVolume = clamp(p.readySoundVolume + 10 * a.delta, 10, 100);
     // Stepped on the 0.05 grid, so a value reached by stepping down is exactly the one the range and the save check.
     else if (id == "scale") p.interfaceScale = (std::max)(MinInterfaceScale, (std::min)(MaxInterfaceScale, std::round((p.interfaceScale + InterfaceScaleStep * a.delta) / InterfaceScaleStep) * InterfaceScaleStep));
@@ -749,9 +849,9 @@ void ApplicationShell::SettingsScreens::DrawBoard(Shell& shell, const ShellView&
     const std::string& screen = nav.Screen(), tab = SettingsTabOf(screen), focus = nav.Focus();
     const bool open = tab != screen, narrow = v2::Narrow(ImGui::GetWindowWidth(), s), changed = focus != shell.settingsFocus_;
     shell.settingsFocus_ = focus;
-    // The panel shown is the open one, else the focused head's; none while
-    // another row (Retry saving) has the focus.
-    const BuiltPanel* shown = Built(shell, open ? screen : focus);
+    // The panel shown is the open one, else the head the pad is about (Row);
+    // none while another row (Retry saving) has the focus.
+    const BuiltPanel* shown = Built(shell, open ? screen : nav.Row());
 
     v2::Box body{ImGui::GetCursorScreenPos(), ImVec2(ImGui::GetCursorScreenPos().x + width, ImGui::GetCursorScreenPos().y + height)};
     v2::CutTop(body, 0, 8 * s);

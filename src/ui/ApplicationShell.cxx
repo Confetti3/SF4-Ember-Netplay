@@ -5,6 +5,7 @@
 #include "Theme.hxx"
 #include "LinkRows.hxx"
 #include "MenuRows.hxx"
+#include "MusicPanel.hxx"
 #include "RowId.hxx"
 #include "RoomFeedback.hxx"
 #include "NetworkFeedback.hxx"
@@ -449,7 +450,7 @@ void ApplicationShell::HandleActivate(const MenuAction& a,const ShellView& v,con
  }
  else if(a.id=="replay-folder")Service(platform::ServiceAction::OpenReplayFolder,v,submit);
  else if(a.id=="create"||a.id=="pr-create"||a.id=="pr-none"||a.id=="host"||a.id=="delete-template")CreateActivate(a,v,submit);
- else if(a.id=="settings")ShowTab("tab-player");
+ else if(a.id=="settings")ShowTab("tab-account");
  else if(SettingsTab(a.id))ShowTab(a.id);
  else if(a.id=="join"||a.id=="public-rooms"||a.id=="player"||a.id=="identity"||a.id=="rankings"||a.id=="developer"||a.id=="sent-reports")nav.Push(a.id);
  else if(a.id=="join-now"){
@@ -474,10 +475,10 @@ void ApplicationShell::HandleActivate(const MenuAction& a,const ShellView& v,con
  else if(a.id=="problem-report"){
   if(Service(platform::ServiceAction::PrepareProblemReport,v,submit)){reportPanel_.Open(v.services.reporting.preparation + 1);menu_.navigation.Push("report");}
  }
- // The Room layout panel's Reset: the board's layout and the watched game's picture as a fresh install has them.
+ // The Room layout panel's Reset: the board's layout as a fresh install has it (the watched picture is Watched game's).
  else if(a.id=="arrange-reset"){const netplay::PlayerPreferences fresh;preferences_.roomColumn=fresh.roomColumn;preferences_.roomSplit=fresh.roomSplit;
   preferences_.roomShowMembers=fresh.roomShowMembers;preferences_.roomShowChat=fresh.roomShowChat;preferences_.roomTableGrid=fresh.roomTableGrid;
-  preferences_.roomCharacterPictures=fresh.roomCharacterPictures;preferences_.pictureMode=fresh.pictureMode;preferences_.pictureSpot=fresh.pictureSpot;
+  preferences_.roomCharacterPictures=fresh.roomCharacterPictures;
   preferencesDirty_=true;saveAt_=clock_.Now()+.45;}
  else if(a.id=="ready-test"){
   // The volume on screen, which may not be saved yet.
@@ -682,7 +683,7 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
  if(!v.discordPending&&nav.Screen()=="discord-invitation")nav.Return();
  // A replay link takes the menu to its question only with no room: in a room the menu is the room's, and the link waits until it is left.
  replays_.Update(v,preferences_,nav,submit);
- archive_.Update(v,nav.Screen(),identity_.UsableBridge(v),nav.Focus(),submit);
+ archive_.Update(v,nav.Screen(),identity_.UsableBridge(v),nav.Row(),submit);
  if(v.inputCapture!=input::Capture::Idle&&nav.Screen()!="assignment")nav.Push("assignment");
  if(v.inputCapture==input::Capture::Idle&&nav.Screen()=="assignment")nav.Return();
  identity_.Update(v,nav.Screen(),submit,now);
@@ -908,7 +909,7 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
    menu_.exitName=opening?MenuScreenLabel(OpeningScreen(v)):loc::T("screen.game");
    menu_.backHint=loc::Tf("menu.return_to",menu_.exitName);
   }else menu_.backInert=true;
-  // Y opens the music controls, for the pad: F12 is a key a Steam Deck has not got. In a room Y is the room's.
+  // Y opens the music controls, for the pad: Home is a key a Steam Deck has not got. In a room Y is the room's.
   if(!inRoom)menu_.shortcutHints=ShortcutHints({{MenuInput::Options,loc::T("home.music")}});
  }
  // The screen's panel dresses the menu last, over the defaults above.
@@ -944,13 +945,13 @@ bool ApplicationShell::DrawScreen(const ShellView& v,bool* open,const Submit& su
   // is open on it (a reader, a choice); a Settings panel's head on the rail
   // names the panel (ShowTab).
   else if(!a.id.empty()){
-   if(a.id=="replay-export")replays_.ExportFrom(v,preferences_,nav.Focus());
+   if(a.id=="replay-export")replays_.ExportFrom(v,preferences_,nav.Row());
    ShowTab(a.id);
   }
   // A panel that takes a shortcut before the room's own (the Friends tab's More is reachable on a pad in a room).
   else if(owner&&owner->TakesShortcut(frame,a))owner->Shortcut(frame,a);
   // In a room its shortcuts work from every screen, before any panel's.
-  else if(screen=="home"&&!inRoom&&a.delta==MenuInput::Options)submit(ShellAction{OpenMusicSettings{}});
+  else if(screen=="home"&&!inRoom&&a.delta==MenuInput::Options)ShowTab(SettingsMusicScreen);
   else if(inRoom)RoomShortcut(a,v);
   else if(owner)owner->Shortcut(frame,a);
  }else if(a.kind==MenuAction::Chosen){

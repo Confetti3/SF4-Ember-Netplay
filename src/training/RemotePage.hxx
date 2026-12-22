@@ -217,13 +217,13 @@ function camBuild(){
 let camBusy=false;
 async function camLoad(){const r=await api("/api/camera");if(r&&!camBusy&&!camTimer&&!mo.on){cam=r;camPaint()}else if(r){cam.frame=r.frame;cam.keys=r.keys;cam.dolly=r.dolly;cam.gliding=r.gliding;cam.views=r.views;cam.glideMs=r.glideMs;viewsPaint()}}
 )HTML"
-R"HTML(// The Music tab: the F12 panel's controls, then Music settings (the choices, My mix and the Library), on this PC only.
+R"HTML(// The Music tab: the panel's controls, then Music settings (the choices, My mix and the Library), on this PC only.
 let mu=null,muPoll=0;
 const MU=[["menuMusic","Menu music",["Game's menu track","Endless lobby music","My mix"],"menuWorks","At the main menu and in rooms, on this PC. A change starts at the main menu."],
  ["matchMusic","Match music",["Stage theme","Your fighter's theme","Opponent's theme","My mix","Random"],"battleWorks","Plays in every battle on this PC: offline, online and when you watch. The other player hears their own choice, and the match itself never changes."],
  ["rematchMusic","Rematch",["New track","Same track"],"battleWorks","The next battle with the same fighters on the same stage, on this PC."],
  ["stageModMusic","Stage mods' music",["The mod's music","The game's track"],"battleWorks","A stage mod that brings its own music, on this PC."]];
-// A row's description stands under the focused or tapped row only, as the F12 panel's bottom line.
+// A row's description stands under the focused or tapped row only, as the panel's bottom line.
 let muHelpAt=null;
 function muHelpShow(el){if(el)muHelpAt=el.closest("[data-help]");const h=$("muHelp");
  if(muHelpAt&&!muHelpAt.isConnected)muHelpAt=$("t-music").querySelector('[data-key="'+CSS.escape(muHelpAt.dataset.key||"")+'"]');

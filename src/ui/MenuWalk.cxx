@@ -15,8 +15,8 @@ struct Step { const char* name; const char* focus; const char* screen; Kind kind
 // A focus ending in '-' matches any row it starts (the first member: "member-").
 const Step Steps[] = {
     {"home", nullptr, "home", Kind::Arrive, 20, true},
-    {"settings", "settings", "tab-player", Kind::Open, 5, false},
-    {"settings panel", "tab-access/text", "tab-access/text", Kind::Open, 5, false},
+    {"settings", "settings", "tab-account", Kind::Open, 5, false},
+    {"settings panel", "tab-interface/screen", "tab-interface/screen", Kind::Open, 5, false},
     {"value popup", "language", nullptr, Kind::Popup, 5, false},
     {"settings back", nullptr, "home", Kind::Back, 5, false},
     {"online", "online", "online", Kind::Open, 5, true},

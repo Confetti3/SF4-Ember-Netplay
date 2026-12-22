@@ -23,6 +23,7 @@ static void EveryPreferenceCompared() {
         {"controllerMappings", [](PlayerPreferences& p) { p.controllerMappings["guid"] = "mapping"; }},
         {"buttonLayouts", [](PlayerPreferences& p) { sf4e::gamepads::StoredLayout layout; layout.identity.guid = "guid"; p.buttonLayouts.push_back(layout); }},
         {"matchHudSize", [](PlayerPreferences& p) { p.matchHudSize = 2; }},
+        {"panelKey", [](PlayerPreferences& p) { p.panelKey = 3; }},
         {"matchHudAnchor", [](PlayerPreferences& p) { p.matchHudAnchor = 1; }},
         {"pictureSpot", [](PlayerPreferences& p) { p.pictureSpot = 1; }},
         {"pictureMode", [](PlayerPreferences& p) { p.pictureMode = PictureOff; }},
@@ -92,6 +93,27 @@ int main() {
         PlayerPreferences value;
         CHECK(LoadPlayerPreferences({{"readySound", false}, {"matchHudSize", 2}, {"readySoundVolume", 50}, {"mainFighter", 5}, {"interfaceScale", 1.5}}, value));
         CHECK(!value.readySound && value.matchHudSize == 2 && value.readySoundVolume == 50 && value.mainFighter == 5 && value.interfaceScale == 1.5f);
+    }
+    // The panel key: Home when nothing is saved (a profile from before the setting), the saved key when it is one of the
+    // list, Home again for a value outside it or of the wrong type, and it survives a save and a load.
+    {
+        PlayerPreferences value;
+        CHECK(LoadPlayerPreferences(Json::object(), value) && value.panelKey == 0 && std::string(sf4e::netplay::PanelKeyName(value.panelKey)) == "Home");
+        PlayerPreferences earlier;
+        CHECK(LoadPlayerPreferences({{"matchHudSize", 1}}, earlier) && std::string(sf4e::netplay::PanelKeyName(earlier.panelKey)) == "Home");
+        CHECK(LoadPlayerPreferences({{"panelKey", 3}}, value) && value.panelKey == 3);
+        for (const Json bad : {Json(-1), Json(sf4e::netplay::PanelKeyCount), Json(99), Json("End"), Json(1.5)}) {
+            PlayerPreferences other;
+            LoadPlayerPreferences({{"panelKey", bad}}, other);
+            CHECK_MSG(other.panelKey == 0, "%s", bad.dump().c_str());
+        }
+        PlayerPreferences chosen;
+        chosen.panelKey = 2;
+        PlayerPreferences back;
+        CHECK(LoadPlayerPreferences(PlayerPreferencesJson(chosen), back) && back.panelKey == 2);
+        CHECK(chosen.InvalidPart().empty());
+        chosen.panelKey = sf4e::netplay::PanelKeyCount;
+        CHECK(!chosen.InvalidPart().empty());
     }
     // A setting of the wrong type keeps its own default; every setting after it still loads.
     {

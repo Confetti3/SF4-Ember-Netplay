@@ -194,7 +194,7 @@ void LongFramesNeverSkipAFade() {
 
 void ScrimsAndFit() {
     EXPECT(PageKindOf("home") == PageKind::Column && PageKindOf("online") == PageKind::Column && PageKindOf("training") == PageKind::Column);
-    EXPECT(PageKindOf("room") == PageKind::Dense && PageKindOf("tab-interface/look") == PageKind::Dense);
+    EXPECT(PageKindOf("room") == PageKind::Dense && PageKindOf("tab-interface/screen") == PageKind::Dense);
     const Scrim column = ScrimOf(PageKind::Column), dense = ScrimOf(PageKind::Dense);
     // Readable everywhere: never lighter than 60 % ink.
     for (const Scrim& s : {column, dense})

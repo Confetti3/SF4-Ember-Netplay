@@ -1,11 +1,12 @@
 #pragma once
-// The camera panel (F12): shut until F12, open over the Training HUD, F12 closes it, and Training off shuts it.
+// The camera panel (Home by default): shut until its key, open over the Training HUD, the key closes it, and Training off shuts it.
 // Over a replay its Video editor button brings the timeline, under the panel. All of it stays on screen at every
 // size, and every button's label fits its button (the panel reports each to the harness's overflow list).
 // The music section: inside the camera's panel over Training, alone at the menus, driven by the pointer. Its Music
 // settings opens their own window at the menus (the pad drives it, Back closes it, the shell comes back when they
 // were opened from it) and the F6 panel's Music tab over Training.
 #include "ui_render_support.hxx"
+#include "../netplay/PanelKeyPreference.hxx"
 #include "../ui/CameraPanel.hxx"
 #include "../training/CameraControl.hxx"
 #include "../ui/TrainingPanel.hxx"
@@ -15,6 +16,7 @@
 #include "../ui/OverlayPresentation.hxx"
 #include <imgui.h>
 #include <map>
+#include <string>
 namespace {
 // Stands for Ember's menu: a window over the whole screen that takes the front each frame, as a click on it does.
 void DrawShellCover() {
@@ -27,17 +29,38 @@ template<class Draw>
 void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e::ui::PanelMusic& music,sf4e::ui::OverlayPresentation& shell,sf4e::ui::OverlayLayersView& layers,int& mode,const Draw& draw) {
     using namespace sf4e;using namespace ui;
     auto& io=ImGui::GetIO();
-    const auto press=[&]{io.AddKeyEvent(ImGuiKey_F12,true);draw(nullptr,0,1);io.AddKeyEvent(ImGuiKey_F12,false);draw(nullptr,0,1);};
+    const auto press=[&]{io.AddKeyEvent(ImGuiKey_Home,true);draw(nullptr,0,1);io.AddKeyEvent(ImGuiKey_Home,false);draw(nullptr,0,1);};
     mode=2;available=true;
     draw(nullptr,0,2);
-    Require(!CameraPanelOpen()&&!WindowDrawn("##camerapanel"),"The camera panel showed before F12");
+    Require(!CameraPanelOpen()&&!WindowDrawn("##camerapanel"),"The camera panel showed before Home");
     press();draw("camera-panel",0,2);
-    Require(CameraPanelOpen()&&WindowDrawn("##camerapanel"),"F12 did not open the camera panel");
+    Require(CameraPanelOpen()&&WindowDrawn("##camerapanel"),"Home did not open the camera panel");
     auto* panel=FindWindow("##camerapanel");const auto* vp=ImGui::GetMainViewport();
     Require(panel->Pos.x>=vp->Pos.x&&panel->Pos.y>=vp->Pos.y&&panel->Pos.x+panel->Size.x<=vp->Pos.x+vp->Size.x&&
             panel->Pos.y+panel->Size.y<=vp->Pos.y+vp->Size.y+1,"The camera panel left the screen");
     press();draw(nullptr,0,1);
-    Require(!CameraPanelOpen()&&!WindowDrawn("##camerapanel"),"F12 did not close the camera panel");
+    Require(!CameraPanelOpen()&&!WindowDrawn("##camerapanel"),"Home did not close the camera panel");
+    // The key is the preference's: each choice opens and closes the panel and no other choice does. F12 stays one, for
+    // a player used to it; Home is the default (the presses above).
+    {
+        const ImGuiKey keys[]={ImGuiKey_Home,ImGuiKey_End,ImGuiKey_Pause,ImGuiKey_F12};
+        static_assert(sizeof(keys)/sizeof(*keys)==netplay::PanelKeyCount,"A panel key has no key here");
+        for(int choice=0;choice<netplay::PanelKeyCount;++choice){
+            SetPanelKey(choice);
+            for(int other=0;other<netplay::PanelKeyCount;++other){
+                if(other==choice)continue;
+                io.AddKeyEvent(keys[other],true);draw(nullptr,0,1);io.AddKeyEvent(keys[other],false);draw(nullptr,0,1);
+                Require(!CameraPanelOpen(),(std::string("The ")+netplay::PanelKeyName(other)+" key opened the panel set to "+netplay::PanelKeyName(choice)).c_str());
+            }
+            io.AddKeyEvent(keys[choice],true);draw(nullptr,0,1);io.AddKeyEvent(keys[choice],false);draw(nullptr,0,1);
+            Require(CameraPanelOpen(),(std::string(netplay::PanelKeyName(choice))+" did not open the panel").c_str());
+            io.AddKeyEvent(keys[choice],true);draw(nullptr,0,1);io.AddKeyEvent(keys[choice],false);draw(nullptr,0,1);
+            Require(!CameraPanelOpen(),(std::string(netplay::PanelKeyName(choice))+" did not close the panel").c_str());
+        }
+        SetPanelKey(-1);  // A value outside the list is Home.
+        press();Require(CameraPanelOpen(),"A panel key outside the list did not fall back to Home");press();
+        Require(!CameraPanelOpen(),"Home did not close the panel after the fallback");
+    }
     // Over a replay, with nothing else over the picture (the overlay test mode, whose shots may cover the picture's
     // corners as the timeline does): the Video editor button is found by hovering down the panel's left half, then clicked.
     press();bar.on=true;mode=7;layers={};layers.trainingHud=false;layers.showMatchHud=false;draw(nullptr,0,2);
@@ -85,7 +108,7 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
         return hit;
     };
     const auto pad=[&](unsigned button){draw(nullptr,button,1);draw(nullptr,0,1);};
-    // At the menus: F12 opens the music section alone, in the panel's place.
+    // At the menus: Home opens the music section alone, in the panel's place.
     std::vector<sf4e::music::Request> asked;
     music.send=[&](const sf4e::music::Request& r){asked.push_back(r);return true;};
     auto& status=music.view.status;status.menuWorks=status.battleWorks=status.pauseWorks=true;status.place=sf4e::music::Place::Menu;
@@ -106,9 +129,9 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
     Require(controls("next").detail!=queued&&controls("previous").detail==controls("next").detail,"Next in a battle no peer shares did not say it changes the track now");
     status.live=false;status.place=sf4e::music::Place::Menu;
     draw(nullptr,0,1);
-    Require(!WindowDrawn("##musicpanel"),"The music section showed before F12");
+    Require(!WindowDrawn("##musicpanel"),"The music section showed before Home");
     press();draw("music-panel",0,2);
-    Require(CameraPanelOpen()&&WindowDrawn("##musicpanel")&&!WindowDrawn("##camerapanel"),"F12 at the menus did not open the music section alone");
+    Require(CameraPanelOpen()&&WindowDrawn("##musicpanel")&&!WindowDrawn("##camerapanel"),"Home at the menus did not open the music section alone");
     const auto* player=FindWindow("##musicpanel");
     Require(player->Pos.x>=vp->Pos.x&&player->Pos.y>=vp->Pos.y&&player->Pos.x+player->Size.x<=vp->Pos.x+vp->Size.x+1&&
             player->Pos.y+player->Size.y<=vp->Pos.y+vp->Size.y+1,"The music section left the screen");
@@ -153,16 +176,16 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
     pad(sf4e::ui::MenuInput::Back);
     Require(!WindowDrawn("MusicSettings")&&WindowDrawn("##musicpanel"),"Back did not close Music settings");
     press();draw(nullptr,0,1);
-    // With Ember's menu shown, which takes the front: F12 opens the section over it every time, not only the first.
+    // With Ember's menu shown, which takes the front: Home opens the section over it every time, not only the first.
     shell.Update(sf4e::input::MenuContext::MainMenu,sf4e::netplay::MatchState::None,false,true);shell.Open("test");cover=true;
     for(int i=0;i<3;++i){
         press();draw(nullptr,0,1);
         auto* section=FindWindow("##musicpanel");
         io.AddMousePosEvent(section->Pos.x+section->Size.x/2,section->Pos.y+section->Size.y/2);draw(nullptr,0,1);
         const auto* hovered=ImGui::GetCurrentContext()->HoveredWindow;
-        Require(CameraPanelOpen()&&hovered&&hovered->RootWindow==section,"F12 over Ember's menu left the music section under it");
+        Require(CameraPanelOpen()&&hovered&&hovered->RootWindow==section,"Home over Ember's menu left the music section under it");
         io.AddMousePosEvent(-FLT_MAX,-FLT_MAX);press();
-        Require(!CameraPanelOpen()&&!WindowDrawn("##musicpanel"),"F12 over Ember's menu did not close the music section");
+        Require(!CameraPanelOpen()&&!WindowDrawn("##musicpanel"),"Home over Ember's menu did not close the music section");
     }
     cover=false;
     // Opened from the shell (Settings' Music settings), twice: the shell hides and comes back as they close.

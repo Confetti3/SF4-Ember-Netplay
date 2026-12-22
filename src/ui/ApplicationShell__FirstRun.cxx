@@ -22,6 +22,7 @@ const char* const FirstRows[WelcomeSteps] = {"welcome-speech_on", "language", "p
 MenuEntry Answer(const char* id, const char* label, const char* detail, bool chosen) {
     auto row = Row(id, loc::T(label), loc::T(detail));
     if (chosen) row.value = loc::T("welcome.chosen");
+    row.readValue = true;
     return row;
 }
 }

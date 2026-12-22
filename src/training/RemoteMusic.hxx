@@ -14,7 +14,7 @@
 
 // The phone's Music tab (docs/design/MUSIC_PLAYER.md): GET /api/music reads
 // what plays, the choices and the tracks this PC has; POST /api/music sends
-// one of the music player's requests, as the F12 panel does. Pure: the server
+// one of the music player's requests, as the panel does. Pure: the server
 // (RemoteServer.cxx) hands the request to the runtime.
 namespace sf4e { namespace training { namespace remote {
 inline nlohmann::json MusicJson(const music::Status& status, const music::Choices& choices) {

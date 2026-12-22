@@ -6,6 +6,7 @@
 #include "OverlayPresentation.hxx"
 #include "ReplayPlaybackHud.hxx"
 #include "TrainingPanel.hxx"
+#include "../netplay/PanelKeyPreference.hxx"
 #include "../training/CameraControl.hxx"
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -39,6 +40,16 @@ PanelView s_view = PanelView::Camera, s_chosen = PanelView::Camera;
 // which gives it back as it closes. The keyboard is the game window's this
 // frame; the Training lab runs.
 OverlayPresentation* s_shell = nullptr;
+int s_panelKey = netplay::DefaultPanelKey;
+// The key that opens and closes the panel, as the preferences name it (PanelKeyName order).
+ImGuiKey PanelImGuiKey() {
+    switch (s_panelKey) {
+    case 1: return ImGuiKey_End;
+    case 2: return ImGuiKey_Pause;
+    case 3: return ImGuiKey_F12;
+    default: return ImGuiKey_Home;
+    }
+}
 bool s_settings = false, s_backToShell = false, s_focused = false, s_training = false;
 // However Music settings' window shuts (its Back, Training starting, the music
 // player no longer offered), it opens again on its first page.
@@ -219,7 +230,7 @@ void Keys(const camera::Settings& now, const ReplayBar& bar) {
         if (ImGui::IsKeyPressed(ViewKeys[i], false)) Order(ctrl ? nlohmann::json{{"saveView", i}} : nlohmann::json{{"goView", i}});
     if (!ctrl)
         for (const auto& e : Effects) if (ImGui::IsKeyPressed(e.key, false)) Order({{"effect", e.id}});
-    if (ImGui::IsKeyPressed(ImGuiKey_Home, false)) Order({{"reset", true}});
+    if (ImGui::IsKeyPressed(ImGuiKey_Backspace, false)) Order({{"reset", true}});
     if (ImGui::IsKeyPressed(ImGuiKey_Insert, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadR3, false)) Order({{"free", !now.free}});
     if (ImGui::IsKeyPressed(ImGuiKey_M, false)) s_mouse = !s_mouse;
     if (bar.on && Editing()) {
@@ -410,7 +421,7 @@ void DrawTimeline(const camera::Settings& s, const ReplayBar& bar, const Timelin
     EndPanelWindow();
 }
 // Begins the panel's window at the top right, over the timeline (`timeline` high, 0 without it): a taller panel
-// scrolls. It goes in front of Ember's menu, which a click brings to the front (else F12 opens it out of sight
+// scrolls. It goes in front of Ember's menu, which a click brings to the front (else its key opens it out of sight
 // after the first time).
 bool BeginSideWindow(const char* name, float unit, float timeline) {
     const auto* vp = ImGui::GetMainViewport();
@@ -474,7 +485,7 @@ void CameraSection(const camera::Settings& s) {
     }
     if (moved) Order({{"live", camera::OffsetsJson(o)}});
     ImGui::Spacing();
-    DrawFlow({{"Reset camera  (Home)", nullptr, [] { Order({{"reset", true}}); }},
+    DrawFlow({{"Reset camera  (Backspace)", nullptr, [] { Order({{"reset", true}}); }},
         Toggle(s.free, "Free camera: on  (Ins)", "Free camera: off  (Ins)", [&s] { Order({{"free", !s.free}}); }),
         Toggle(s_mouse, "Mouse jog: on  (M)", "Mouse jog: off  (M)", [] { s_mouse = !s_mouse; })});
 }
@@ -509,7 +520,7 @@ void EffectsSection() {
 }
 void HelpSection() {
     ImGui::PushStyleColor(ImGuiCol_Text, v2::Colors().muted);
-    ImGui::TextWrapped("F12 closes this panel. The slider at the top makes the panel and the timeline see-through.\n\nTimeline: scrubbing pauses the replay. Drag the bar to jump (back to where you have played from the fight's start). Click a diamond to pick it, drag to move it. Wheel over the bar scrubs (Shift: 10), comma steps back, K adds a key, [ and ] jump between keys.\n\nMouse (jog on, or hold Ctrl) on the picture: drag orbits, middle/right/Shift drag pans, wheel zooms. Right stick (or keypad 4/6/8/2) orbit and tilt, Shift pans, +/- or PgUp/PgDn zoom, 7/9 roll, Alt slower. Press the right stick: free camera.");
+    ImGui::TextWrapped("%s closes this panel. The slider at the top makes the panel and the timeline see-through.\n\nTimeline: scrubbing pauses the replay. Drag the bar to jump (back to where you have played from the fight's start). Click a diamond to pick it, drag to move it. Wheel over the bar scrubs (Shift: 10), comma steps back, K adds a key, [ and ] jump between keys.\n\nMouse (jog on, or hold Ctrl) on the picture: drag orbits, middle/right/Shift drag pans, wheel zooms. Right stick (or keypad 4/6/8/2) orbit and tilt, Shift pans, +/- or PgUp/PgDn zoom, 7/9 roll, Alt slower. Press the right stick: free camera.", netplay::PanelKeyName(s_panelKey));
     ImGui::PopStyleColor();
 }
 void DrawWindow(const camera::Settings& s, const ReplayBar& bar, float unit, float timeline, const PanelMusic& music) {
@@ -531,6 +542,7 @@ void DrawWindow(const camera::Settings& s, const ReplayBar& bar, float unit, flo
 bool CameraPanelOpen() { return s_open; }
 bool CameraEditorShown() { return s_reserve > 0; }
 
+void SetPanelKey(int key) { s_panelKey = netplay::ValidPanelKey(key) ? key : netplay::DefaultPanelKey; }
 PanelFrame CameraPanelFrame(const PanelViews& offered, bool training, bool focused, OverlayPresentation& shell) {
     s_offered = offered;
     s_shell = &shell;
@@ -561,7 +573,7 @@ void ShowMusicSettings(const char* why) {
 void DrawCameraPanel(const PanelFrame& frame, const std::filesystem::path& views, const ReplayBar& replay, const PanelMusic& music) {
     if (!s_fileSet) { camera::Phone().SetFile(views); s_fileSet = true; }
     s_reserve = 0;
-    if (s_focused && !ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F12, false) && !frame.offered.empty()) s_open = !s_open;
+    if (s_focused && !ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(PanelImGuiKey(), false) && !frame.offered.empty()) s_open = !s_open;
     // The video editor is drawn: the one fact the playback and this panel both read (Music settings takes the frame from it).
     const bool editor = replay.on && !frame.settings && frame.shown == PanelView::Editor;
     camera::Phone().SetEditing(editor);

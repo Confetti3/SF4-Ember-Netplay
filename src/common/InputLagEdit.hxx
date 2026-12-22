@@ -1,6 +1,6 @@
 #pragma once
 
-// Lower input lag (Player & controller, experimental; issue #77). Each battle
+// Lower input lag (Settings, Controls, Advanced; experimental; issue #77). Each battle
 // frame, the battle's network unit (Network::Unit, task "NET MAIN") stores
 // both fighters' inputs in a ring under one frame number and reads the inputs
 // to play under another (0x5CFB80). Offline it stores one frame ahead of the

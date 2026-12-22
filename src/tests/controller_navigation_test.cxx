@@ -118,6 +118,27 @@ void NativeReader() {
 }
 
 
+// MenuSide: a fresh Right on a RightSelects row is Select, a fresh Left on a
+// LeftBacks row is Back; a held direction's repeats do neither, and the other
+// direction stays an ordinary move.
+void SideSteps() {
+ MenuNavigation nav;double time=0;
+ MenuEntry head=Row("head","Head","");head.side=MenuSide::RightSelects;
+ MenuEntry row=Row("row","Row","");row.side=MenuSide::LeftBacks;
+ const std::vector<MenuEntry> rows={head,row};
+ const auto update=[&](unsigned held,double later){time+=later;return nav.Update({held,time},rows,1,true);};
+ update(0,.016);
+ Check(update(MenuInput::Left,.016).kind==MenuAction::None,"Left on a head did something");
+ update(0,.016);
+ Check(update(MenuInput::Right,.016).kind==MenuAction::Activate,"A fresh Right on a head was not Select");
+ Check(update(MenuInput::Right,.6).kind==MenuAction::None,"A held Right repeated into Select");
+ update(0,.016);nav.Focus("row",rows);
+ Check(update(MenuInput::Right,.016).kind==MenuAction::None,"Right on a row that backs did something");
+ update(0,.016);
+ const auto back=update(MenuInput::Left,.016);
+ Check(back.kind==MenuAction::Back&&!back.keyboard,"A fresh Left on a row that backs was not Back");
+ Check(update(MenuInput::Left,.6).kind==MenuAction::None,"A held Left repeated into Back");
+}
 void NavigationModel() {
  MenuNavigation nav;double time=0;std::vector<MenuEntry> rows={Row("a","A","first"),Value("b","B","1","value"),Row("disabled","Unavailable","Reason",false),ConfirmRow("delete","Delete","destructive"),TextRow("text","Name","Saved",12)};
  auto frame=[&](unsigned held){time+=.016;return nav.Update({held,time},rows);};
@@ -938,7 +959,7 @@ void TabStepping(){
  Check(StepTab(5,1,6)==0&&StepTab(0,-1,6)==5&&StepTab(2,1,6)==3&&StepTab(2,-1,6)==1,"Tabs do not wrap");
  Check(StepTab(-1,1,3)==0&&StepTab(-1,-1,3)==2&&StepTab(0,1,0)==-1&&StepTab(0,1,1)==0,"A missing or single tab steps wrongly");
  Check(TabDelta({MenuAction::Shortcut,{},{},MenuInput::PrevTab})==-1&&TabDelta({MenuAction::Shortcut,{},{},MenuInput::NextTab})==1,"LB and RB are not tab steps");
- Check(TabDelta({MenuAction::Shortcut,"tab-about"})==0&&TabDelta({MenuAction::Shortcut,{},{},MenuInput::Fighter})==0&&TabDelta({MenuAction::Adjust,{},{},MenuInput::NextTab})==0,"Another action read as a tab step");
+ Check(TabDelta({MenuAction::Shortcut,"tab-system"})==0&&TabDelta({MenuAction::Shortcut,{},{},MenuInput::Fighter})==0&&TabDelta({MenuAction::Adjust,{},{},MenuInput::NextTab})==0,"Another action read as a tab step");
 }
 // A press that a toast answers is spent there: held on, it does not act on
 // the screen once the toast lets go (MenuNavigation::Take).
@@ -965,5 +986,6 @@ void AsideEntry();
 void ProfileRecords();
 // A game's own backdrop (menu_dialog_test.cxx).
 void BackdropDrawer();
-int main(){try{NativeReader();NavigationModel();NativeCapture();PracticeFightPresses();PreferencesRevisionCounts();MenuSummonsOncePerEvent();TrainingPadChord();TrainingPadQuick();TrainingPadBoundControls();TrainingPadEventOrder();TrainingPadOwnership();TrainingFlyoutOwner();GoNowRequests();CallLifecycleOrder();GoNowFocus();GoNowBehind();DialogContract();HintPresses();DialogRepeat();KeyboardWraps();BackdropDrawer();SelectPrecedence();BoardGeometry();BoardTiesAndScrolls();ListWrap();AsideEntry();TabStepping();TakenPress();ScreenNames();ProfileRecords();std::cout<<"Controller menu model, native reader/capture, and profile record journeys passed.\n";return 0;}
+void TabStripFocus();
+int main(){try{NativeReader();NavigationModel();SideSteps();TabStripFocus();NativeCapture();PracticeFightPresses();PreferencesRevisionCounts();MenuSummonsOncePerEvent();TrainingPadChord();TrainingPadQuick();TrainingPadBoundControls();TrainingPadEventOrder();TrainingPadOwnership();TrainingFlyoutOwner();GoNowRequests();CallLifecycleOrder();GoNowFocus();GoNowBehind();DialogContract();HintPresses();DialogRepeat();KeyboardWraps();BackdropDrawer();SelectPrecedence();BoardGeometry();BoardTiesAndScrolls();ListWrap();AsideEntry();TabStepping();TakenPress();ScreenNames();ProfileRecords();std::cout<<"Controller menu model, native reader/capture, and profile record journeys passed.\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

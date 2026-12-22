@@ -8,6 +8,7 @@
 #include <cfloat>
 #include <cstring>
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -137,7 +138,7 @@ void RetrySaveOnPanelScreens() {
  };
  for (const char* screen : {"identity", "rankings", "replays", "tab-access", "awards"}) {
   Harness h; h.Frame();
-  h.Screen("tab-access/text"); h.FocusOn("scale"); h.Press(MenuInput::Right);
+  h.Screen("tab-interface/screen"); h.FocusOn("scale"); h.Press(MenuInput::Right);
   h.view.settingsError = "Disk unavailable"; h.Frame(0, 45);
   Drawn drawn;
   h.Screen(screen);
@@ -225,7 +226,7 @@ void InterfaceSizeBelowOne() {
  using namespace sf4e;
  Harness h; h.Frame();
  Drawn drawn;
- h.Screen("tab-access/text"); h.FocusOn("scale");
+ h.Screen("tab-interface/screen"); h.FocusOn("scale");
  Check(drawn.Value("scale") == "1.00x", "Interface size does not start at 1.00x");
  h.Press(MenuInput::Left);
  Check(drawn.Value("scale") == "0.95x", "Left from 1.00x did not step to 0.95x");
@@ -257,10 +258,10 @@ void MenuArtworkRow() {
  Harness h; h.Frame();
  Drawn drawn;
  Check(netplay::PlayerPreferences().menuArtwork, "Background artwork is not on by default");
- h.Screen("tab-interface/look");
+ h.Screen("tab-interface/screen");
  const auto* row = drawn.Row("menu-artwork");
- Check(drawn.rows.size() == 2 && drawn.rows[0].id == "tv" && drawn.rows[1].id == "menu-artwork" && row && row->label == loc::T("settings.menu_artwork") &&
-  row->value == loc::T("common.on") && row->detail == loc::T("settings.menu_artwork_detail"), "Look's Background artwork row is missing or out of place");
+ Check(!drawn.rows.empty() && drawn.rows.back().id == "menu-artwork" && row && row->label == loc::T("settings.menu_artwork") &&
+  row->value == loc::T("common.on") && row->detail == loc::T("settings.menu_artwork_detail"), "Screen & text's Background artwork row is missing or out of place");
  h.FocusOn("menu-artwork"); h.Press(MenuInput::Left); h.Frame(0, 45);
  Check(Is<commands::SavePreferences>(h.actions.back(), [](const commands::SavePreferences& s) { return !s.preferences.menuArtwork; }),
   "Left on Background artwork did not save it off");
@@ -269,6 +270,62 @@ void MenuArtworkRow() {
  h.Press(MenuInput::Right); h.Frame(0, 45);
  Check(Is<commands::SavePreferences>(h.actions.back(), [](const commands::SavePreferences& s) { return s.preferences.menuArtwork; }),
   "Right on Background artwork did not save it on");
+}
+// A row is a switch because its builder says so, not because its value reads
+// On: the describe-button reminder (Auto, On or Off) reading On is no switch,
+// and its Select lists all three.
+void SwitchesAreDeclared() {
+ using namespace sf4e;
+ Harness h; h.view.preferences.speech.enabled = true; h.view.preferences.speech.remind = netplay::SpeechPreferences::Always; h.Frame();
+ Drawn drawn;
+ h.Screen("tab-access/speech");
+ const auto* speech = drawn.Row("speech");
+ const auto* remind = drawn.Row("speech-remind");
+ Check(speech && MenuValueIsToggle(*speech), "Speech is not drawn as a switch");
+ Check(remind && remind->value == loc::T("common.on") && !MenuValueIsToggle(*remind), "The reminder reading On was drawn as a switch");
+ Check(remind && remind->choices.size() == 3, "The reminder's Select does not list Auto, On and Off");
+}
+// No Open step: Right on a rail head steps into the rows shown beside it,
+// Left on a row it does not change steps back out to that head, and Left on
+// a value still changes it.
+void RightEntersLeftLeaves() {
+ using namespace sf4e;
+ Harness h; h.Frame();
+ const auto& nav = h.shell.Navigation();
+ h.Screen("tab-system"); h.FocusOn("tab-system/support"); h.Press(MenuInput::Right); h.Frame();
+ Check(nav.Screen() == "tab-system/support", "Right on a rail head did not step into its rows");
+ h.Press(MenuInput::Left); h.Frame();
+ Check(nav.Screen() == "tab-system" && nav.Focus() == "tab-system/support", "Left on a row it does not change did not go back to its head");
+ h.Screen("tab-interface/screen"); h.FocusOn("scale"); const auto saves = h.actions.size();
+ h.Press(MenuInput::Right); h.Frame(0, 45); h.Press(MenuInput::Left); h.Frame(0, 45);
+ Check(nav.Screen() == "tab-interface/screen" && h.actions.size() > saves, "Left on a value left the panel instead of changing it");
+}
+// Each setting has one home: no row id shows on two Settings panels. A link
+// row names its setting and goes to it.
+void OneHomePerSetting() {
+ using namespace sf4e;
+ Harness h; h.Frame();
+ std::vector<MenuEntry> rows; SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown) { rows = shown; });
+ std::set<std::string> seen;
+ for (const char* tab : {"tab-account", "tab-controls", "tab-gameplay", "tab-interface", "tab-audio", "tab-access", "tab-system"}) {
+  h.Screen(tab);
+  std::vector<std::string> panels;
+  for (const auto& head : rows) panels.push_back(head.id);
+  Check(!panels.empty(), "A Settings tab has no panels");
+  for (const auto& panel : panels) {
+   h.Screen(panel.c_str());
+   for (const auto& row : rows) {
+    // A link out (LinkRow) is a way to a place, not a setting: Discord's server ends Connections and joins Ember's links on Support.
+    if (row.id == "retry-save" || row.id.compare(0, 5, "link-") == 0) continue;
+    Check(seen.insert(row.id).second, ("Setting " + row.id + " shows on two Settings panels").c_str());
+   }
+  }
+ }
+ for (const auto& [link, target] : {std::pair{"goto-tv", "tv"}, std::pair{"goto-scale", "scale"}}) {
+  h.Screen("tab-access/help"); h.Choose(link); h.Frame();
+  Check(h.shell.Navigation().Screen() == "tab-interface/screen" && h.shell.Navigation().Focus() == target, "A Help link did not go to its setting");
+ }
+ SetMenuEntriesProbe({});
 }
 }
 // Each journey owns a Harness and with it the ImGui context, so they run one after another.
@@ -287,7 +344,7 @@ void EmberLinks() {
    return Is<commands::Service>(a, [&](const commands::Service& s) { return s.service == ServiceAction::OpenLink && s.link && std::string(s.link->id) == id; }); });
  };
  {
-  Harness h; Drawn drawn; h.Screen("tab-about/about"); h.Frame(0, 3);
+  Harness h; Drawn drawn; h.Screen("about"); h.Frame(0, 3);
   const auto at = std::find_if(drawn.rows.begin(), drawn.rows.end(), [](const MenuEntry& e) { return e.id == "problem-report"; }) - drawn.rows.begin();
   bool ordered = at + static_cast<std::ptrdiff_t>(Links.size()) + 1 < static_cast<std::ptrdiff_t>(drawn.rows.size());
   for (std::size_t i = 0; ordered && i < Links.size(); ++i) {
@@ -363,7 +420,7 @@ void EmberLinks() {
 // still pointer and the next small move would focus another row. Down on the
 // pad still brings the focus into view.
 void PointerFocusKeepsScroll() {
- const char* panels[] = {"tab-interface/look", "tab-interface/match-hud", "tab-interface/sounds", "tab-access/text", "tab-player/controls", "tab-matches/defaults"};
+ const char* panels[] = {"tab-interface/screen", "tab-interface/room-layout", "tab-interface/match-hud", "tab-gameplay/defaults", "tab-controls/controller", "tab-controls/buttons"};
  const auto rows = [] {
   ImGuiWindow* found = nullptr;
   for (auto* w : GImGui->Windows) if (w->Active && std::strstr(w->Name, "settings rows")) found = w;
@@ -399,7 +456,7 @@ void PointerFocusKeepsScroll() {
 void TypedLetterScrollsAfterPointer() {
  // Narrow, the countries stand under the letters, below the fold.
  Harness h; h.imgui.io.DisplaySize = ImVec2(560, 420);
- h.Screen("tab-player/country"); h.Choose("country"); h.Frame(0, 3);
+ h.Screen("tab-account/country"); h.Choose("country"); h.Frame(0, 3);
  Check(h.shell.Navigation().Screen() == "country", "The country picker did not open");
  ImGuiWindow* list = nullptr;
  for (auto* w : GImGui->Windows) if (w->Active && w->ScrollMax.y > 0 && std::strstr(w->Name, "EmberShell/")) list = w;
@@ -423,7 +480,7 @@ void TypedLetterScrollsAfterPointer() {
 // it, and the list scrolls it into view.
 void TypedLetterReturnsToPointedCountry() {
  Harness h; Drawn drawn; h.imgui.io.DisplaySize = ImVec2(560, 420);
- h.Screen("tab-player/country"); h.Choose("country"); h.Frame(0, 3);
+ h.Screen("tab-account/country"); h.Choose("country"); h.Frame(0, 3);
  ImGuiWindow* list = nullptr;
  for (auto* w : GImGui->Windows) if (w->Active && w->ScrollMax.y > 0 && std::strstr(w->Name, "EmberShell/")) list = w;
  Check(list != nullptr, "The narrow country picker does not scroll");
@@ -459,7 +516,7 @@ void TypedLetterReturnsToPointedCountry() {
 // shell's own move (Prefer), and the list scrolls that country into view.
 void ClickedLetterScrollsToItsCountry() {
  Harness h; Drawn drawn; h.imgui.io.DisplaySize = ImVec2(560, 420);
- h.Screen("tab-player/country"); h.Choose("country"); h.Frame(0, 3);
+ h.Screen("tab-account/country"); h.Choose("country"); h.Frame(0, 3);
  ImGuiWindow* list = nullptr;
  for (auto* w : GImGui->Windows) if (w->Active && w->ScrollMax.y > 0 && std::strstr(w->Name, "EmberShell/")) list = w;
  std::string letter;
@@ -487,4 +544,7 @@ void SettingsJourneys() {
  InterfaceSizeBelowOne();
  MenuArtworkRow();
  EmberLinks();
+ SwitchesAreDeclared();
+ OneHomePerSetting();
+ RightEntersLeftLeaves();
 }

@@ -438,6 +438,7 @@ static void DrawApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snap
     view.padLayerPending = snapshot.padLayerPending; view.runningControllerLayer = snapshot.runningControllerLayer;
     view.gameThemes = snapshot.gameThemes;
     view.gameThemeNotes = snapshot.gameThemeNotes;
+    view.music = snapshot.music;
     view.pads = snapshot.pads; view.captureCandidate = snapshot.captureCandidate;
     view.inputCapture = snapshot.inputCapture;
     view.controllerReady = snapshot.controllerReady;
@@ -504,7 +505,6 @@ static void DrawApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snap
 			sf4e::selection::ToNative(pick, lobbyConditions);
 			return true;
 		}
-		if (std::holds_alternative<sf4e::ui::OpenMusicSettings>(action)) { sf4e::ui::ShowMusicSettings("Music settings"); return true; }
 		// Training select's Start: the main menu enters Training with these
 		// once it is idle (GameEvents::TrainingMode). Not from a room or match.
 		if (std::holds_alternative<sf4e::ui::StartTraining>(action)) {
@@ -643,7 +643,8 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // A replay the game plays, not for a video: its keys are Ember's, and training's own keys stay off.
     const auto& playback = snapshot.replays.playback;
     const bool replayKeys = playback.playback && !playback.exporting;
-    // The F12 panel's view, decided once before anything reads the input; every owner below reads it.
+    sf4e::ui::SetPanelKey(snapshot.preferences.panelKey);
+    // The panel's view, decided once before anything reads the input; every owner below reads it.
     const auto panel = sf4e::ui::CameraPanelFrame(sf4e::ui::OfferedViews(training.available, replayKeys, frame->ggpoSessionActive && frame->localFighter), training.available, focused, presentation);
     const auto menuShown = [&] { return sf4e::ui::MenuShown(presentation.Visible(), panel); };  // as shown at each use
     controllerNavigation.Update(snapshot.menuController, sf4e::input::ControllerMenuAvailable(snapshot.menuContext),

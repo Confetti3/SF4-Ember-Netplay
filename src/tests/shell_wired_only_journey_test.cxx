@@ -35,7 +35,7 @@ void WiredOnlyJourney() {
  h.FocusOn("visibility");h.Press(MenuInput::Right);
  Check(row("wired-only")!=rows.end(),"Public Create did not offer Wired players only");
  h.Press(MenuInput::Left);
- h.Screen("tab-matches/defaults");
+ h.Screen("tab-gameplay/defaults");
  Check(row("wired-only")!=rows.end(),"Gameplay defaults did not offer Wired players only");
  // In the room: the host turns it on in Room settings.
  room::Member me,other;me.id=1;me.name="Me";me.host=true;me.link=NetworkLink::Wireless;other.id=2;other.name="Other";
@@ -89,7 +89,7 @@ void MaxPingJourney() {
  const auto* hosted=h.actions.empty()?nullptr:As<commands::HostRoom>(h.actions.back());
  Check(hosted&&hosted->charter.maxPingMs==100,"Create room did not ask for a Max ping of 100 ms");
  Check(hosted&&netplay::RoomPreferences(hosted->preferences).at("maxPingMs")==100,"Max ping did not reach the saved defaults");
- h.Screen("tab-matches/defaults");
+ h.Screen("tab-gameplay/defaults");
  Check(row("max-ping")!=rows.end()&&row("max-ping")->value==loc::Tf("room.latency.value",100),"Gameplay defaults did not offer Max ping, as saved");
  // In the room: the host changes it in Room settings.
  room::Member me,other;me.id=1;me.name="Me";me.host=true;other.id=2;other.name="Other";
@@ -220,7 +220,7 @@ void PrivacyJourney() {
  Check(row("privacy")==rows.end(),"Public Create offered Privacy");
  h.Press(MenuInput::Left);
  Check(row("privacy")!=rows.end(),"Private Create lost Privacy");
- h.Screen("tab-matches/defaults");
+ h.Screen("tab-gameplay/defaults");
  Check(row("privacy")!=rows.end()&&row("privacy")->value==loc::T("room.privacy.hidden"),"Gameplay defaults did not offer Privacy, as saved");
  // In the room: the host changes it in Room settings.
  room::Member me,other;me.id=1;me.name="Me";me.host=true;other.id=2;other.name="Other";

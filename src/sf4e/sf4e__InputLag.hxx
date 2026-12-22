@@ -1,6 +1,6 @@
 #pragma once
 
-// Lower input lag and its keyboard row (Player & controller, experimental).
+// Lower input lag and its keyboard row (Settings, Controls, Advanced; experimental).
 // - The battle: the game's own frame of input delay goes (common/InputLagEdit.hxx).
 //   Decided once per battle, before its first frame, and undone when it closes:
 //   a room's match by the match's flag, which its fighters and spectators all

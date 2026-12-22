@@ -525,9 +525,6 @@ msgstr "Hauptcharakter wählen"
 msgid "screen.about"
 msgstr "Hilfe & Info"
 
-msgid "screen.discord"
-msgstr "Discord"
-
 msgid "screen.room_invitation"
 msgstr "Raumeinladung"
 
@@ -632,9 +629,6 @@ msgstr "Relay"
 
 msgid "network.relay_chip"
 msgstr "Relay: {0}"
-
-msgid "network.relay_detail"
-msgstr "Der Relay-Server, der Ihrem Spiel hilft, andere Spieler zu finden. Spielverkehr läuft nur darüber, wenn keine direkte Verbindung möglich ist."
 
 msgid "network.relay_connected"
 msgstr "{0} · verbunden"
@@ -880,7 +874,7 @@ msgid "replays.share"
 msgstr "Meine Replays teilen"
 
 msgid "replays.share_detail"
-msgstr "Sendet die Kämpfe, die du ab jetzt spielst, an das öffentliche Replay-Archiv deiner Bridge, mit deinem Namen und deinem Land; ein Gegner wird nur genannt, wenn er ebenfalls teilt. Organisierte Turnierkämpfe werden immer geteilt, mit den Namen beider Spieler. Archivierte Kämpfe, in denen beide Spieler genannt sind, können auch auf Embers YouTube-Kanal gezeigt werden. Wird nur geteilt, solange du mit Discord angemeldet bist (Einstellungen > Online > Discord)."
+msgstr "Sendet die Kämpfe, die du ab jetzt spielst, an das öffentliche Replay-Archiv deiner Bridge, mit deinem Namen und deinem Land; ein Gegner wird nur genannt, wenn er ebenfalls teilt. Organisierte Turnierkämpfe werden immer geteilt, mit den Namen beider Spieler. Archivierte Kämpfe, in denen beide Spieler genannt sind, können auch auf Embers YouTube-Kanal gezeigt werden. Wird nur geteilt, solange du mit Discord angemeldet bist (Einstellungen > Konto > Verbindungen)."
 
 msgid "replays.link"
 msgstr "Replay aus dem Link abspielen"
@@ -2343,6 +2337,12 @@ msgstr "Hinweis zum Menükürzel"
 msgid "settings.shortcut_hint_detail"
 msgstr "Zeigt einige Sekunden lang F10 oder Start, wenn sich Embers Menü schließt, damit Sie wissen, wie Sie es wieder öffnen."
 
+msgid "settings.panel_key"
+msgstr "Taste für Video, Kamera und Musik"
+
+msgid "settings.panel_key_detail"
+msgstr "Die Taste, die das Fenster für Video, Kamera und Musik öffnet und schließt. Standard ist Pos1, weil Steam F12 für Screenshots nutzt."
+
 msgid "settings.interface_size"
 msgstr "Oberflächengröße"
 
@@ -2536,7 +2536,7 @@ msgid "room.table_closed"
 msgstr "Tisch geschlossen"
 
 msgid "controller.disconnected"
-msgstr "Controller getrennt. Verbinde ihn erneut oder wähle einen anderen unter Einstellungen > Spieler & Controller."
+msgstr "Controller getrennt. Verbinde ihn erneut oder wähle einen anderen unter Einstellungen > Steuerung."
 
 msgid "controller.none"
 msgstr "Spielgerät wählen"
@@ -4051,7 +4051,7 @@ msgid "room.waiting_other_seat"
 msgstr "Warten auf Gegner am anderen Platz. Sie können inzwischen den Charakter wechseln."
 
 msgid "room.controller_required"
-msgstr "Controller unter Einstellungen > Spieler & Controller zuweisen oder neu verbinden."
+msgstr "Controller unter Einstellungen > Steuerung zuweisen oder neu verbinden."
 
 msgid "room.ready.cancel_detail"
 msgstr "Sie sind BEREIT. Wählen Sie zum Aufheben und dann Charakter wechseln."
@@ -6519,9 +6519,6 @@ msgstr "Start {0} F"
 msgid "training.start_unknown"
 msgstr "Start --"
 
-msgid "settings.training_replays"
-msgstr "Training und Replays"
-
 msgid "speech.setting"
 msgstr "Sprachausgabe"
 
@@ -7143,9 +7140,6 @@ msgstr "Das Spiel ist beim Laden der Haar- und Stoffphysik eines Kämpfers abges
 msgid "launcher.start_failed_sending"
 msgstr "Spielstart oder Injection fehlgeschlagen. Problemberichte senden ist eingeschaltet, daher wird der Bericht gesendet. Das Launcher-Log liegt in %APPDATA%\\sf4e\\logs."
 
-msgid "reports.settings_title"
-msgstr "Problemberichte"
-
 msgid "reports.sent_list"
 msgstr "Gesendete Berichte"
 
@@ -7165,7 +7159,7 @@ msgid "reports.send_always"
 msgstr "Immer senden"
 
 msgid "reports.send_always_detail"
-msgstr "Sendet diesen Bericht und ab jetzt den Bericht jedes weiteren Absturzes ohne Nachfrage, mit dem kleinen Dump, wenn der Absturz einen geschrieben hat. Der Dump enthält rohen Speicher der Threads des Spiels und kann private Angaben enthalten, die anders als in den Logs nicht entfernt werden. Höchstens {0} gehen in 24 Stunden ohne Nachfrage raus, und jeder gesendete Bericht zählt mit. Abschalten unter Einstellungen, Problemberichte."
+msgstr "Sendet diesen Bericht und ab jetzt den Bericht jedes weiteren Absturzes ohne Nachfrage, mit dem kleinen Dump, wenn der Absturz einen geschrieben hat. Der Dump enthält rohen Speicher der Threads des Spiels und kann private Angaben enthalten, die anders als in den Logs nicht entfernt werden. Höchstens {0} gehen in 24 Stunden ohne Nachfrage raus, und jeder gesendete Bericht zählt mit. Abschalten unter Einstellungen, Konto > Privatsphäre."
 
 msgid "reports.dump_included"
 msgstr "Absturz-Dump: enthalten."
@@ -7261,7 +7255,7 @@ msgid "controller.connected"
 msgstr "{0} ist verbunden."
 
 msgid "controller.connected_keyboard"
-msgstr "{0} ist verbunden. Du spielst mit der Tastatur; zum Wechseln nutze Controller wechseln unter Einstellungen > Spieler & Controller."
+msgstr "{0} ist verbunden. Du spielst mit der Tastatur; zum Wechseln nutze Controller wechseln unter Einstellungen > Steuerung."
 
 msgid "controller.connected_unmapped"
 msgstr "{0} ist verbunden. Öffne Ember, um seine Tasten einzurichten."
@@ -7312,7 +7306,7 @@ msgid "controllers.game_reads"
 msgstr "Das Spiel liest Controller"
 
 msgid "controllers.game_reads_detail"
-msgstr "Controller vom Spiel lesen lassen ist eingeschaltet, daher richtet Ember Controller weder ein noch testet es sie. Schalte es unter Spieler & Controller aus und starte das Spiel neu."
+msgstr "Controller vom Spiel lesen lassen ist eingeschaltet, daher richtet Ember Controller weder ein noch testet es sie. Schalte es unter Steuerung aus und starte das Spiel neu."
 
 msgid "controllers.none"
 msgstr "Keine Controller verbunden"
@@ -9133,32 +9127,17 @@ msgstr "Größe des Bildes"
 msgid "settings.picture_size_detail"
 msgstr "Wie groß das Bild des beobachteten Spiels ist. Mit der Maus können Sie auch an seinem Griff ziehen."
 
-msgid "settings.tab.player"
-msgstr "Spieler"
-
-msgid "settings.tab.matches"
-msgstr "Matches"
-
 msgid "settings.tab.interface"
 msgstr "Oberfläche"
+
+msgid "settings.tab.audio"
+msgstr "Audio"
 
 msgid "settings.tab.accessibility"
 msgstr "Barrierefreiheit"
 
-msgid "settings.tab.online"
-msgstr "Online"
-
-msgid "settings.tab.about"
-msgstr "Info"
-
-msgid "settings.group.look"
-msgstr "Aussehen"
-
 msgid "settings.group.sounds"
 msgstr "Töne"
-
-msgid "settings.group.text"
-msgstr "Text und Sprache"
 
 msgid "settings.group.help"
 msgstr "Hilfe auf dem Bildschirm"
@@ -9174,6 +9153,45 @@ msgstr "Bereich öffnen"
 
 msgid "settings.panel.close_action"
 msgstr "Bereich schließen"
+
+msgid "settings.tab.controls"
+msgstr "Steuerung"
+
+msgid "settings.tab.gameplay"
+msgstr "Spiel"
+
+msgid "settings.tab.system"
+msgstr "System"
+
+msgid "settings.tab.account"
+msgstr "Konto"
+
+msgid "settings.group.controller"
+msgstr "Controller"
+
+msgid "settings.group.buttons"
+msgstr "Tasten"
+
+msgid "settings.group.advanced"
+msgstr "Erweitert"
+
+msgid "settings.group.screen"
+msgstr "Bildschirm und Text"
+
+msgid "settings.group.watched"
+msgstr "Zugeschautes Spiel"
+
+msgid "settings.group.privacy"
+msgstr "Privatsphäre"
+
+msgid "settings.group.connections"
+msgstr "Verbindungen"
+
+msgid "settings.group.support"
+msgstr "Support"
+
+msgid "settings.link_detail"
+msgstr "Diese Einstellung liegt unter {0} · {1}. Auswählen führt dorthin."
 
 msgid "class.developer"
 msgstr "Dev"
@@ -10580,7 +10598,7 @@ msgid "public.failure.sanctioned"
 msgstr "Ein Fall eines Moderators hält Sie von öffentlichen Räumen fern. Öffnen Sie Öffentliche Räume, um zu sehen, warum."
 
 msgid "public.failure.discord_required"
-msgstr "Öffentliche Räume benötigen ein verbundenes Discord-Konto. Discord verbinden in Einstellungen > Online > Discord zuerst."
+msgstr "Öffentliche Räume benötigen ein verbundenes Discord-Konto. Discord verbinden in Einstellungen > Konto > Verbindungen zuerst."
 
 msgid "public.failure.discord_too_new"
 msgstr "Ihr Discord-Konto ist für öffentliche Räume noch zu neu. Versuchen Sie es in einigen Tagen erneut."
@@ -10589,7 +10607,7 @@ msgid "public.failure.steam_required"
 msgstr "Öffentliche Räume benötigen Ihr Steam-Konto. Starten Sie das Spiel über Steam."
 
 msgid "public.failure.account_required"
-msgstr "Öffentliche Räume benötigen Ihr Steam-Konto oder ein verbundenes Discord-Konto. Starten Sie das Spiel über Steam oder verbinden Sie Discord unter Einstellungen > Online > Discord."
+msgstr "Öffentliche Räume benötigen Ihr Steam-Konto oder ein verbundenes Discord-Konto. Starten Sie das Spiel über Steam oder verbinden Sie Discord unter Einstellungen > Konto > Verbindungen."
 
 msgid "public.failure.name_refused"
 msgstr "Dieser Raumname ist nicht erlaubt. Wählen Sie einen anderen."
