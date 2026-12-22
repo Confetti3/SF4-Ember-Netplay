@@ -596,6 +596,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
     sf4e::Payload payload{};
     bool writeStreamHost = false, offline = false, updates = false, recovery = false, updateError = false, discordLaunch = false, hostPublicRoom = false;
     DWORD waitPid = 0;
+    int streamTable = -1;
     std::string localeOverride, joinUri;
     std::vector<std::string> offerWords;
     CLI::App app("SF4 Ember Netplay for Ultra Street Fighter IV", "Launcher");
@@ -604,6 +605,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
     app.add_flag("--console", payload.args.bShowConsole, "Show diagnostic logging.");
     app.add_flag("--offline", offline, "Start at the native game menu without networking.");
     app.add_flag("--host-public-room", hostPublicRoom, "Open the last public room created again, and again whenever it closes, watching its games (a stream PC).");
+    app.add_option("--stream-table", streamTable, "On a stream PC: show this table of its room by choice (1-8), or 0 to follow the room's games again. Goes to the running game only.")->check(CLI::Range(0, 8));
     app.add_flag("--write-stream-host", writeStreamHost, "Write the stream PC control panel to %APPDATA%\\sf4e\\stream-host and show that folder.");
     app.add_flag("--updates", updates, "Open update and recovery controls.");
     app.add_flag("--recovery", recovery, "Open launch recovery controls.");
@@ -628,6 +630,14 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
     if (!localeOverride.empty() && sf4e::loc::ValidPreference(localeOverride)) {
         languagePreference = localeOverride;
         sf4e::loc::SetActive(sf4e::platform::ResolveUiLocale(languagePreference));
+    }
+    // The control panel's table ask, for the game it started (StreamTableSlot).
+    if (streamTable >= 0) {
+        const sf4e::platform::StreamTableSlot slot{static_cast<unsigned char>(streamTable)};
+        const bool handed = sf4e::platform::DeliverSlot(slot, sf4e::platform::StreamTableSectionName(), sf4e::platform::StreamTableEventName());
+        if (handed) spdlog::info("Handed stream table {} to the running game", streamTable);
+        else spdlog::warn("No stream PC game is running to take stream table {}", streamTable);
+        return handed ? 0 : 1;
     }
     // The control panel is embedded here, not shipped as a package file (cmake/sf4e_stream_host.cmake).
     if (writeStreamHost) {

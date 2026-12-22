@@ -955,18 +955,25 @@ int main() {
             CHECK(!sf4e::netplay::ReadRoomPreferences(bad, read));
         }
     }
-    // The last public room's type and template, for a stream PC: written only
-    // when not Classic or none, and a type past King is refused.
+    // The last public room's type and template, and the table a stream PC is
+    // locked to: written only when not Classic, none or 0, and a type past
+    // King or a table past the last is refused.
     {
         CHECK(!result["roomDefaults"].contains("publicType") && !result["roomDefaults"].contains("publicTemplate"));
         auto last = defaults;
-        last.publicRoomType = sf4e::room::RoomType::King; last.publicRoomTemplate = "Stream"; last.publicArcadeTables = 1;
+        last.publicRoomType = sf4e::room::RoomType::King; last.publicRoomTemplate = "Stream"; last.publicArcadeTables = 1; last.streamTable = 3;
         const Json document{{"roomDefaults", sf4e::netplay::RoomPreferences(last)}};
         sf4e::netplay::PlayerPreferences read;
-        CHECK(sf4e::netplay::ReadRoomPreferences(document, read) && read.publicRoomType == sf4e::room::RoomType::King && read.publicRoomTemplate == "Stream" && read.publicArcadeTables == 1);
+        CHECK(sf4e::netplay::ReadRoomPreferences(document, read) && read.publicRoomType == sf4e::room::RoomType::King && read.publicRoomTemplate == "Stream" && read.publicArcadeTables == 1 && read.streamTable == 3);
+        CHECK(!result["roomDefaults"].contains("streamTable"));
         auto bad = document;
         bad["roomDefaults"]["publicType"] = 3;
         CHECK(!sf4e::netplay::ReadRoomPreferences(bad, read));
+        for (const Json& invalid : {Json(9), Json(-1), Json("3")}) {
+            bad = document;
+            bad["roomDefaults"]["streamTable"] = invalid;
+            CHECK(!sf4e::netplay::ReadRoomPreferences(bad, read));
+        }
     }
     for (const Json& invalid : {Json{{"capacity", 17}}, Json{{"capacity", 258}}, Json{{"capacity", 2.5}},
         Json{{"format", 257}}, Json{{"format", 11}}, Json{{"rotation", -1}}, Json{{"rotation", 3}}, Json{{"name", std::string(65, 'x')}}, Json{{"public", "yes"}},

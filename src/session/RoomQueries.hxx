@@ -456,6 +456,12 @@ inline std::uint32_t SetGoal(const Snapshot& room, const Table& table) {
 	return (std::max)(static_cast<std::uint32_t>(table.rules.format), RulesOf(room).setAlwaysEnds ? 1u : 0u);
 }
 
+// A set with a length is part played at `table`: the room resets the score
+// when a set ends (Table::lastSet), so a score means it is still open.
+inline bool SetOpen(const Snapshot& room, const Table& table) {
+	return SetGoal(room, table) && (table.score[0] || table.score[1]);
+}
+
 // Whether the game that just ended with `result` leaves the pair to fight on in
 // place, rather than ending the set for the room to rotate.
 inline bool RematchInPlaceOffered(const Snapshot& room, const Table& table, MatchResult result) {

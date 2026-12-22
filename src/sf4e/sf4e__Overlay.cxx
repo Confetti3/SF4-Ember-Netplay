@@ -347,6 +347,7 @@ static void FillBackgroundView(sf4e::ui::ShellView& view, const sf4e::NetplayFac
     view.identityTicket = snapshot.identityTicket; view.identityRequest = snapshot.identityRequest;
     view.identityRefusal = snapshot.identityRefusal;
     view.hostPublicRoom = snapshot.hostPublicRoom;
+    view.streamTableAsked = snapshot.streamTableAsked; view.streamTableSequence = snapshot.streamTableSequence;
 }
 
 // Hidden, the shell still takes identity answers, ends a cancelled Discord

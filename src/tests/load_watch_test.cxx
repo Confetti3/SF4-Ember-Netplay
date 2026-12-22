@@ -60,11 +60,15 @@ static void TestSlowLoadThatFinishesIsRecovered() {
 static void TestCloseEndsTheWatch() {
 	LoadWatch watch;
 	watch.LoadStarted(0);
-	watch.BattleClosed(10);
+	CHECK(!watch.BattleClosed(10));
 	CHECK(!watch.Tick(SecondStallMs));
 	watch.LoadStarted(0);
 	CHECK(watch.Tick(FirstStallMs));
-	watch.BattleClosed(FirstStallMs + 1);
+	// A reported stall that closes says so, once: the stream host panel
+	// counts the load as over on that line.
+	auto report = watch.BattleClosed(FirstStallMs + 1);
+	CHECK(report && report->kind == ReportKind::Abandoned && report->elapsedMs == FirstStallMs + 1);
+	CHECK(!watch.BattleClosed(FirstStallMs + 2));
 	CHECK(!watch.Tick(SecondStallMs));
 	CHECK(!watch.FirstFrame(SecondStallMs));
 }

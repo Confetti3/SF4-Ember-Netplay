@@ -133,6 +133,27 @@ void StreamPcFollowsByItself() {
  Check(f.Watches(from)==std::vector<int>{2},"A stream PC did not follow the room by itself");
 }
 
+// A stream PC locked to table 1 from that table's options stays there while
+// table 3 plays, saves the choice, and the board offers Unlock; the control panel's ask to
+// follow the room again (Launcher --stream-table 0) sends it to table 3.
+void StreamPcLocksToATable() {
+ FollowRoom f(39);auto& h=f.h;
+ h.view.hostPublicRoom=true;
+ f.TableOptions("table-0");
+ auto from=h.actions.size();
+ h.Choose("stream-lock-0");
+ h.Wait(room::FollowMoveTimeoutMs/1000.f+.5f);h.Frame(0,3);
+ Check(f.Watches(from).empty(),"A stream PC locked to table 1 moved to the game on table 3");
+ // A room leaves the choice open to save (PlayerPreferences::CopyRoomSettings).
+ const bool saved=std::any_of(h.actions.begin()+from,h.actions.end(),[](const ShellAction& a){const auto* save=As<commands::RoomSettings>(a);return save&&save->preferences.streamTable==1;});
+ Check(saved,"The locked table was not saved in the room");
+ h.Screen("room");f.Capture();
+ Check(f.Row("stream-unlock")&&f.Row("stream-unlock")->label==loc::Tf("room.stream_unlock",1),"The board did not offer Unlock the stream");
+ h.view.streamTableAsked=0;h.view.streamTableSequence=1;
+ from=h.actions.size();h.Frame(0,3);
+ Check(f.Watches(from)==std::vector<int>{2},"The control panel's unlock did not send the stream to the room's game");
+}
+
 // A lock-in pressed on an older snapshot than Follow the room's press lands
 // after following started, while following's move to table 2 is still on
 // its way: following ends there, never holding the start, and Release
@@ -201,6 +222,7 @@ void FollowJourneys() {
  FollowFromBoardAndOptions();
  FollowWhileHidden();
  StreamPcFollowsByItself();
+ StreamPcLocksToATable();
  LockInLandsAfterFollow();
  StopWatchingBeatsMove();
  StopWatchingOnTheDueFrame();

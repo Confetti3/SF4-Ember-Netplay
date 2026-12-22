@@ -538,8 +538,13 @@ void ApplicationShell::RoomBoardRows(std::vector<MenuEntry>& rows,const RoomScre
     viewOnly||RoomTakesNow(v,ActionKind::Unwatch,static_cast<std::size_t>(v.watchedGame.table))));
   }
   // While it watches by choice, a member can follow the room, and stop. A
-  // tournament's room seats and places everyone itself.
-  if(!c.tournamentRoom&&(follow_.On()||room::WatchedTable(s,s.localMember)>=0))rows.push_back(FollowRow(v));
+  // tournament's room seats and places everyone itself. A stream PC can lock
+  // to the table it shows.
+  if(!c.tournamentRoom&&(follow_.On()||room::WatchedTable(s,s.localMember)>=0)){
+   rows.push_back(FollowRow(v));
+   const int shown=follow_.On()?follow_.Followed(s):room::WatchedTable(s,s.localMember);
+   if(v.hostPublicRoom&&(shown>=0||preferences_.streamTable))rows.push_back(StreamLockRow(shown));
+  }
  }
  // A public room has no replacement: when its host is gone the room closes.
  if(v.session.recovery==netplay::Recovery::ReplacementOffered&&!s.serverOwned)
@@ -686,7 +691,7 @@ void ApplicationShell::RoomTableRows(std::vector<MenuEntry>& rows,const RoomScre
     if(!queued&&!boundTable){
      tableRow(watching?room::ActionKind::Unwatch:room::ActionKind::Watch,watching?"unwatch":"watch",
       watching?"room.stop_watching":"room.watch_next");
-     if(!elsewhere&&!c.tournamentRoom)rows.push_back(FollowRow(v));
+     if(!elsewhere&&!c.tournamentRoom){rows.push_back(FollowRow(v));if(v.hostPublicRoom)rows.push_back(StreamLockRow(selectedTable_));}
     }
     // A watcher's lock-in is never fenced: the one still leaving the last
     // game is exactly who it is for. A follower has none, since it moves.

@@ -338,8 +338,8 @@ struct PlayerPreferences {
     float interfaceScale = 1.f;
     // Takes `from`'s settings a room leaves open, as they change nothing about
     // play: the button layouts, the room board's layout, the chat filter, fight
-    // chat and the watched game's picture, which the board's grips, Hide and Show, More… and
-    // Settings › Interface › Room layout change in a room
+    // chat, the watched game's picture and a stream PC's locked table, which the board's grips,
+    // Hide and Show, More…, Lock the stream and Settings › Interface › Room layout change in a room
     // (commands::RoomSettings). The shell sends these alone while a room
     // locks the rest (OnlyRoomSettingsChanged), and the runtime saves these
     // alone then (SaveRoomSettings), both while netplay::RoomSettingsOpen holds.
@@ -348,7 +348,7 @@ struct PlayerPreferences {
         roomColumn = from.roomColumn; roomSplit = from.roomSplit;
         roomShowMembers = from.roomShowMembers; roomShowChat = from.roomShowChat; roomTableGrid = from.roomTableGrid;
         roomCharacterPictures = from.roomCharacterPictures; chatFilter = from.chatFilter; fightChat = from.fightChat;
-        pictureMode = from.pictureMode; pictureSpot = from.pictureSpot;
+        pictureMode = from.pictureMode; pictureSpot = from.pictureSpot; streamTable = from.streamTable;
     }
     SpeechPreferences speech;
     FightChatPreferences fightChat;
@@ -385,6 +385,9 @@ struct PlayerPreferences {
     room::RoomType publicRoomType = room::RoomType::Classic;
     int publicArcadeTables = static_cast<int>(room::TableCount);
     std::string publicRoomTemplate;
+    // The table a stream PC shows by choice (1 to TableCount), 0 to follow
+    // the room's games (room::NextLockedTable).
+    int streamTable = 0;
     static std::string HexOf(std::uint32_t value) { char text[9]; std::snprintf(text, sizeof text, "%X", static_cast<unsigned>(value)); return text; }
     // The first check that fails, named for the log; empty when every one passes.
     std::string InvalidPart() const {
@@ -403,7 +406,7 @@ struct PlayerPreferences {
         if (!ValidPanelKey(panelKey) || matchHudSize < 0 || matchHudSize > 2 || matchHudAnchor < 0 || matchHudAnchor > MaxMatchHudAnchor || matchHudLayout < 0 || matchHudLayout > 1 || pictureSpot < 0 || pictureSpot > 11 || pictureMode < PictureSmall || pictureMode > PictureOff || roomColumn < MinRoomColumn || roomColumn > MaxRoomColumn || roomSplit < MinRoomSplit || roomSplit > MaxRoomSplit || matchHudNameOffset < -MaxMatchHudNameOffset || matchHudNameOffset > MaxMatchHudNameOffset || readySoundVolume < 10 || readySoundVolume > 100 || !(interfaceScale >= MinInterfaceScale && interfaceScale <= MaxInterfaceScale)) return "interface or match HUD setting";
         if (!lobby.Valid()) return "lobby settings";
         if (roomName.empty() || roomName.size() > 64 || roomCapacity < 2 || roomCapacity > static_cast<int>(room::MaxMembers) ||
-            roomTableCount < 1 || roomTableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(roomMaxPingMs) || publicRoomType > room::RoomType::King || publicArcadeTables < 1 || publicArcadeTables > static_cast<int>(room::TableCount) || publicRoomTemplate.size() > 32) return "room defaults";
+            roomTableCount < 1 || roomTableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(roomMaxPingMs) || publicRoomType > room::RoomType::King || publicArcadeTables < 1 || publicArcadeTables > static_cast<int>(room::TableCount) || publicRoomTemplate.size() > 32 || streamTable < 0 || streamTable > static_cast<int>(room::TableCount)) return "room defaults";
         for (unsigned char c : displayName) if (c < 32 || c == 127) return "display name characters";
         for (unsigned char c : roomName) if (c < 32 || c == 127) return "room name characters";
         if (cardDevice < 0 || cardDevice > 5 || (cardLooking & ~profiles::LookingBitsAll) != 0 || profiles::LookingCount(cardLooking) > profiles::MaxLooking ||
