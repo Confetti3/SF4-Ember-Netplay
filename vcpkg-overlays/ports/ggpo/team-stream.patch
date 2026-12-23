@@ -1,0 +1,21 @@
+diff --git a/src/lib/ggpo/game_input.h b/src/lib/ggpo/game_input.h
+--- a/src/lib/ggpo/game_input.h
++++ b/src/lib/ggpo/game_input.h
+@@ -14,5 +14,5 @@
+-// GAMEINPUT_MAX_BYTES * GAMEINPUT_MAX_PLAYERS * 8 must be less than
+-// 2^BITVECTOR_NIBBLE_SIZE (see bitvector.h)
++// Four 8-byte inputs occupy bits 0 through 255. Every bit index still
++// fits the existing eight-bit delta encoding.
+
+-#define GAMEINPUT_MAX_BYTES      9
+-#define GAMEINPUT_MAX_PLAYERS    2
++#define GAMEINPUT_MAX_BYTES      8
++#define GAMEINPUT_MAX_PLAYERS    4
+diff --git a/src/lib/ggpo/network/udp_proto.cpp b/src/lib/ggpo/network/udp_proto.cpp
+--- a/src/lib/ggpo/network/udp_proto.cpp
++++ b/src/lib/ggpo/network/udp_proto.cpp
+@@ -222,3 +222,3 @@
+          if (memcmp(current.bits, last.bits, current.size) != 0) {
+-             ASSERT((GAMEINPUT_MAX_BYTES * GAMEINPUT_MAX_PLAYERS * 8) < (1 << BITVECTOR_NIBBLE_SIZE));
++             static_assert(GAMEINPUT_MAX_BYTES * GAMEINPUT_MAX_PLAYERS * 8 <= (1 << BITVECTOR_NIBBLE_SIZE), "delta indices must fit");
+              for (i = 0; i < current.size * 8; i++) {

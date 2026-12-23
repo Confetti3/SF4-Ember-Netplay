@@ -1,0 +1,29 @@
+diff --git a/src/lib/ggpo/sync.cpp b/src/lib/ggpo/sync.cpp
+--- a/src/lib/ggpo/sync.cpp
++++ b/src/lib/ggpo/sync.cpp
+@@ -61,2 +61,15 @@
++   /*
++    * PollNPlayers also waits for each peer to acknowledge every other
++    * peer. Only inputs missing here can cause a local rollback. Keep
++    * the original rollback distance, and allow at most one additional
++    * prediction window for the acknowledgements to travel back.
++    * Discard, spectator delivery and confirmation still use the mesh
++    * minimum.
++    */
++   if (_config.num_players > 2 && frames_behind < 2 * _max_prediction_frames) {
++      frames_behind = 0;
++      for (int i = 0; i < _config.num_players; ++i)
++         frames_behind = MAX(frames_behind, _framecount - _input_queues[i].GetLastConfirmedFrame());
++   }
+    if (_framecount >= _max_prediction_frames && frames_behind >= _max_prediction_frames) {
+       Log("Rejecting input from emulator: reached prediction barrier.\n");
+diff --git a/src/lib/ggpo/backends/p2p.cpp b/src/lib/ggpo/backends/p2p.cpp
+--- a/src/lib/ggpo/backends/p2p.cpp
++++ b/src/lib/ggpo/backends/p2p.cpp
+@@ -545,2 +545,5 @@
+-   if (syncto < framecount) {
++   // A mesh disconnect ends the fight. A peer's acknowledgement can
++   // precede our oldest save, so deliver the disconnect without loading
++   // an expired frame in that case.
++   if (syncto < framecount && (_num_players <= 2 || framecount - MAX(syncto, 0) <= MAX_PREDICTION_FRAMES)) {
+       Log("adjusting simulation to account for the fact that %d disconnected @ %d.\n", queue, syncto);

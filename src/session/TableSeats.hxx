@@ -96,10 +96,8 @@ inline void ClearHiddenSeats(Table& table) {
 inline bool PartnerSeatsEmpty(const Table& table) {
 	return !table.partners.member[0] && !table.partners.member[1] && !table.partners.ready[0] && !table.partners.ready[1];
 }
-// Whether anyone may watch the table's games. GGPO's spectator stream carries every player's input in one record sized
-// for two (docs/design/EMBER_2V2.md 2.5), so a table of pairs has no spectators: Watch is refused there and its queue
-// waits for a seat instead of watching.
-inline bool Watchable(const Table& table) { return table.teams == Teams::Singles; }
+// Competitive games stream every occupied seat. Co-op practice has no spectators.
+inline bool Watchable(const Table& table) { return LayoutOf(table).Scored(); }
 // Whether a game won at the table counts at a bridge: a public room's rating, points and fighter levels
 // (RoomAuthority::RecordWonGame) and a private room's points (netplay::levels::PrivateGameOf). Each names one winner
 // and one loser, so a table of pairs' game, four players', counts for nobody rather than for its two leads alone.

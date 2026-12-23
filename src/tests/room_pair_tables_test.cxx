@@ -6,7 +6,7 @@
 //     back to singles only with its partner seats empty.
 //   - A public room's moderator makes it one of pairs too; none of its pair games is rated (GameCounted), and it
 //     reopens a room of singles once the last member leaves.
-//   - Four seats, filled in order from the queue: the two leads (P1, P2), then each side's partner. Nobody watches.
+//   - Four seats, filled in order from the queue: the two leads (P1, P2), then each side's partner. The queue watches competitive play.
 //   - A Ready that would field one fighter twice on a side is refused; a fighter change takes back every other seat's
 //     Ready. The game begins once all four are Ready, its roster the four in seat order.
 //   - A result scores the sides; each member of a side counts the set; nobody rotates.
@@ -128,12 +128,12 @@ void TestOffered() {
 		CHECK(!PairsOffered(room.View()));
 	}
 	{
-		// A watched table stays singles: nobody may watch a table of pairs.
+		// Changing layouts requires releasing a watch first. The new table accepts a fresh watch.
 		Room room;
 		CHECK(room.Act(4, ActionKind::Watch).accepted);
 		CHECK(room.SetTeams(Teams::Pairs).reason == RejectReason::InvalidRules);
 		CHECK(room.Act(4, ActionKind::Unwatch).accepted && room.SetTeams(Teams::Pairs).accepted);
-		CHECK(room.Act(4, ActionKind::Watch).reason == RejectReason::NotWatchable);
+		CHECK(room.Act(4, ActionKind::Watch).accepted);
 	}
 }
 
@@ -302,7 +302,7 @@ void TestSeatsAndReady() {
 	CHECK(table.partners.member[0] == room.members[2] && table.partners.member[1] == room.members[3]);
 	CHECK(table.phase == TablePhase::Waiting);
 	for (std::size_t i = 0; i < 4; ++i) CHECK(room.M(i).seat == static_cast<int>(i) && room.M(i).status == MemberStatus::Seated);
-	// A fifth waits in the queue (no watching here).
+	// The fifth stays in the queue and receives a spectator grant.
 	CHECK(room.Act(4, ActionKind::Queue).accepted && room.M(4).status == MemberStatus::Queued);
 	// Side 0 (seats 0 and 2) on one fighter twice: the second Ready is refused.
 	room.Pick(0, 5); room.Pick(1, 6); room.Pick(2, 5); room.Pick(3, 5);
@@ -322,10 +322,9 @@ void TestSeatsAndReady() {
 	}
 	CHECK(events.size() == 1 && events[0].kind == Event::Kind::MatchReady);
 	CHECK(room.authority.BeginMatch(0, table.p1, table.p2, MatchStage::Unsent()).accepted && table.phase == TablePhase::Playing);
-	const std::vector<MemberId> fighters(room.members.begin(), room.members.begin() + 4);
-	CHECK(room.authority.MatchRoster(0) == fighters && room.authority.LiveMatchRoster(0) == fighters);
+	CHECK(room.authority.MatchRoster(0) == room.members && room.authority.LiveMatchRoster(0) == room.members);
 	for (std::size_t i = 0; i < 4; ++i) CHECK(room.M(i).status == MemberStatus::Playing);
-	CHECK(room.M(4).status == MemberStatus::Queued); // the queue does not watch
+	CHECK(room.M(4).status == MemberStatus::Queued); // watching preserves FIFO priority
 	// Every fighter plays at the highest Ready delay; Lower input lag needs all four.
 	CHECK(MatchDelay(table) == 2 && !MatchLowerLag(table));
 }
@@ -590,7 +589,7 @@ void TestPrivatePairLayouts() {
 	CHECK(LayoutOf(dtable).Scored() && SetGoal(duo.View(), dtable) == 1);
 	CHECK(TeammateSeat(dtable, 0) == 2 && TeammateSeat(dtable, 2) == 0 && TeammateSeat(dtable, 1) == -1 && TeammateSeat(dtable, 3) == -1);
 	CHECK(SideOfSeat(dtable, 0) == 0 && SideOfSeat(dtable, 1) == 1 && SideOfSeat(dtable, 2) == 0);
-	CHECK(!Watchable(dtable) && !GameCounted(dtable));
+	CHECK(Watchable(dtable) && !GameCounted(dtable));
 	for (std::size_t who = 0; who < 3; ++who) CHECK(duo.Act(who, ActionKind::Queue).accepted);
 	CHECK(dtable.p1 == duo.members[0] && dtable.p2 == duo.members[1] && dtable.partners.member[0] == duo.members[2] && !dtable.partners.member[1]);
 	CHECK(HasOpponent(dtable, 0) && HasOpponent(dtable, 1) && HasOpponent(dtable, 2) && !HasOpponent(dtable, 3));

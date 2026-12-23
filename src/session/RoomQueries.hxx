@@ -472,7 +472,7 @@ inline std::size_t TablesAfterTeams(const Snapshot& room, Teams teams) {
 	return teams == Teams::Pairs ? (std::min)((count + 1) / 2, TableLimitFor(Teams::Pairs)) : (std::min)(2 * count, TableCount);
 }
 // Why the room's Teams may not become `teams` now, None when it may (RoomAuthority::ApplySetTeams): pairs only where
-// they are offered (PairsOffered); no game under way at any table; to pairs only with nobody watching (Watchable) and
+// they are offered (PairsOffered); no game under way at any table; to pairs only with nobody watching and
 // the tables it gives up empty; to singles only with every partner seat empty, so nobody loses a seat. A public room's
 // creator asks it before sending Create's 2v2 (netplay::CreatedRules).
 inline RejectReason TeamsRefusal(const Snapshot& room, Teams teams) {

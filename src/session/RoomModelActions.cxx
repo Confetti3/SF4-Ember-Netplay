@@ -266,6 +266,8 @@ Result RoomAuthority::ApplySetRules(MemberId member, const Action& action, Table
 	// Shrinking the layout may not hide a seated or Ready occupant.
 	const int oldSeats = SeatCount(*table);
 	const int newSeats = PlayersAt(table->teams, action.rules.pairPlay);
+	if (!LayoutOf(table->teams, action.rules.pairPlay).Scored() && (!table->spectators.empty() || !table->watchingNext.empty()))
+		return Reject(RejectReason::InvalidRules);
 	if (!HiddenSeatsClear(*table, newSeats)) return Reject(RejectReason::InvalidRules);
 	// A different set length, rotation or seat layout starts a new set. Round
 	// count, time and edition apply from the next game and keep the score.

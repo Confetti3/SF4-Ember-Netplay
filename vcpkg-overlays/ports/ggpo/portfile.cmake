@@ -25,6 +25,8 @@ vcpkg_from_github(
         "n-player-prediction.patch"
         "send-errors.patch"
         "spectator-outage-window.patch"
+        "team-stream.patch"
+        "mesh-progress.patch"
 )
 
 # clang (the laptop's cross build) rejects the extra class qualification of this

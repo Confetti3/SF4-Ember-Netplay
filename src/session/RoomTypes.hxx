@@ -258,7 +258,7 @@ enum class RejectReason : std::uint8_t {
 	// A Ready that would field one fighter twice on a side of a table of pairs
 	// (GameCatalog::validPair against the partner's Ready pick).
 	PairNotAllowed,
-	// A table of pairs has no spectators in this version (docs/design/PAIR_TABLES.md).
+	// The table is reserved for co-op practice.
 	NotWatchable,
 };
 // The last reason, the wire's upper bound: a reason appended after it moves this too.
