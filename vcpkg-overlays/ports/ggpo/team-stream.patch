@@ -23,3 +23,29 @@ diff --git a/src/lib/ggpo/network/udp_proto.cpp b/src/lib/ggpo/network/udp_proto
 -             ASSERT((GAMEINPUT_MAX_BYTES * GAMEINPUT_MAX_PLAYERS * 8) < (1 << BITVECTOR_NIBBLE_SIZE));
 +             static_assert(GAMEINPUT_MAX_BYTES * GAMEINPUT_MAX_PLAYERS * 8 <= (1 << BITVECTOR_NIBBLE_SIZE), "delta indices must fit");
               for (i = 0; i < current.size * 8; i++) {
+diff --git a/src/include/ggponet.h b/src/include/ggponet.h
+--- a/src/include/ggponet.h
++++ b/src/include/ggponet.h
+@@ -379,5 +379,8 @@
+
++/* Maximum bytes in one confirmed frame, including every fighter. */
++GGPO_API int __cdecl ggpo_spectator_input_capacity(void);
++
+
+ /*
+  * ggpo_start_spectating --
+  *
+diff --git a/src/lib/ggpo/main.cpp b/src/lib/ggpo/main.cpp
+--- a/src/lib/ggpo/main.cpp
++++ b/src/lib/ggpo/main.cpp
+@@ -239,5 +239,10 @@
+    return ggpo->SetDisconnectNotifyStart(timeout);
+ }
+
++int ggpo_spectator_input_capacity(void)
++{
++   return sizeof(GameInput::bits);
++}
++
+ GGPOErrorCode ggpo_start_spectating(GGPOSession **session,
+                                     GGPOSessionCallbacks *cb,

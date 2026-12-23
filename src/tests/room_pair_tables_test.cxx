@@ -736,6 +736,8 @@ selection::SeatPayload Colours(std::uint8_t first) {
 
 // Run each roster through the real server: joining, picks, Ready, grants, hash relay and departure.
 void TestThroughTheServer(PairPlay play, std::size_t players) {
+	const bool watching = play != PairPlay::CoopTraining;
+	const auto participants = players + (watching ? 1u : 0u);
 	MockTransport* transport = new MockTransport();
 	SessionServer server{"custom-room", "build", std::unique_ptr<session::ServerTransport>(transport)};
 	std::array<std::uint8_t, 16> roomId{{2}};
@@ -752,7 +754,7 @@ void TestThroughTheServer(PairPlay play, std::size_t players) {
 		message.action.rules = snapshot->tables[0].rules; message.action.teams = teams;
 		transport->Push(connection, json(message)); step();
 	};
-	for (session::Connection connection = 1; connection <= players; ++connection) {
+	for (session::Connection connection = 1; connection <= participants; ++connection) {
 		transport->Push(connection, json(protocol::SessionHelloMsg())); step();
 		protocol::SessionJoinRequest request;
 		request.username = "player" + std::to_string(connection); request.sidecarHash = "build"; request.port = 30000;
@@ -775,6 +777,7 @@ void TestThroughTheServer(PairPlay play, std::size_t players) {
 		CHECK(server.RoomSnapshot()->tables[0].rules.pairPlay == play);
 	}
 	for (session::Connection connection = 1; connection <= players; ++connection) act(connection, ActionKind::Queue);
+	if (watching) act(participants, ActionKind::Watch);
 	const auto& table = server.RoomSnapshot()->tables[0];
 	CHECK(SeatsFilled(table));
 	protocol::PreBattleSetStage stage;
@@ -791,19 +794,19 @@ void TestThroughTheServer(PairPlay play, std::size_t players) {
 	transport->outgoing.clear();
 	for (session::Connection connection = 1; connection <= players; ++connection) act(connection, ActionKind::Ready);
 	CHECK(table.phase == TablePhase::Playing);
-	for (session::Connection connection = 1; connection <= players; ++connection) {
+	for (session::Connection connection = 1; connection <= participants; ++connection) {
 		json grant, update;
 		for (const auto& sent : transport->outgoing) if (sent.first == connection) {
 			if (sent.second.at("type") == "game_prepare") grant = sent.second;
 			if (sent.second.at("type") == "data_update") update = sent.second;
 		}
 		CHECK(grant.contains("fighters") == (players > FighterCount));
-		CHECK(session::match_topology::ReadFighters(grant, players) == players);
-		CHECK(grant.at("links").size() == players - 1);
+		CHECK(session::match_topology::ReadFighters(grant, participants) == players);
+		CHECK(grant.at("links").size() == session::match_topology::EndsOf(connection - 1, players, participants).size());
 		auto data = update.at("matchData").get<protocol::MatchData>();
 		const auto lobby = update.at("lobbyData").get<protocol::LobbyData>();
 		CHECK(data.Fighters() == players && lobby.pairPlay == play);
-		CHECK(update.at("lobbyData").at("members").size() == players);
+		CHECK(update.at("lobbyData").at("members").size() == participants);
 		CHECK(protocol::FindMatchProblem(lobby, data) == protocol::MatchProblem::None);
 		for (std::size_t seat = 0; seat < data.Fighters(); ++seat) {
 			CHECK(data.CharaOf(seat).charaID == static_cast<int>(seat + 1));
@@ -823,10 +826,10 @@ void TestThroughTheServer(PairPlay play, std::size_t players) {
 		extra["type"] = type; extra["generation"] = generation; transport->Push(connection, extra); step();
 	};
 	ack(1, "game_prepared", {{"spectators_optional", true}});
-	for (session::Connection connection = 2; connection <= players; ++connection) ack(connection, "game_prepared");
-	for (session::Connection connection = 2; connection <= players; ++connection) ack(connection, "game_ready");
-	ack(1, "game_ready", {{"slots", json::array()}});
-	for (session::Connection connection = 1; connection <= players; ++connection)
+	for (session::Connection connection = 2; connection <= participants; ++connection) ack(connection, "game_prepared");
+	for (session::Connection connection = 2; connection <= participants; ++connection) ack(connection, "game_ready");
+	ack(1, "game_ready", {{"slots", watching ? json::array({players}) : json::array()}});
+	for (session::Connection connection = 1; connection <= participants; ++connection)
 		CHECK(std::any_of(transport->outgoing.begin(), transport->outgoing.end(), [&](const std::pair<session::Connection, json>& sent) {
 			return sent.first == connection && sent.second.at("type") == "game_start"; }));
 	transport->outgoing.clear();
@@ -842,7 +845,7 @@ void TestThroughTheServer(PairPlay play, std::size_t players) {
 		CHECK(sent.second.get<protocol::BattleHashV2>().parts == hash.parts);
 		++relayed;
 	}
-	CHECK(relayed == players - 1);
+	CHECK(relayed == participants - 1);
 	// A fighter leaves mid-game: no result, the others seated and not Ready.
 	act(2, ActionKind::Leave);
 	CHECK(table.phase == TablePhase::Idle && table.score[0] == 0 && table.score[1] == 0 && !table.p2);
