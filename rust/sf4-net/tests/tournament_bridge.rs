@@ -32,6 +32,42 @@ async fn provider_call(origin: &str, token: &str, path: &str, body: Value) -> Va
 }
 
 #[tokio::test]
+async fn inspect_refreshes_an_old_approval_without_replacing_it() {
+    let dirs = dirs("rename");
+    let (_running, origin) = bridge(&dirs.0, Vec::new()).await;
+    let mut worker = Worker::start(&dirs);
+    worker.next_answer(0).await;
+    let inspect = json!({ "op": "bridge_inspect", "origin": origin });
+    let (_, _, _, data) = worker.ask(inspect.clone()).await;
+    let id = &data["profile"]["bridge_id"];
+    let (ok, reason, _, _) = worker
+        .ask(json!({ "op": "bridge_approve", "origin": origin, "bridge_id": id }))
+        .await;
+    assert!(ok, "{reason:?}");
+    worker.task.abort();
+
+    let path = dirs.0.join("tournament").join("bridges.json");
+    let mut saved: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    saved["bridges"][0]["approved_at"] = json!(123);
+    let expected = saved.clone();
+    saved["bridges"][0]["display_name"] = json!("Old name");
+    std::fs::write(&path, serde_json::to_vec(&saved).unwrap()).unwrap();
+
+    let mut worker = Worker::start(&dirs);
+    worker.next_answer(0).await;
+    let list = json!({ "op": "bridge_list" });
+    let (_, _, _, before) = worker.ask(list.clone()).await;
+    assert_eq!(before["bridges"][0]["display_name"], "Old name");
+    let (ok, reason, _, _) = worker.ask(inspect).await;
+    assert!(ok, "{reason:?}");
+    let (_, _, _, after) = worker.ask(list).await;
+    assert_eq!(after["bridges"][0], expected["bridges"][0]);
+    let persisted: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    assert_eq!(persisted, expected);
+    worker.task.abort();
+}
+
+#[tokio::test]
 async fn link_an_identity_through_the_helper() {
     let dirs = dirs("e2e");
     let (running, origin) = bridge(&dirs.0, Vec::new()).await;

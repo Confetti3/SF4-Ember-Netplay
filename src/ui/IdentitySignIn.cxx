@@ -144,7 +144,7 @@ void IdentityPanel::SignInRows(const ShellView& v, const SignInTarget& site, con
     const auto& info = Site(site.source);
     const auto& ids = info.rows;
     const auto& words = info.words;
-    auto service = InfoRow(ids.service, loc::T("identity.service"), target.name.empty() ? target.origin : target.name, ServiceDetail(target));
+    auto service = InfoRow(ids.service, loc::T("identity.service"), ServiceLabel(v, target, target), ServiceDetail(target));
     service.userText = true; rows.push_back(std::move(service));
     // Read, and the latest read did not fail.
     const auto* account = FindAccount(site, target.id);
@@ -164,7 +164,7 @@ void IdentityPanel::SignInRows(const ShellView& v, const SignInTarget& site, con
         connected.userText = true; rows.push_back(std::move(connected));
         // Another account, or none: both here. Another needs the sign-in on.
         rows.push_back(Row(ids.connect, word(words.change), word(words.changeDetail), !busy && (offered || !offKnown)));
-        auto remove = ConfirmRow(ids.remove, loc::T(words.removeLabel), word(words.removeDetail), !busy);
+        auto remove = ConfirmRow(ids.remove, loc::T(words.removeLabel), UnlinkDetail(target, words.removeDetail), !busy);
         remove.hint = loc::T(words.removeLabel); rows.push_back(std::move(remove));
     } else if (offKnown && !offered && !failed) {
         // Off as the latest read said; a failed read offers Try again below.

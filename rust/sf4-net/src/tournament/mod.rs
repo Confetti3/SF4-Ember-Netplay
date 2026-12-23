@@ -1156,6 +1156,13 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
     match request {
         Request::BridgeInspect { origin } => {
             let (profile, offered) = shared.client.inspect(&origin).await?;
+            let store = shared.clone();
+            let profile = tokio::task::spawn_blocking(move || {
+                store.bridges.locked()?.refresh_name(&profile);
+                Ok::<_, Failure>(profile)
+            })
+            .await
+            .map_err(|_| Failure::new(Code::Internal))??;
             Ok(Some(json!({ "profile": profile, "capabilities": offered })))
         }
         Request::BridgeApprove { origin, bridge_id } => {

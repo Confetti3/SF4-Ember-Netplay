@@ -337,26 +337,14 @@ void IdentityPanel::Send(const ShellView& v, const Submit& submit, double now) {
     else if (!IsCleanup(sentOp_)) { Say(loc::T("error.queue_failed"), Tone::Error); ReadFailed(); DropQueue(); }
 }
 
-MenuEntry IdentityPanel::ServiceRow(const ShellView& v, const netplay::IdentityBridge& bridge) const {
-    auto service = Row("id-bridge", loc::T("identity.service"), ServiceDetail(bridge));
-    service.value = bridge.name.empty() ? bridge.origin : bridge.name; service.userText = true;
-    for (const auto& choice : v.identity.bridges)
-        if (CountsAsService(choice) || choice.id == bridge_)
-            service.choices.push_back({choice.id, choice.name.empty() ? choice.origin : choice.name, choice.origin});
-    service.chosen = bridge_;
-    if (service.choices.size() < 2) service.info = true;
-    return service;
-}
-
 // Discord on the selected service: connect it where sign-in is offered
 // (Ember opens Discord's page in the browser) or, once connected, disconnect
 // it, also where sign-in is off now. Optional for the player.
-std::optional<MenuEntry> IdentityPanel::DiscordRow(const ShellView& v, bool busy) const {
-    const auto& id = v.identity;
-    const auto* account = FindAccount(SignInTarget::Discord(), bridge_);
+std::optional<MenuEntry> IdentityPanel::DiscordRow(const netplay::IdentityView& id, const netplay::IdentityBridge& bridge, bool busy) const {
+    const auto* account = FindAccount(SignInTarget::Discord(), bridge.id);
     const bool read = account && account->read;
     if (read && !account->user.empty()) {
-        auto row = ConfirmRow("id-discord-remove", loc::T("identity.discord"), loc::T("identity.discord_remove_detail"), !busy);
+        auto row = ConfirmRow("id-discord-remove", loc::T("identity.discord"), UnlinkDetail(bridge, "identity.discord_remove_detail"), !busy);
         row.value = account->name; row.userText = true; row.hint = loc::T("identity.unlink");
         return row;
     }
@@ -646,7 +634,7 @@ std::vector<MenuEntry> IdentityPanel::Rows(const ShellView& v, const std::string
             if (listedBridge_ == bridge_) {
                 for (const auto& link : id.links) {
                     auto row = ConfirmRow("id-unlink:" + link.id, link.account.empty() ? link.provider : link.provider + ": " + link.account,
-                        loc::T("identity.unlink_detail"), !busy);
+                        UnlinkDetail(*bridge, "identity.unlink_detail"), !busy);
                     row.userText = true; row.hint = loc::T("identity.unlink"); rows.push_back(std::move(row));
                 }
                 for (const auto& claim : id.pending) {
@@ -659,7 +647,7 @@ std::vector<MenuEntry> IdentityPanel::Rows(const ShellView& v, const std::string
                     rows.push_back(InfoRow("id-no-links", loc::T("identity.no_links"), {}, loc::T("identity.no_links_detail")));
             }
             if (id.inspected.id == bridge_ && (id.inspectedDiscord || id.inspectedDiscordAccounts))
-                if (auto discord = DiscordRow(v, busy)) rows.push_back(std::move(*discord));
+                if (auto discord = DiscordRow(id, *bridge, busy)) rows.push_back(std::move(*discord));
             if (id.inspected.id == bridge_ && id.connections.size() > 1) {
                 auto connection = Row("id-connection", loc::T("identity.site"), loc::T("identity.site_detail"));
                 for (const auto& choice : id.connections) {

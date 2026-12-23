@@ -248,12 +248,7 @@ impl Store {
         let entry = Approved {
             bridge_id: profile.bridge_id.clone(),
             origin: profile.origin.clone(),
-            display_name: profile
-                .display_name
-                .chars()
-                .filter(|c| !c.is_control())
-                .take(64)
-                .collect(),
+            display_name: profile.display_name.clone(),
             approved_at: SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .map_or(0, |elapsed| elapsed.as_secs()),
@@ -280,6 +275,28 @@ impl Store {
         self.save_approved(kept)?;
         self.unremove(&approved_id);
         Ok(ids(displaced))
+    }
+
+    /// A rename is not a new approval. Only the exact service the player
+    /// approved can change its label. Built-in names belong to the build.
+    pub fn refresh_name(&mut self, profile: &BridgeProfile) {
+        if self.pins(&profile.bridge_id) || profile.display_name.is_empty() {
+            return;
+        }
+        let Some(index) = self.approved.iter().position(|entry| {
+            entry.bridge_id == profile.bridge_id && entry.origin == profile.origin
+        }) else {
+            return;
+        };
+        if self.approved[index].display_name != profile.display_name {
+            let mut updated = self.approved.clone();
+            updated[index]
+                .display_name
+                .clone_from(&profile.display_name);
+            // A failed cache write must not block account reads. The next
+            // inspection will retry because save_approved commits on success.
+            let _ = self.save_approved(updated);
+        }
     }
 
     /// Trusts a built-in again, as used. Another approval at its origin gives

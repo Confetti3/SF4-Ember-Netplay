@@ -35,4 +35,27 @@ inline std::string RefusalText(const ShellView& v) {
 inline std::string ServiceDetail(const netplay::IdentityBridge& bridge) {
     return bridge.builtin ? loc::Tf("identity.service_builtin", bridge.origin) : bridge.origin;
 }
+// Only the services offered on this screen can make a name ambiguous.
+inline std::string ServiceLabel(const ShellView& v, const netplay::IdentityBridge& bridge, const netplay::IdentityBridge& selected) {
+    for (const auto& other : v.identity.bridges)
+        if (other.id != bridge.id && (CountsAsService(other) || other.id == selected.id) && other.name == bridge.name)
+            return bridge.origin;
+    return bridge.name.empty() ? bridge.origin : bridge.name;
+}
+inline MenuEntry ServiceRow(const ShellView& v, const netplay::IdentityBridge& selected) {
+    auto row = Row("id-bridge", loc::T("identity.service"), ServiceDetail(selected));
+    row.chosen = selected.id;
+    row.userText = true;
+    for (const auto& choice : v.identity.bridges) {
+        if (!CountsAsService(choice) && choice.id != selected.id) continue;
+        row.choices.push_back({choice.id, ServiceLabel(v, choice, selected), choice.origin});
+        if (choice.id == selected.id) row.value = row.choices.back().label;
+    }
+    row.info = row.choices.size() < 2;
+    return row;
+}
+// The confirmation dialog shows the action's detail without the service row.
+inline std::string UnlinkDetail(const netplay::IdentityBridge& bridge, const char* message) {
+    return bridge.origin + "\n" + loc::T(message);
+}
 } }

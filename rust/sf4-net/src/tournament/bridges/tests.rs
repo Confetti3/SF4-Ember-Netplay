@@ -160,6 +160,40 @@ fn listed(store: &Store, bridge_id: &str) -> Option<Listed> {
 }
 
 #[test]
+fn inspection_only_renames_the_same_user_approved_bridge() {
+    let dir = temp_dir("rename");
+    let mut store = Store::open(dir.clone(), &[]);
+    let mut one = profile(1, "https://bridge.example");
+    let pin = profile(9, PINNED_ORIGIN);
+    store
+        .approve(&one, vec![signing_key("k1", key(1))])
+        .unwrap();
+    store.approve(&pin, Vec::new()).unwrap();
+    let before = store.list();
+    let mut store = Store::open(dir.clone(), &pinned());
+    let pinned_before = store.list();
+    for mut other in [
+        profile(2, &one.origin),
+        profile(1, "https://other.example"),
+        pin,
+    ] {
+        other.display_name = "Other".into();
+        store.refresh_name(&other);
+    }
+    one.display_name.clear();
+    store.refresh_name(&one);
+    assert_eq!(store.list(), pinned_before);
+    assert_eq!(Store::open(dir.clone(), &[]).list(), before);
+
+    one.display_name = "Renamed".into();
+    store.refresh_name(&one);
+    let mut expected = before;
+    expected[0].bridge.display_name = one.display_name;
+    assert_eq!(Store::open(dir.clone(), &[]).list(), expected);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_builtin_is_trusted_without_being_saved() {
     let dir = temp_dir("builtin");
     let pin = profile(9, PINNED_ORIGIN);
