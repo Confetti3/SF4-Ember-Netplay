@@ -20,7 +20,9 @@ diff --git a/src/lib/ggpo/sync.cpp b/src/lib/ggpo/sync.cpp
 diff --git a/src/lib/ggpo/backends/p2p.cpp b/src/lib/ggpo/backends/p2p.cpp
 --- a/src/lib/ggpo/backends/p2p.cpp
 +++ b/src/lib/ggpo/backends/p2p.cpp
-@@ -545,2 +545,5 @@
+@@ -544,4 +544,7 @@
+    _local_connect_status[queue].last_frame = syncto;
+
 -   if (syncto < framecount) {
 +   // A mesh disconnect ends the fight. A peer's acknowledgement can
 +   // precede our oldest save, so deliver the disconnect without loading

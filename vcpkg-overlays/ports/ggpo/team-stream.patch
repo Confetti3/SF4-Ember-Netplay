@@ -1,7 +1,9 @@
 diff --git a/src/lib/ggpo/game_input.h b/src/lib/ggpo/game_input.h
 --- a/src/lib/ggpo/game_input.h
 +++ b/src/lib/ggpo/game_input.h
-@@ -14,5 +14,5 @@
+@@ -12,9 +12,9 @@
+ #include <memory.h>
+
 -// GAMEINPUT_MAX_BYTES * GAMEINPUT_MAX_PLAYERS * 8 must be less than
 -// 2^BITVECTOR_NIBBLE_SIZE (see bitvector.h)
 +// Four 8-byte inputs occupy bits 0 through 255. Every bit index still
@@ -11,6 +13,8 @@ diff --git a/src/lib/ggpo/game_input.h b/src/lib/ggpo/game_input.h
 -#define GAMEINPUT_MAX_PLAYERS    2
 +#define GAMEINPUT_MAX_BYTES      8
 +#define GAMEINPUT_MAX_PLAYERS    4
+
+ struct GameInput {
 diff --git a/src/lib/ggpo/network/udp_proto.cpp b/src/lib/ggpo/network/udp_proto.cpp
 --- a/src/lib/ggpo/network/udp_proto.cpp
 +++ b/src/lib/ggpo/network/udp_proto.cpp
