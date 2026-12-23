@@ -15,9 +15,14 @@ void BuiltInServiceConnects(){
  {
  // Beside Ember's own, a dormant one is not offered as a service.
  Journey h;auto& id=h.view.identity;id.known=true;h.ready();
- id.bridges={{"brg_1",SF4E_EMBER_SERVICE,"Ember"},{staged,staging,"Ember bridge (staging)",true,false}};
+ id.bridges={{"brg_1",SF4E_EMBER_SERVICE,"Ember"},{staged,staging,"Ember",true,false}};
  h.Screen("linked-accounts");for(int i=0;i<6;++i)h.answer();
  Check(h.row("id-bridge")&&h.row("id-bridge")->value=="Ember"&&h.row("id-bridge")->choices.size()==1,"A dormant built-in service is offered as one of the player's");
+ id.bridges[1].active=true;h.Frame();
+ const auto* row=h.row("id-bridge");
+ Check(row&&row->choices.size()==2&&row->value==SF4E_EMBER_SERVICE&&row->chosen=="brg_1"&&
+       row->choices[0].label==SF4E_EMBER_SERVICE&&row->choices[1].label==staging,
+       "Two services with the same name did not show their addresses");
  }
  Journey h;auto& id=h.view.identity;id.known=true;h.ready();
  id.bridges={{staged,staging,"Ember bridge (staging)",true,false}};

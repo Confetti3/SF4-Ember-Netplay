@@ -42,7 +42,7 @@ void DiscordAndFirstLink(){
  id.discordUser="274220342558756145";id.discordName="kate";h.answer();
  Check(h.row("id-discord-remove")&&h.row("id-discord-remove")->value=="kate","A connected Discord account is not shown");
  h.Choose("id-discord-remove");h.Press(MenuInput::Right);h.Press(MenuInput::Select);
- Check(h.sent().back()->op==IdentityOp::DiscordRemove,"Disconnect did not send");
+ Check(h.sent().back()->op==IdentityOp::DiscordRemove&&h.sent().back()->bridge=="brg_1","Disconnect did not name the selected service");
  id.discordUser.clear();id.discordName.clear();h.answer();
  Check(h.status==loc::T("identity.done.discord_removed")&&h.row("id-discord-connect"),"A disconnected account is still shown");
  // A service without Discord shows no row.
@@ -180,6 +180,7 @@ void DiscordWaitsForItsService(){
  Check(h.until(IdentityOp::DiscordStatus)&&h.sent().back()->bridge=="brg_2","The other service's account was not read");
  id.discordUser="111";id.discordName="sam";h.answer();for(int i=0;i<4;++i)h.answer();
  Check(h.row("id-discord-remove")&&h.row("id-discord-remove")->value=="sam","The other service's account is not shown");
+ Check(h.row("id-discord-remove")->detail.find(other)!=std::string::npos,"Unlink omitted the selected service address");
  id.discordUser.clear();id.discordName.clear();
  h.Frame(0,300);
  Check(h.sent().back()->op==IdentityOp::DiscordStatus&&h.sent().back()->bridge=="brg_1","The sign-in's service was not polled");
@@ -452,6 +453,7 @@ void EmberIdFromOnline(){
  Check(h.until(IdentityOp::DiscordStatus),"Connect Discord did not read the account");
  h.answer();for(int i=0;i<4;++i)h.answer();
  Check(h.row("dc-connected")&&h.row("id-discord-remove"),"Connect Discord does not offer to disconnect");
+ Check(h.row("id-discord-remove")->detail.find(id.bridges[0].origin)!=std::string::npos,"Connect Discord omitted the service address from Unlink");
  h.Choose("id-discord-remove");h.Press(MenuInput::Right);h.Press(MenuInput::Select);
  Check(h.sent().back()->op==IdentityOp::DiscordRemove&&h.sent().back()->bridge=="brg_1","Disconnect did not name Ember's service");
  id.discordUser.clear();id.discordName.clear();h.answer();

@@ -63,6 +63,7 @@ void IdentityJourneys() {
  Check(h.sent().back()->op==IdentityOp::LinkList&&h.sent().back()->bridge=="brg_1","The service's links were not listed");
  id.links={{"lnk_1","blumint","BluMint","PlayerOne"}};answer();
  Check(h.row("id-unlink:lnk_1")&&h.row("id-connection"),"Links and sites are not shown");
+ Check(h.row("id-unlink:lnk_1")->detail.find(id.bridges[0].origin)!=std::string::npos,"Site unlink omitted the service address");
  h.Choose("id-code");h.type("ABCDE-12345");h.Choose("id-claim");
  Check(h.sent().back()->op==IdentityOp::LinkClaim&&h.sent().back()->bridge=="brg_1"&&h.sent().back()->connection=="blumint"&&
   h.sent().back()->code=="ABCDE-12345","A claim did not carry its service, site and code");

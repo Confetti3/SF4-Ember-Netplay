@@ -201,7 +201,15 @@ impl Client {
     /// Fetches a bridge's discovery document and capabilities. This does not
     /// make the bridge trusted; the caller shows it for approval.
     pub async fn inspect(&self, origin: &str) -> Result<(BridgeProfile, Capabilities), Failure> {
-        let profile = self.profile(origin).await?;
+        let mut profile = self.profile(origin).await?;
+        // The UI and saved approvals use the same bounded, single-line name.
+        profile.display_name = profile
+            .display_name
+            .trim()
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(64)
+            .collect();
         Ok((profile, self.capabilities(origin).await?))
     }
 

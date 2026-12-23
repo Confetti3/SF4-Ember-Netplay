@@ -107,6 +107,33 @@ void Names() {
 }
 }
 
+void ServiceNames() {
+    using sf4e::session::ApplyTournamentEvent;
+    sf4e::netplay::IdentityView view;
+    const std::string origin = "https://bridge.example";
+    const std::string old = "Ember bridge (staging)";
+    nlohmann::json saved = {{"bridge_id", "brg_1"}, {"origin", origin}, {"display_name", old}};
+    const auto list = [&] {
+        ApplyTournamentEvent({{"op", "bridge_list"}, {"ok", true},
+            {"data", {{"bridges", nlohmann::json::array({saved})}}}}, view);
+    };
+    const auto inspect = [&](const std::string& id, const std::string& address, const std::string& name) {
+        ApplyTournamentEvent({{"op", "bridge_inspect"}, {"ok", true}, {"data", {{"profile",
+            {{"bridge_id", id}, {"origin", address}, {"display_name", name}}}}}}, view);
+    };
+    list();
+    inspect("brg_2", origin, "Other ID");
+    inspect("brg_1", "https://other.example", "Other address");
+    inspect("brg_1", origin, "");
+    Check(view.bridges.size() == 1 && view.bridges.front().name == old, "An unrelated or empty profile renamed the service");
+    inspect("brg_1", origin, "Ember bridge");
+    Check(view.bridges.front().name == "Ember bridge", "Linked accounts kept the old name after inspection");
+    saved["builtin"] = true;
+    list();
+    inspect("brg_1", origin, "Remote name");
+    Check(view.bridges.front().name == old, "Inspection renamed a built-in service");
+}
+
 // The tournament desk: its reads and actions as the helper takes them, and
 // the events and sets it answers.
 void Desk() {
@@ -173,7 +200,7 @@ void Desk() {
 
 int main() {
     try {
-        Requests(); Answers(); Effects(); Names(); Desk();
+        Requests(); Answers(); Effects(); Names(); ServiceNames(); Desk();
         std::cout << "Identity events passed.\n";
         return 0;
     } catch (const std::exception& error) {

@@ -74,6 +74,11 @@ void ApplyTournamentEvent(const nlohmann::json& event, netplay::IdentityView& li
     } else if (view.op == "bridge_inspect") {
         const auto profile = data.value("profile", nlohmann::json::object());
         view.inspected = {Text(profile, "bridge_id", 64), Text(profile, "origin"), Text(profile, "display_name", 64)};
+        // Reflect a rename in this screen without waiting for the next bridge list.
+        const auto& inspected = view.inspected;
+        for (auto& bridge : view.bridges)
+            if (!bridge.builtin && bridge.id == inspected.id && bridge.origin == inspected.origin && !inspected.name.empty())
+                bridge.name = inspected.name;
         view.connections.clear();
         const auto capabilities = data.value("capabilities", nlohmann::json::object());
         for (const auto& connection : capabilities.value("connections", nlohmann::json::array()))
