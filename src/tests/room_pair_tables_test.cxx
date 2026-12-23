@@ -368,7 +368,7 @@ void TestLeaveMidGame() {
 	CHECK(table.phase == TablePhase::Waiting && table.score[0] == 0 && table.score[1] == 0);
 	CHECK(table.partners.member[0] == room.members[4] && !table.ready[0] && !table.ready[1] && !table.partners.ready[1]);
 	const auto receipt = room.authority.TerminalMembers(0, generation);
-	CHECK(receipt.size() == 4);
+	CHECK(receipt == room.members); // the queued watcher also receives the abort, after the four fighters
 	// Back to singles only once the partner seats are empty.
 	CHECK(room.SetTeams(Teams::Singles).reason == RejectReason::InvalidRules);
 	for (std::size_t who : {4u, 3u}) CHECK(room.Act(who, ActionKind::Unqueue).accepted);
