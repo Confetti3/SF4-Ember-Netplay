@@ -24,6 +24,9 @@ struct SpokenFrame {
     // What the screen's page says beside its rows (GameMenu::pageWords), read
     // with the focused row's description, before it.
     const std::vector<std::string>* page = nullptr;
+    // The chips at the header's right end (a filter in force, the room's access),
+    // said after the title when the screen opens.
+    std::vector<std::string> chips;
     // The dialog is a notice that opened by itself, not one the player asked
     // for; buttons are all of its buttons.
     bool notice = false;
@@ -57,8 +60,9 @@ inline std::string VoiceText(speech::VoiceStatus status) {
     }
 }
 // Turns what a menu shows into speech, the way Tokon reads its menus: a new
-// screen says its title, a move says the row's name, and its value only where
-// the value is the point (a setting the player changes or chooses). Moving on
+// screen says its title and the chips beside it, a move says the row's name, and its value only where
+// the value is the point (a setting the player changes, chooses, flips or types,
+// a fact, or a state such as an answer marked Chosen). Moving on
 // interrupts. A dialog the player opens says its question, then its button; a
 // notice that opens by itself chimes and says only that the accessibility
 // button reads it, which it does, text and buttons. The
@@ -75,7 +79,7 @@ public:
     static constexpr double DetailDelay = 1.5;
     Utterance Update(const SpokenFrame& frame, double now, const netplay::SpeechPreferences& speech, bool describe = false) {
         const std::string id = frame.focus ? frame.focus->id : std::string();
-        const std::string value = frame.focus && Changes(*frame.focus) ? frame.focus->value : std::string();
+        const std::string value = frame.focus && SaysValue(*frame.focus) ? frame.focus->value : std::string();
         const bool titled = frame.title != title_, dialog = !frame.button.empty();
         Utterance said;
         if (dialog && frame.notice && button_.empty()) {
@@ -89,9 +93,10 @@ public:
         } else if (!dialog && (titled || id != id_ || !button_.empty())) {
             if (titled) {
                 Add(said.parts, frame.title);
+                for (const auto& chip : frame.chips) Add(said.parts, chip);
                 // The first time a screen opens, it says how to get help on its rows.
                 if (speech.remind != netplay::SpeechPreferences::Never && visited_.insert(frame.title).second) said.parts.push_back(loc::Tf("speech.help", frame.accessKey));
-                if (frame.entries) for (const auto& entry : *frame.entries) { Add(said.render, entry.label); if (Changes(entry)) Add(said.render, entry.value); }
+                if (frame.entries) for (const auto& entry : *frame.entries) { Add(said.render, entry.label); if (SaysValue(entry)) Add(said.render, entry.value); }
                 for (const auto& words : PageOf(frame)) Add(said.render, words);
             }
             if (frame.focus) {
@@ -127,8 +132,11 @@ public:
         return said;
     }
 private:
-    // A setting the player changes in place or picks from a list.
-    static bool Changes(const MenuEntry& entry) { return MenuSteps(entry) || !entry.choices.empty(); }
+    // A setting the player changes in place, picks from a list, flips, or types; a fact
+    // shown for its own sake (info); a value that is the row's state (readValue).
+    static bool SaysValue(const MenuEntry& entry) {
+        return MenuSteps(entry) || !entry.choices.empty() || entry.toggle != MenuSwitch::None || entry.text || entry.info || entry.readValue;
+    }
     // The page's words; none for a screen that has no such page.
     static const std::vector<std::string>& PageOf(const SpokenFrame& frame) {
         static const std::vector<std::string> none;

@@ -6,6 +6,7 @@
 #include "RemoteMdns.hxx"
 #include "../sf4e/sf4e__GameThemes.hxx"
 #include "../sf4e/sf4e__NetplayFacade.hxx"
+#include "../platform/SystemMedia.hxx"
 #include "ComboStore.hxx"
 #include "GameFiles.hxx"
 #include "RemoteProtocol.hxx"
@@ -203,6 +204,15 @@ Reply MusicOrder(const std::string& text) {
     if (!ReadMusicOrder(nlohmann::json::parse(text, nullptr, false), request, error)) return JsonReply({{"ok", false}, {"error", error}}, 400);
     return JsonReply({{"ok", NetplayFacade::SubmitRuntimeCommand(commands::Music{request})}});
 }
+// The other app's cover for the Music tab, as an image the page shows by address (System media).
+Reply MusicArt() {
+    const auto now = platform::system_media::Read();
+    Reply reply;
+    if (!now->art || (reply.body = platform::hud_textures::EncodePng(MediaArtImage(*now->art))).empty()) return TextReply(404, "no");
+    reply.status = 200;
+    reply.type = "image/png";
+    return reply;
+}
 const hud::Host& HudHost() {
     static const hud::Host host{ [] { return sf4e::GameThemes::Directory(); },
         [](const std::string& name, std::map<std::string, std::string> files) { sf4e::GameThemes::ApplyHud(name, std::move(files)); }, [] { sf4e::GameThemes::Restart(); } };
@@ -222,7 +232,8 @@ Reply Answer(const Resource& resource, const Head& head, const std::string& body
     case Endpoint::ComboImport: { std::string id, error; const bool ok = Combos().Import(body, id, error); return JsonReply({{"ok", ok}, {"id", id}, {"error", error}}, ok ? 200 : 400); }
     case Endpoint::ComboFile: return ComboFile(head.path.substr(std::strlen(resource.path)));
     case Endpoint::Frames: return Frames(head.query);
-    case Endpoint::Music: { const auto snapshot = NetplayFacade::GetRuntimeSnapshotShared(); return JsonReply(MusicJson(snapshot->music, snapshot->preferences.music)); }
+    case Endpoint::Music: { const auto snapshot = NetplayFacade::GetRuntimeSnapshotShared(); return JsonReply(MusicJson(snapshot->music, snapshot->preferences.music, *platform::system_media::Read())); }
+    case Endpoint::MusicArt: return MusicArt();
     case Endpoint::MusicOrder: return MusicOrder(body);
     case Endpoint::Stream: break;
     }

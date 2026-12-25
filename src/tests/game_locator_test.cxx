@@ -1,4 +1,5 @@
 #include "../launcher/GameLocator.hxx"
+#include "../platform/Elevation.hxx"
 
 #include <string>
 #include <vector>
@@ -13,6 +14,9 @@ using sf4e::launcher::LocateGame;
 using sf4e::launcher::ParseLibraryFolders;
 using sf4e::launcher::RememberedFolder;
 using sf4e::launcher::ShadowingRuntimeLibraries;
+using sf4e::platform::ClassifySteamGap;
+using sf4e::platform::Elevation;
+using sf4e::platform::SteamGap;
 using Paths = std::vector<std::wstring>;
 
 // The current format, as Steam writes it, with the Steam folder as "0".
@@ -271,5 +275,12 @@ int main() {
     for (std::size_t length = 0; length < manifest.rfind('}'); ++length)
         CHECK(ManifestInstallDir(manifest.substr(0, length)).empty());
     CHECK((GameFoldersInLibrary(L"D:\\Lib", "garbage {") == Paths{L"D:\\Lib\\steamapps\\common\\Super Street Fighter IV - Arcade Edition"}));
+    // Steam and the game must share an elevation, whichever way they differ.
+    CHECK(ClassifySteamGap(Elevation::Normal, Elevation::Elevated) == SteamGap::SteamAbove);
+    CHECK(ClassifySteamGap(Elevation::Elevated, Elevation::Normal) == SteamGap::SteamBelow);
+    CHECK(ClassifySteamGap(Elevation::Elevated, Elevation::Elevated) == SteamGap::None);
+    CHECK(ClassifySteamGap(Elevation::Normal, Elevation::Normal) == SteamGap::None);
+    CHECK(ClassifySteamGap(Elevation::Unknown, Elevation::Normal) == SteamGap::None);
+    CHECK(ClassifySteamGap(Elevation::Elevated, Elevation::Unknown) == SteamGap::None);
     return 0;
 }

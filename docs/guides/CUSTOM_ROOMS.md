@@ -75,10 +75,22 @@ after each game Auto follows the ping that game reported, up or down, by the
 same bands as below, when the game gave at least ten seconds of it; spectators
 and the queue are never checked or held. **Check
 connection** runs the same five-second measurement by hand. Left and Right
-choose a delay of your own instead, from zero to five, with Auto one step below
-zero. Zero adds no delay and needs a steady, low ping; Auto and the
-recommendation never choose it. A chosen delay is saved, Select applies a valid recommendation to it,
-and you can Ready without a usable probe. Ready locks your own delay for that
+choose a delay of your own instead, from one to five (two to five with Lower
+input lag on), with Auto one step below the lowest. There is no zero: a game
+that plays below one frame, or one with Lower input lag on and below two,
+makes every opponent stutter, so a delay of 0 saved by an earlier build loads
+as the lowest, and turning Lower input lag on raises a delay of one to two.
+A chosen delay is saved, Select applies a valid recommendation to it,
+and you can Ready without a usable probe.
+
+**Opponent's delay**, under it, is the least delay your opponent plays at.
+Your opponent's delay is how late their inputs may reach you, so the less they
+play with, the more you roll back. It starts on **Safe**: one frame, or two
+when both fighters have Lower input lag on. Left and Right choose the lowest
+delay to five frames instead, with Safe one step below it, and Select goes back
+to Safe. Your opponent plays at the higher of their own delay and what you
+asked, and you at the higher of yours and what they asked, never below Safe's
+frame. Ready locks both rows. Ready locks your own delay for that
 game; Unready unlocks it. A route change or a new
 recommendation never changes delay during a fight. The table's rules follow on
 the same page: the host changes Rounds, Round time and Edition Select in place
@@ -87,9 +99,10 @@ else sees them on one line.
 
 ![Battle setup's Input delay on Auto, with the recommended and match delays](../images/guides/user_netplay/check-connection.webp)
 
-Both fighters play each game at the higher of their two Ready delays. A
-fighter's delay decides how much rollback the other fighter sees, so separate
-values favored the fighter who chose less. Input delay's detail shows the
+Both fighters play each game at the higher of their two Ready delays, each
+raised to what the other asked under Opponent's delay. A fighter's delay
+decides how much rollback the other fighter sees, so separate values favored
+the fighter who chose less. Input delay's detail shows the
 match delay in use; before your opponent readies it shows "At least" your own
 choice. Each fighter's own delay is kept for the next game.
 
@@ -145,8 +158,16 @@ After a game you fought, Ember asks over the WIN screen for ten seconds:
 **Rematch** (**Next game** inside a set), **Character select** (X, or F) or
 **Back to room** (B). Rematch is your Ready, so when both of you choose it the
 next game starts without a stop on the board; the WIN screen waits while
-either of you is still being asked, so an answer in the last second counts; while someone waits in the queue
-after a set there is no Rematch. **Back to room** keeps your seat, not ready,
+either of you is still being asked, so an answer in the last second counts. When a set ends with someone
+waiting in the queue there is nothing to choose: the prompt says who plays next, without buttons or the
+ten seconds, and the room rotates the seats as the set ends. When a set ends with nobody waiting and the
+next set would seat you both as you sat, Rematch starts that set at 0 - 0 in the
+same battle, as a game inside a set does, with no trip to the room and no VS
+load. A member who queues over that WIN takes it back (the set ends as usual);
+one who queues once the next set has started sits at that set's end. A
+tournament table, an Arcade or King room, **Both rotate** after the right-side
+player wins (the sides would swap), or a changed fighter or Ultra goes back to
+the room as before. **Back to room** keeps your seat, not ready,
 so a B pressed through the WIN costs nothing; you leave a seat only with Leave
 seat. No answer keeps the seat inside a set; after a set it gives the seat up,
 so whoever waits gets it, unless the table's rotation keeps you there (the
@@ -245,7 +266,7 @@ public room, in the list.
 ![Room settings](../images/guides/custom_rooms/room-settings.webp)
 
 Room chat retains the latest 100 messages, with a limit of 256 UTF-8 bytes per
-message. The room removes a member's messages when they leave, but your own Chat screen keeps the messages it has already received (the latest 200 lines, with the room's join, leave, host and result lines among them) under the name the member had. **Mute member** hides that member's messages on your screen only.
+message. The room removes a member's messages when they leave, but your own Chat screen keeps the messages it has already received (the latest 200 lines, with the room's join, leave, host and result lines among them) under the name the member had. **Mute member** hides that member's messages on your screen only. **Results in chat**, in More… and under Settings > Interface > Room layout, shows or hides the lines for games and sets won, on your screen only; the lines are kept, so turning it back on shows them again.
 
 ![Room chat](../images/guides/custom_rooms/chat.webp)
 
@@ -319,14 +340,21 @@ Watching and In the room, each with a ping such as Direct 46 ms or Relay
   screen size.
 - **Chat:** typing goes straight into the message box. With a pad, select the
   empty box for the on-screen keyboard; accepting it sends the message.
+- **Chat without the Chat screen:** the board's Chat panel has a message row
+  under the conversation. Select it (A, Enter or a click) to write; Accept
+  sends the message and the board stays where it was, Back keeps what you
+  wrote for later. Its heading opens Chat. On any other Ember screen in a room,
+  View (or C) opens the same message box over that screen. Between Training
+  and the room, the message key opens fight chat's box over Training as it
+  does over a fight.
 - **Layout:** drag the grip on the line between the tables and the right
   column to change the column's width, and the grip between members and chat
   to share the column. With a pad or the keyboard, use Settings > Interface >
   Room layout: Column width, Members and chat, Ready-made layout, Tables,
   Pictures (each player's fighter in their costume, or the game's
-  portraits), Picture and Restore defaults. These, each panel's Hide and
+  portraits), Results in chat, Picture and Restore defaults. These, each panel's Hide and
   Show, and the watched game's picture (Picture here or in More…, and its
-  corner and size under Settings > Matches) are saved while you are in the
+  corner and size under Settings > Interface > Watched game) are saved while you are in the
   room and not fighting, watching a game included; the rest of Settings is
   locked until you leave.
 - **Watching:** with the watched game's picture on, the board shows it large

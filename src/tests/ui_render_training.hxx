@@ -6,6 +6,7 @@
 #include "../common/Localization.hxx"
 #include "../ui/ApplicationShell.hxx"
 #include "../ui/TrainingPanel.hxx"
+#include "../training/PracticeSettings.hxx"
 #include <imgui.h>
 #include <algorithm>
 #include <cfloat>
@@ -18,6 +19,9 @@
 #include <utility>
 #include <vector>
 namespace {
+// The seconds a Start that may still be a tap is held in the Training shots
+// (DrawTrainingHoldIndicator), -1 for none.
+double trainingStartHeld=-1;
 template<class Size,class Draw>
 void CheckHomeRendering(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& view,int& mode,const Size& size,const Draw& draw) {
     using namespace sf4e;using namespace ui;
@@ -56,7 +60,23 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
     using namespace sf4e;using namespace ui;
     // The keyboard's prompts until the pad's own shots below.
     SetMenuGlyphs(input::PadKeyboard,0,0);
-    mode=1;TrainingNavigation().Home();draw("training-home");
+    mode=1;draw();TrainingNavigation().Home();TrainingNavigation().Push("basic");draw("training-open");
+    // Start held towards the game's pause: no bar before 0.12 s, then one at
+    // the bottom centre that fills to the half second, never off the screen.
+    {
+        std::map<std::string,std::pair<ImVec2,ImVec2>> cards;
+        SetMenuCardProbe([&](const char* id,ImVec2 from,ImVec2 to){cards[id]={from,to};});
+        trainingStartHeld=.1;draw(nullptr);
+        Require(!cards.count("training-hold"),"The hold bar showed for a quick tap");
+        trainingStartHeld=.31;draw("training-hold-start");
+        Require(cards.count("training-hold")!=0,"The hold bar did not show for a held Start");
+        const auto bar=cards.at("training-hold");
+        const float u=(std::min)(size.w/1280.f,size.h/800.f)*InterfaceScale();
+        Require(std::fabs(bar.second.x-bar.first.x-280*u*.5f)<2,"The hold bar is not half full at 0.31 s");
+        Require(bar.first.x>=0&&bar.first.x+280*u<=size.w&&bar.second.y<=size.h,"The hold bar left the screen");
+        Require(std::fabs(bar.first.x+140*u-size.w/2.f)<2,"The hold bar is not centred");
+        trainingStartHeld=-1;SetMenuCardProbe({});
+    }
     // The reader labels the outcome as clearly as Startup and Recovery, in
     // every locale exercised by this render sweep.
     auto resultMeter=training.meter;
@@ -80,116 +100,88 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
             text.find(label("training.last_advantage",std::string(loc::T("training.meter.block"))+" -2"))!=std::string::npos,
             "Frame data told a whiff's frames with the blocked attack before it");
     }
-    Require(TrainingNavigation().Focus()=="recording","Removed practice position still occupies training root");
+    Require(TrainingNavigation().Screen()=="basic","The controls did not stay on Basic Settings");
     // The dummy rows name the game's own settings, as the adapter reads them.
     training.dummy.action=1;training.dummy.guard=2;training.dummy.counterHit=1;training.dummy.quickStand=3;training.dummy.super=5;training.dummy.revenge=7;
     std::vector<MenuEntry> trainingRows;
     SetMenuEntriesProbe([&](const std::vector<MenuEntry>& rows){trainingRows=rows;});
-    for(const char* screen:{"home","recording","history","frame-data","hud","meter-settings","meter-classic","hitboxes","data","dummy","reply","tools","combo-check"}){
-        TrainingNavigation().Home();if(std::string(screen)!="home")TrainingNavigation().Push(screen);draw((std::string("training-")+screen).c_str());
-        for(const auto& row:trainingRows)Require(row.id!="about","Training guide row survived the page split");
-        if(std::string(screen)=="hitboxes")Require(trainingRows.size()==4&&trainingRows[0].id=="hitboxes-shown","Hitboxes page lost its switch or one of its parts");
-        if(std::string(screen)=="dummy")Require(trainingRows.size()==6,"Dummy page lost one of its own rows");
-        // A row with more than On and Off offers every value, whichever one it shows (Counter hit: On, the reply and the inputs shown: Off).
+    // A tab, or a page under it, as the menu opens them (the root is no page of its own).
+    const auto open=[&](const char* tab,const char* page=nullptr){TrainingNavigation().Home();TrainingNavigation().Push(tab);if(page)TrainingNavigation().Push(page);};
+    const std::pair<const char*,const char*> pages[]={{"basic",nullptr},{"dummy",nullptr},{"recording",nullptr},{"reply",nullptr},{"display",nullptr},{"check",nullptr},
+        {"basic","shortcuts"},{"reply","reply-slots"},{"display","classic"},{"display","hitboxes"},{"display","data"},{"display","parts"},{"display","input-history"},
+        {"display","last-move"},{"check","check-fighters"}};
+    for(const auto& page:pages){
+        const std::string screen=page.second?page.second:page.first;
+        open(page.first,page.second);draw(("training-"+screen).c_str());
+        Require(TrainingNavigation().Screen()==screen&&!trainingRows.empty(),("Training page did not open: "+screen).c_str());
         const auto choicesOf=[&](const char* id){for(const auto& row:trainingRows)if(row.id==id)return row.choices.size();return std::size_t(0);};
-        if(std::string(screen)=="dummy")Require(choicesOf("dummy-counter")==3,"Counter hit offered fewer values than it has");
-        if(std::string(screen)=="reply"){Require(choicesOf("reply")==5,"The reply's timing offered fewer values than it has");Require(choicesOf("reply-order")==2,"The reply's order offered fewer values than it has");}
-        if(std::string(screen)=="hud")Require(choicesOf("hud-inputs")==static_cast<std::size_t>(training::InputDisplays),"Inputs shown offered fewer values than it has");
-        if(std::string(screen)=="reply")Require(trainingRows.size()==14,"Reply page lost one of its own rows");
-        if(std::string(screen)=="tools")Require(trainingRows.size()==5,"Position page lost one of its own rows");
-        if(std::string(screen)=="frame-data")Require(trainingRows.size()==7&&trainingRows[6].id=="meter-settings","Frame data page lost one of its own rows or the Meter settings link");
-        if(std::string(screen)=="hud")Require(trainingRows.size()==9&&trainingRows[0].id=="hud-size"&&trainingRows[7].id=="hitboxes"&&trainingRows[8].id=="data","HUD page lost its size, one of its parts, Hitboxes or the Data panel");
-        if(std::string(screen)=="data")Require(trainingRows.size()==11&&trainingRows[0].id=="data-shown"&&trainingRows[1].id=="data-fighters"&&trainingRows[2].id=="data-opacity"&&trainingRows[9].id=="oil-full"&&trainingRows[10].id=="ultra-music","Data panel page lost its switch, fighters, background, one of its parts, the oil switch or the Ultra music switch");
-        // Without the game's music hook, Ultra music is greyed and does nothing.
-        if(std::string(screen)=="data"){
-            SetUltraMusicAvailable(false);draw("training-data-no-ultra-music");
-            Require(trainingRows.size()==11&&!trainingRows[10].enabled&&trainingRows[9].enabled,"Ultra music stayed live without the game's music hook");
-            SetUltraMusicAvailable(true);draw("training-data");
+        // A row with more than On and Off offers every value, whichever one it shows.
+        if(screen=="dummy")Require(trainingRows.size()==6&&choicesOf("dummy.counter")==3,"Dummy page lost one of its rows or Counter hit a value");
+        if(screen=="reply")Require(trainingRows.size()==9&&choicesOf("rev.order")==2&&
+            choicesOf("rev.wake.timing")==static_cast<std::size_t>(training::MaxReplyTiming-training::MinReplyTiming+1),"Reversal page lost a row or a value");
+        if(screen=="display")Require(trainingRows.size()==16&&trainingRows[0].id=="disp.meter"&&trainingRows.back().id=="disp.live"&&choicesOf("disp.inputs")==static_cast<std::size_t>(training::InputDisplays),
+            "Screen Display lost a row, or Inputs a value");
+        if(screen=="hitboxes")Require(trainingRows.size()==std::size(training::HitboxParts),"Hitboxes page lost one of its parts");
+        if(screen=="data")Require(trainingRows.size()==2+std::size(training::DataParts)&&trainingRows[0].id=="data.fighters","Data panel page lost its fighters or a part");
+        // Without the game's music hook, Ultra music is greyed, says why and does nothing.
+        if(screen=="basic"){
+            SetUltraMusicAvailable(false);draw("training-basic-no-ultra-music");
+            const auto ultra=std::find_if(trainingRows.begin(),trainingRows.end(),[](const MenuEntry& row){return row.id=="basic.ultra-music";});
+            Require(ultra!=trainingRows.end()&&!ultra->enabled&&ultra->detail==loc::T("training.menu.why.music_hook"),"Ultra music stayed live without the game's music hook");
+            SetUltraMusicAvailable(true);draw();
         }
-        // The reply plays the slots that are on, so its page has no slot of its own.
-        if(std::string(screen)=="reply")for(const auto& row:trainingRows)Require(row.id!="reply-slot","The reply page kept a slot of its own");
-        // Each slot says whether it is on, or that it is empty, with its frames in the detail.
-        if(std::string(screen)=="recording"){
-            Require(trainingRows.size()==training::SlotCount+7&&trainingRows[0].value==loc::T("common.on")&&trainingRows[2].value==loc::T("common.off")&&
-                trainingRows[1].value==loc::T("training.slot.empty")&&trainingRows[0].detail.find("120")!=std::string::npos&&!trainingRows[1].adjustable,
-                "The recording page did not show each slot on, off or empty");
-            const auto order=std::find_if(trainingRows.begin(),trainingRows.end(),[](const MenuEntry& row){return row.id=="order";});
-            Require(order!=trainingRows.end()&&order->value==loc::T("training.order.random"),"The recording page lost its order row");
-        }
-        if(std::string(screen)=="home") {
-            const char* ids[]={"recording","history","frame-data","hud","dummy","reply","tools","combo-check","music","return"};
-            Require(trainingRows.size()==10,"Training home lost a tool page");
-            for(std::size_t i=0;i<trainingRows.size();++i)Require(trainingRows[i].id==ids[i],"Training home page order wrong");
-            // In two columns where one is too short for them, as in one: every card in a place of its own.
-            std::map<std::string,std::pair<ImVec2,ImVec2>> cards;
-            SetMenuCardProbe([&](const char* id,ImVec2 from,ImVec2 to){cards[id]={from,to};});draw();SetMenuCardProbe({});
-            for(auto a=cards.begin();a!=cards.end();++a)for(auto b=std::next(a);b!=cards.end();++b)
-                Require(a->second.second.x<=b->second.first.x+.5f||b->second.second.x<=a->second.first.x+.5f||
-                    a->second.second.y<=b->second.first.y+.5f||b->second.second.y<=a->second.first.y+.5f,("Training home cards overlap: "+a->first+" and "+b->first).c_str());
-        }
-        if(size.w==1920&&size.h==1080&&size.dpi==1.5f) {
-            auto* list=FindWindow("List");
-            Require(list->ScrollMax.y==0,(std::string("Training page requires scrolling at 1080p / 150% DPI: ")+screen).c_str());
-            // The flyout itself included: its hint bar on the bottom edge is no content to scroll to.
-            const auto* flyout=FindWindow("###TrainingControls");
-            for(const auto* child:GImGui->Windows)if(child->LastFrameActive==ImGui::GetFrameCount()&&child->RootWindow==flyout)
-                Require(child->ScrollMax.y==0,(std::string("Training page window requires scrolling at 1080p / 150% DPI: ")+screen+" "+child->Name).c_str());
+        // Each slot says whether it is on, or that it is empty, and the one that records says so, in words.
+        if(screen=="recording"){
+            Require(trainingRows.size()==13&&trainingRows[0].id=="rec.carousel"&&trainingRows[1].value.find(loc::T("training.menu.rec.slot.target"))==0&&
+                trainingRows[1].value.find("120")!=std::string::npos&&trainingRows[2].value==loc::T("training.slot.empty")&&
+                trainingRows[3].value.find(loc::T("common.off"))==0,"The recording page did not show each slot on, off or empty");
         }
     }
     SetMenuEntriesProbe({});
-    // The meter's style and the HUD's recovery number are Frame data rows,
-    // Angled and Off at first; Right picks Flat and turns the number on, and
-    // the colour key names what the chosen style draws.
+    // The meter's rows on Screen Display: Angled and Off at first; Right on
+    // the meter picks Flat, Right on Frames shown steps to 90 then 120, and
+    // Right on Recovery turns the number on.
     {
         Require(TrainingMeterOptions().style==training::MeterStyle::Angled&&!TrainingMeterOptions().recovery&&TrainingMeterOptions().shown==60,"Meter options are not Angled, Off and 60 frames at first");
-        TrainingNavigation().Home();TrainingNavigation().Push("frame-data");draw();
-        // Up to the first row (Up from it goes round to the last).
-        for(int i=0;i<20&&TrainingNavigation().Focus()!="p1";++i){draw(nullptr,MenuInput::Up,1);draw(nullptr,0,1);}
+        open("display");draw();
+        for(int i=0;i<20&&TrainingNavigation().Focus()!="disp.meter";++i){draw(nullptr,MenuInput::Up,1);draw(nullptr,0,1);}
+        if(TrainingNavigation().TabsFocused()){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
         const auto focus=[&](const char* id){
             for(int i=0;i<20&&TrainingNavigation().Focus()!=id;++i){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
-            Require(TrainingNavigation().Focus()==id,"Frame data row unreachable");};
-        focus("color-key");draw("training-color-key");
-        focus("meter-style");draw(nullptr,MenuInput::Right,1);draw(nullptr,0,1);
-        Require(TrainingMeterOptions().style==training::MeterStyle::Flat&&!TrainingMeterOptions().recovery,"Meter style row did not pick Flat");
-        focus("frames-shown");draw(nullptr,MenuInput::Right,1);draw(nullptr,0,1);
+            Require(TrainingNavigation().Focus()==id,(std::string("Screen Display row unreachable: ")+id+", focus on "+TrainingNavigation().Focus()).c_str());};
+        focus("disp.meter");draw("training-color-key");draw(nullptr,MenuInput::Right,1);draw(nullptr,0,1);
+        Require(TrainingMeterOptions().style==training::MeterStyle::Flat&&TrainingMeterOptions().bars&&!TrainingMeterOptions().recovery,"The meter row did not pick Flat");
+        focus("disp.frames");draw(nullptr,MenuInput::Right,1);draw(nullptr,0,1);
         Require(TrainingMeterOptions().shown==90,"Frames shown row did not step to 90");
-        draw(nullptr,MenuInput::Right,1);draw(nullptr,0,1);draw(nullptr,MenuInput::Right,1);draw(nullptr,0,1);
-        Require(TrainingMeterOptions().shown==120,"Frames shown row went past 120");
-        focus("hud-recovery");draw(nullptr,MenuInput::Right,1);draw(nullptr,0,1);
+        draw(nullptr,MenuInput::Right,1);draw(nullptr,0,1);
+        Require(TrainingMeterOptions().shown==120,"Frames shown row did not step to 120");
+        focus("disp.recovery");draw(nullptr,MenuInput::Right,1);draw(nullptr,0,1);
         Require(TrainingMeterOptions().style==training::MeterStyle::Flat&&TrainingMeterOptions().recovery,"Recovery row did not turn the HUD number on");
         draw("training-meter-options");
-        for(int i=0;i<20&&TrainingNavigation().Focus()!="p1";++i){draw(nullptr,MenuInput::Up,1);draw(nullptr,0,1);}
-        focus("color-key");draw("training-color-key-flat");
+        // HUD size: standard at first; Left makes the HUD smaller.
+        focus("disp.size");Require(TrainingMeterOptions().size==1,"The HUD is not standard size at first");
+        draw(nullptr,MenuInput::Left,1);draw(nullptr,0,1);
+        Require(TrainingMeterOptions().size==0,"HUD size did not make the HUD smaller");
+        SetTrainingMeterOptions({});
+        // HUD parts: Left on the first part turns it off.
+        open("display","parts");draw();draw(nullptr,MenuInput::Left,1);draw(nullptr,0,1);
+        Require(!TrainingMeterOptions().numbers&&TrainingMeterOptions().bars,"HUD parts did not turn the first part off");
         SetTrainingMeterOptions({});
     }
-    // The HUD page: standard size and every part on at first. Left on the
-    // size makes the HUD smaller, and on a part turns it off.
-    TrainingNavigation().Home();TrainingNavigation().Push("hud");draw();
-    for(int i=0;i<6&&TrainingNavigation().Focus()!="hud-size";++i){draw(nullptr,MenuInput::Up,1);draw(nullptr,0,1);}
-    Require(TrainingMeterOptions().size==1,"The HUD is not standard size at first");
-    draw(nullptr,MenuInput::Left,1);draw(nullptr,0,1);
-    Require(TrainingMeterOptions().size==0,"HUD page did not make the HUD smaller");
-    draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);draw(nullptr,MenuInput::Left,1);draw(nullptr,0,1);
-    Require(!TrainingMeterOptions().numbers&&TrainingMeterOptions().bars,"HUD page did not turn its first part off");
-    SetTrainingMeterOptions({});
-    // Directions follow the cards as drawn. Down and Up step a page's rows one
-    // at a time in reading order, in one column or two; where a page stands in
-    // two columns, Left and Right cross between them from a row with no value
-    // to step (Frame data, HUD and the recording's slots at 150%).
+    // Directions follow the rows as drawn: Down and Up step a page's rows one
+    // at a time in reading order.
     {
         std::vector<MenuEntry> rows;
         std::map<std::string,std::pair<ImVec2,ImVec2>> cards;
         SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});
         SetMenuCardProbe([&](const char* id,ImVec2 from,ImVec2 to){cards[id]={from,to};});
         const auto press=[&](unsigned button){draw(nullptr,button,1);draw(nullptr,0,1);};
-        const auto reach=[&](const std::string& id){
-            for(std::size_t i=0;i<rows.size()&&TrainingNavigation().Focus()!=id;++i)press(MenuInput::Down);
-            Require(TrainingNavigation().Focus()==id,"A training row was unreachable by Down");};
-        for(const char* screen:{"recording","frame-data","hud","dummy","reply"}) {
+        for(const char* screen:{"basic","recording","display","dummy","reply"}) {
             const std::string page=screen;
-            TrainingNavigation().Home();TrainingNavigation().Push(screen);draw();
-            // Up to the first row: from it Up goes round to the last.
+            open(screen);draw();
+            // Up to the first row: from it Up goes onto the tab strip, and Down comes back.
             for(std::size_t i=0;i<rows.size()&&TrainingNavigation().Focus()!=rows.front().id;++i)press(MenuInput::Up);
+            if(TrainingNavigation().TabsFocused())press(MenuInput::Down);
             Require(TrainingNavigation().Focus()==rows.front().id,("Up did not reach the first row of "+page).c_str());
             const auto order=rows;
             for(std::size_t i=1;i<order.size();++i){
@@ -200,57 +192,42 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
                 press(MenuInput::Up);
                 Require(TrainingNavigation().Focus()==order[i-1].id,("Up skipped a row of "+page).c_str());
             }
-            float leftmost=FLT_MAX,rightmost=-FLT_MAX;
-            for(const auto& row:order){const float x=cards.at(row.id).first.x;leftmost=(std::min)(leftmost,x);rightmost=(std::max)(rightmost,x);}
-            if(rightmost-leftmost<20)continue;
-            for(const auto& row:order){
-                const auto card=cards.at(row.id);
-                if(row.adjustable||card.first.x>leftmost+1)continue;
-                reach(row.id);
-                press(MenuInput::Right);
-                const auto across=cards.at(TrainingNavigation().Focus());
-                Require(across.first.x>=card.second.x-1,("Right did not cross to the other column of "+page).c_str());
-                // Left on a row with a value steps it instead, so it comes back only from one without.
-                const auto landed=std::find_if(order.begin(),order.end(),[&](const MenuEntry& other){return other.id==TrainingNavigation().Focus();});
-                if(landed->adjustable)break;
-                press(MenuInput::Left);
-                Require(cards.at(TrainingNavigation().Focus()).first.x<=leftmost+1,("Left did not come back to the first column of "+page).c_str());
-                break;
-            }
         }
         SetMenuCardProbe({});SetMenuEntriesProbe({});
     }
     // The reply's slots and its move list: Select on the first slot opens the list.
     {
-        TrainingNavigation().Home();TrainingNavigation().Push("reply");draw();
-        for(int i=0;i<20;++i){draw(nullptr,MenuInput::Up,1);draw(nullptr,0,1);}
+        open("reply","reply-slots");draw();
         draw("training-reply-slots");
         TrainingNavigation().Push("reply-slot");draw();
         draw("training-reply-pick");
     }
-    TrainingNavigation().Home();TrainingNavigation().Push("recording");draw();
-    // Returning restores the prior selection, which may be below Record.
-    for(int i=0;i<20;++i){draw(nullptr,MenuInput::Up,1);draw(nullptr,0,1);}
-    for(int i=0;i<30&&TrainingNavigation().Focus()!="record";++i){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
-    Require(TrainingNavigation().Focus()=="record","Recording action unreachable");
+    // Select on the slot that records, already recorded, asks first, on Cancel.
+    open("recording");draw();
+    for(int i=0;i<20&&TrainingNavigation().Focus()!="rec.slot-0";++i){draw(nullptr,MenuInput::Up,1);draw(nullptr,0,1);}
+    if(TrainingNavigation().TabsFocused()){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
+    for(int i=0;i<30&&TrainingNavigation().Focus()!="rec.slot-0";++i){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
+    Require(TrainingNavigation().Focus()=="rec.slot-0","The slot that records is unreachable");
     draw(nullptr,MenuInput::Select,1);draw("training-overwrite-confirmation");
     Require(TrainingNavigation().Confirming()&&!TrainingNavigation().ConfirmSelected(),"Training overwrite default is not Cancel");
     draw(nullptr,MenuInput::Back,1);draw();
     Require(TrainingNavigation().Screen()=="recording"&&!TrainingNavigation().Confirming(),"Training Back did more than cancel");
+    // Select on another slot sends its choice and waits for it; a refusal is told and closes nothing.
     acceptTraining=true;draw(nullptr,MenuInput::Down,1);draw();draw(nullptr,MenuInput::Select,1);draw("training-pending");
+    Require(trainingCommand.action==training::Action::Select&&trainingCommand.slot==1,"Select on an empty slot did not choose it");
     training.acks.Note(trainingCommand.requestId,false);
     draw("training-command-error");Require((TakeForwardedMenuAction().kind!=MenuAction::Close),"Failed training command closed flyout");
-    training.ready=false;TrainingNavigation().Home();TrainingNavigation().Push("recording");draw("training-unavailable");
+    training.ready=false;open("recording");draw("training-unavailable");
     training.ready=true;training.mode=training::Mode::Recording;draw("training-recording-suspended");
     training.mode=training::Mode::Standby;draw("training-standby");training.mode=training::Mode::Idle;
     // An Xbox pad's press turns the controls' legend to its buttons.
     SetMenuGlyphs(input::PadXInput,input::xinput::A,input::xinput::B);
-    // A new battle clears the failed command left by the shots above.
+    // A new battle clears the failed command left by the shots above, and opens on the tab last used.
     ++training.generation;TrainingNavigation().Home();draw();draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);
     Require(!KeyboardPrompts(),"A pad press left the training controls on keyboard prompts");
+    Require(TrainingNavigation().Screen()=="recording","A new battle did not open the controls on the tab last used");
     draw("training-flyout-pad");--training.generation;
-    draw();draw(nullptr,MenuInput::Up,1);draw(nullptr,0,1);
-    Require(TrainingNavigation().Focus()=="recording","The pad shot left the training root off its first row");
+    draw();
     SetMenuGlyphs(input::PadKeyboard,0,0);
     mode=2;draw("training-hud");
     Require(!io.WantCaptureKeyboard&&!io.WantCaptureMouse,"Passive training HUD captured input");
@@ -669,6 +646,9 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
                 auto withSave=padButtons;withSave[gamepads::TrainingSaveButton]={input::xinput::LB,"LB"};SetTrainingPadButtons(withSave);draw();
                 names(line({back,loc::T("training.pad_hint"),"F7",record,"F8",play,"LB",save}),least,"The pad's strip lost its Save button");
             }
+            // While Back is the fight's it neither resets nor saves, so the strip does not offer it.
+            padButtons.viewFights=true;SetTrainingPadButtons(padButtons);draw();
+            names(line({"F7",record,"F8",play}),controls.size()+3,"The strip offered Back's reset while Back attacks");
         }
         SetTrainingPadButtons({});
         io.AddKeyEvent(ImGuiKey_F5,true);draw(nullptr,0,1);NoteMenuDevice(0);io.AddKeyEvent(ImGuiKey_F5,false);draw(nullptr,0,1);

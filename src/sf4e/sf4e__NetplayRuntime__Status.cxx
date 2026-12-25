@@ -6,7 +6,7 @@
 #include "sf4e__Music.hxx"
 #include "../netplay/PublishCadence.hxx"
 #include "../netplay/LatencyBoard.hxx"
-#include "../common/HelperFailure.hxx"
+#include "../common/StartRefusal.hxx"
 #include "sf4e__CustomContent.hxx"
 
 namespace sf4e { namespace NetplayFacade {
@@ -38,9 +38,9 @@ std::string StickyText() {
     switch (runtime->stickyError) {
     case StickyError::StartFailed: return loc::T("runtime.network_start_failed");
     case StickyError::HelperUnavailable:
-        switch (netplay::ClassifyHelperFailure(runtime->stickyCode)) {
-        case netplay::HelperFailure::Missing: return loc::T("runtime.network_helper_missing");
-        case netplay::HelperFailure::Blocked: return loc::T("runtime.network_helper_blocked");
+        switch (netplay::ClassifyStartRefusal(runtime->stickyCode)) {
+        case netplay::StartRefusal::Missing: return loc::T("runtime.network_helper_missing");
+        case netplay::StartRefusal::Blocked: return loc::T("runtime.network_helper_blocked");
         default: return loc::Tf("runtime.network_helper_unavailable", runtime->stickyCode);
         }
     default: return {};
@@ -203,8 +203,6 @@ static void FillRoomView(RuntimeSnapshot& snapshot) {
                 snapshot.lobbySettings.roundCount = table->rules.roundCount;
                 snapshot.lobbySettings.roundTime = table->rules.roundTime;
                 snapshot.autoDelayMeasured=runtime->preferences.autoInputDelay && AutoDelayMeasured();
-                const int otherSeat=localMember->seat ? 0 : 1;
-                snapshot.opponentDelay=table->ready[otherSeat] ? table->inputDelay[otherSeat] : -1;
                 if (runtime->room && UserApp::server) {
                     const auto opponent=localMember->seat ? table->p1 : table->p2;
                     const auto peer=UserApp::server->PeerIdentity(opponent);
@@ -425,12 +423,16 @@ bool PostMatchPromptDue() {
 }
 }
 
-// A game that ends a first-to-N set ends the match: the table rotates. An
-// Arcade or King room with no set length plays sets of one game, as the room does.
+room::GameRef CurrentGame() {
+    return {runtime->entry.enteredGeneration, Game::Battle::System::GamesPlayedInPlace()};
+}
+
+// Whether Rematch over this game's WIN keeps the battle going (room::RematchLeads):
+// inside a set, or at its end into the next set when that seats the pair as they sat.
 bool RematchInPlaceOffered(room::MatchResult result) {
     const auto* table = internal::RematchTable();
     if (!table) return false;
-    return room::RematchInPlaceOffered(UserApp::netplay->client.GetRoomSnapshot(), *table, result);
+    return room::RematchGoesOnInPlace(room::RematchLeads(UserApp::netplay->client.GetRoomSnapshot(), *table, CurrentGame(), result));
 }
 
 namespace internal {
@@ -684,9 +686,10 @@ PostPublishState Publish() {
 		runtime->match->GetPhase() == session::IrohMatchSession::Phase::Started;
     snapshot.menuContext = MenuContextNow(snapshot.atMainMenu);
     snapshot.rematchChoices = Game::Battle::System::rematchChoices;
-    snapshot.gamesInPlace = Game::Battle::System::GamesPlayedInPlace();
+    // Spectators fight no game, so the count goes out on its own as well.
+    snapshot.gamesInPlace = CurrentGame().game;
     if (runtime->entry.matchEntered && !LocalIsSpectator())
-        snapshot.foughtGame = {runtime->entry.enteredTable, runtime->entry.enteredGeneration, Game::Battle::System::GameResult()};
+        snapshot.foughtGame = {runtime->entry.enteredTable, CurrentGame(), Game::Battle::System::GameResult()};
     snapshot.watchedGame = WatchedGameNow();
     snapshot.lockInDrops = runtime->lockInDrops;
     if(snapshot.atMainMenu) for(int fighter=0;fighter<selection::FighterCount;++fighter)
@@ -710,6 +713,7 @@ PostPublishState Publish() {
     }
     snapshot.padHeld = gamepads::PadHeld(runtime->pads, device.type, held | physical);
     snapshot.trainingButtons = TrainingButtonsFor(snapshot.inputDevice.type, snapshot.inputDevice.index);
+    snapshot.startFights = StartFightSlots();
 	snapshot.canReplaceRoom = CanBeginReplacement();
 	snapshot.displayName = runtime->displayName;
 	snapshot.preferences = runtime->preferences;
@@ -729,6 +733,8 @@ PostPublishState Publish() {
         }) ? "runtime.match_input_moved" : "runtime.match_input_blocked", DeviceName(runtime->matchBinding.matchInput)):std::string();
 	snapshot.offlineRequested = runtime->offlineRequested;
 	snapshot.hostPublicRoom = runtime->hostPublicRoom;
+	snapshot.streamTableAsked = runtime->streamTableAsked;
+	snapshot.streamTableSequence = runtime->streamTableSequence;
 	snapshot.pendingJoinLink = runtime->pendingJoinLink;
 	snapshot.pendingJoinSequence = runtime->pendingJoinSequence;
 	constexpr std::chrono::seconds JoinLinkDirectWindow{120};

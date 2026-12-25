@@ -4,6 +4,7 @@
 #include "sf4e__OverlayPrefs.hxx"
 #include "sf4e__OverlayRandomFighter.hxx"
 #include "sf4e__WatchedPicture.hxx"
+#include "sf4e__MusicPanelView.hxx"
 #include "sf4e__CrashDiagnostics.hxx"
 #include "sf4e__NetplayFacade.hxx"
 #include "sf4e__SelfTest.hxx"
@@ -13,6 +14,7 @@
 #include "sf4e__MenuBackdrop.hxx"
 #include "../common/MenuBackdropRules.hxx"
 #include "sf4e__FullscreenFit.hxx"
+#include "sf4e__Dxvk.hxx"
 #include "sf4e__UltraMusic.hxx"
 #include "sf4e.hxx"
 #include "../Dimps/Dimps__Selection.hxx"
@@ -347,6 +349,7 @@ static void FillBackgroundView(sf4e::ui::ShellView& view, const sf4e::NetplayFac
     view.identityTicket = snapshot.identityTicket; view.identityRequest = snapshot.identityRequest;
     view.identityRefusal = snapshot.identityRefusal;
     view.hostPublicRoom = snapshot.hostPublicRoom;
+    view.streamTableAsked = snapshot.streamTableAsked; view.streamTableSequence = snapshot.streamTableSequence;
 }
 
 // Hidden, the shell still takes identity answers, ends a cancelled Discord
@@ -394,7 +397,6 @@ static void DrawApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snap
 	view.canEditPreferences = snapshot.canEditPreferences;
 	view.canEditLobby = snapshot.canEditLobby;
     view.selectedDelay=snapshot.selectedDelay; view.recommendedDelay=snapshot.recommendedDelay; view.autoDelayMeasured=snapshot.autoDelayMeasured;
-    view.opponentDelay=snapshot.opponentDelay;
     view.delayLocked=snapshot.delayLocked; view.canProbe=snapshot.canProbe; view.canApplyDelay=snapshot.canApplyDelay;
     view.probeRelay=snapshot.probeRelay; view.probeOpponent=snapshot.probeOpponent;
     view.probeOpponentNat=snapshot.probeOpponentNat; view.netReport=snapshot.netReport;
@@ -417,6 +419,7 @@ static void DrawApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snap
 	view.automaticCountry = snapshot.automaticCountry;
 	view.automaticArea = snapshot.automaticArea;
 	view.speechCrashedOff = snapshot.speechCrashedOff;
+	view.dxvk = sf4e::dxvk::CurrentStatus();
 	view.unixNow = static_cast<std::uint64_t>(std::time(nullptr));
 	// Both read their file once; the card's own outcome decides whether to ask.
 	static const bool showGameSettingsCard = !sf4e::platform::GameSettingsCardHidden();
@@ -438,6 +441,7 @@ static void DrawApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snap
     view.padLayerPending = snapshot.padLayerPending; view.runningControllerLayer = snapshot.runningControllerLayer;
     view.gameThemes = snapshot.gameThemes;
     view.gameThemeNotes = snapshot.gameThemeNotes;
+    view.music = snapshot.music;
     view.pads = snapshot.pads; view.captureCandidate = snapshot.captureCandidate;
     view.inputCapture = snapshot.inputCapture;
     view.controllerReady = snapshot.controllerReady;
@@ -504,7 +508,6 @@ static void DrawApplicationHome(const sf4e::NetplayFacade::RuntimeSnapshot& snap
 			sf4e::selection::ToNative(pick, lobbyConditions);
 			return true;
 		}
-		if (std::holds_alternative<sf4e::ui::OpenMusicSettings>(action)) { sf4e::ui::ShowMusicSettings("Music settings"); return true; }
 		// Training select's Start: the main menu enters Training with these
 		// once it is idle (GameEvents::TrainingMode). Not from a room or match.
 		if (std::holds_alternative<sf4e::ui::StartTraining>(action)) {
@@ -643,8 +646,9 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // A replay the game plays, not for a video: its keys are Ember's, and training's own keys stay off.
     const auto& playback = snapshot.replays.playback;
     const bool replayKeys = playback.playback && !playback.exporting;
-    // The F12 panel's view, decided once before anything reads the input; every owner below reads it.
-    const auto panel = sf4e::ui::CameraPanelFrame(sf4e::ui::OfferedViews(training.available, replayKeys, frame->ggpoSessionActive && frame->localFighter), training.available, focused, presentation);
+    sf4e::ui::SetPanelKey(snapshot.preferences.panelKey);
+    // The panel's view, decided once before anything reads the input; every owner below reads it.
+    const auto panel = sf4e::ui::CameraPanelFrame(sf4e::ui::OfferedViews(training.available, replayKeys, frame->ggpoSessionActive && frame->localFighter), training.available, focused, presentation, snapshot.preferences.trainingWidth);
     const auto menuShown = [&] { return sf4e::ui::MenuShown(presentation.Visible(), panel); };  // as shown at each use
     controllerNavigation.Update(snapshot.menuController, sf4e::input::ControllerMenuAvailable(snapshot.menuContext),
         menuShown() || s_trainingControls.Open(), !assigning && !(setup.active && (setup.mode == gamepads::SetupMode::Capture || targetIsGameplay)));
@@ -690,13 +694,26 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         surface.replaying = snapshot.replays.playback.playback || exporting;
         sf4e::menu_backdrop::Frame(surface, snapshot.preferences.menuArtwork, shell.Navigation().Screen(), s_selectionArt.get());
     }
+    // Called back from Training (TRAINING_IN_ROOMS.md): the call is the
+    // room's call owner's, published as the snapshot's trainingCall, and
+    // this battle is called only while that call stands for it. The controls
+    // close for the call and cannot open again under it. Go now is not read
+    // here: its Enter and View are taken where they arrive and carried out by
+    // the call's owner (common/TrainingCallInput.hxx); the banner only shows
+    // its prompt while it can be pressed.
+    const auto& call = snapshot.trainingCall;
+    const bool called = training.available && training.leavingIn > 0 && call.Live() && call.generation == training.generation && training.leavingCall == call.serial;
+    const bool inRoom = snapshot.session.room == sf4e::netplay::RoomState::Joined;
+    // Training from a room counts as a fight this PC plays, until it is called back (FIGHT_CHAT.md):
+    // Enter is Go now's then.
+    const bool roomTraining = training.available && inRoom && !called;
     // Where fight chat finds the fight this frame (FightChatBox.hxx), keeping off the strip's panel the layers draw below.
     sf4e::ui::FightChatSeat chatSeat;
-    chatSeat.fighting = frame->ggpoSessionActive; chatSeat.fighter = frame->localFighter; chatSeat.focused = focused;
+    chatSeat.fighting = frame->ggpoSessionActive || roomTraining; chatSeat.fighter = frame->localFighter || roomTraining; chatSeat.focused = focused;
     chatSeat.open = sf4e::overlay::FightChat().Open();
     chatSeat.clear = sf4e::ui::PassiveOverlayShown(menuShown(), s_trainingControls.Open(), sf4e::battlePause.Paused());
-    const auto matchStrip = chatSeat.fighting ? sf4e::overlay::MatchStripOf(status, snapshot.preferences) : sf4e::ui::MatchStripView();
-    if (chatSeat.fighting && snapshot.preferences.showMatchHud) chatSeat.strip = sf4e::ui::MatchStripGeometry(matchStrip).panel;
+    const auto matchStrip = frame->ggpoSessionActive ? sf4e::overlay::MatchStripOf(status, snapshot.preferences) : sf4e::ui::MatchStripView();
+    if (frame->ggpoSessionActive && snapshot.preferences.showMatchHud) chatSeat.strip = sf4e::ui::MatchStripGeometry(matchStrip).panel;
     if (presentation.Visible()) DrawApplicationHome(snapshot, status, chatSeat);
     else ConcealApplicationHome(snapshot, chatSeat);
     if (!presentation.Visible() && assigning) {
@@ -742,15 +759,6 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // Taken every frame, in the order the pad asked, so a press from before
     // the lab was shown never acts later.
     const auto padEvents = s_trainingControls.Take();
-    // Called back from Training (TRAINING_IN_ROOMS.md): the call is the
-    // room's call owner's, published as the snapshot's trainingCall, and
-    // this battle is called only while that call stands for it. The controls
-    // close for the call and cannot open again under it. Go now is not read
-    // here: its Enter and View are taken where they arrive and carried out by
-    // the call's owner (common/TrainingCallInput.hxx); the banner only shows
-    // its prompt while it can be pressed.
-    const auto& call = snapshot.trainingCall;
-    const bool called = training.available && training.leavingIn > 0 && call.Live() && call.generation == training.generation && training.leavingCall == call.serial;
     // Behind another window only the Xbox pad's View can go now (sf4e__Pad.cxx),
     // so the banner offers that one there; Enter needs the focus.
     const bool padBehind = !focused && snapshot.inputDevice.connected && snapshot.inputDevice.type == sf4e::input::PadXInput;
@@ -759,9 +767,8 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // Waiting in Training from a room: where the player stands there, and on
     // the call who sat down. The room is the snapshot's; the unread count is
     // the room screen's own.
-    const bool inRoom = snapshot.session.room == sf4e::netplay::RoomState::Joined;
     const auto trainingRoom = training.available && inRoom ? sf4e::ui::DescribeTrainingRoom(snapshot.Room(), shell.UnreadChat()) : sf4e::ui::TrainingRoomStatus{};
-    const sf4e::ui::PanelMusic music{{snapshot.music, snapshot.preferences.music}, [](const sf4e::music::Request& r) { return sf4e::NetplayFacade::SubmitRuntimeCommand(sf4e::commands::Music{r}); }};
+    const sf4e::ui::PanelMusic music{sf4e::overlay::MusicPanelView(snapshot.music, snapshot.preferences.music), [](const sf4e::music::Request& r) { return sf4e::NetplayFacade::SubmitRuntimeCommand(sf4e::commands::Music{r}); }};
     s_f10 = presentation.Available() ? sf4e::ui::F10Owner::Menu : trainingRoom.InRoom() ? sf4e::ui::F10Owner::RoomTraining : sf4e::ui::F10Owner::Game;
     // Training's keys and pad stay off during any replay, an export's too.
     if (focused && training.available && !playback.playback && !menuShown()) {
@@ -778,7 +785,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         // Record from rest on a recorded slot: the session asked about overwriting it, so the recordings open under the owner that press went down with.
         if (sf4e::input::TrainingControls::Token asked; sf4e::ui::TakeOverwriteAsk(training, asked) && !called) sf4e::ui::OpenTrainingRecordings(s_trainingControls, asked);
         if (ImGui::IsKeyPressed(ImGuiKey_F6, false) && !called) s_trainingControls.Toggle(focus); else if (sf4e::ui::TakeTrainingMusicOpen() && !called) s_trainingControls.Open(focus);
-        if (ImGui::IsKeyPressed(ImGuiKey_F5, false)) trainingHud = !trainingHud;
+        if (ImGui::IsKeyPressed(ImGuiKey_F5, false) && sf4e::ui::TrainingShortcuts().hud) trainingHud = !trainingHud;
         auto practice = [&](sf4e::training::Action action) {
             sf4e::training::Submit({action, training.generation});
         };
@@ -787,9 +794,9 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         if (sf4e::ui::TrainingPressesAct(s_trainingControls, called) && !ImGui::GetIO().WantTextInput) {
             // F7: standby, then record, then stop. From rest on a recorded
             // slot the session asks about overwriting it first (TakeOverwriteAsk).
-            if (ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_F1 + sf4e::ui::TrainingRecordKey), false))
+            if (sf4e::ui::TrainingShortcuts().record && ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_F1 + sf4e::ui::TrainingRecordKey), false))
                 sf4e::ui::TrainingRecordPress(training, sf4e::training::Submit, focus);
-            if (ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_F1 + sf4e::ui::TrainingPlayKey), false))
+            if (sf4e::ui::TrainingShortcuts().play && ImGui::IsKeyPressed(static_cast<ImGuiKey>(ImGuiKey_F1 + sf4e::ui::TrainingPlayKey), false))
                 sf4e::ui::TrainingPlayPress(training, sf4e::training::Submit);
             // Escape leaves standby, keeps a recording, and stops a playback.
             if (training.mode != sf4e::training::Mode::Idle && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) practice(sf4e::training::Action::Interrupt);
@@ -800,26 +807,29 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         const bool controlsOpen = s_trainingControls.Open();
         if (controlsOpen && !controlsWereOpen) practice(sf4e::training::Action::Interrupt);
         controlsWereOpen = controlsOpen;
+        // Start held alone towards the game's pause fills its bar (TrainingPad.hxx).
+        if (!called) sf4e::ui::DrawTrainingHoldIndicator(s_trainingControls.StartHeld());
         if (s_trainingControls.Open()) {
             // Only what this frame's flyout forwards is read below.
             sf4e::ui::TakeForwardedMenuAction();
-            sf4e::ui::DrawTrainingFlyout(training, submit, trainingRoom, music);
+            sf4e::ui::DrawTrainingFlyout(training, submit, trainingRoom, snapshot.preferences.trainingWidth, music);
             sf4e::ui::DrawGameThemesFloat(true, true, true);
             if(sf4e::ui::TakeForwardedMenuAction().kind==sf4e::ui::MenuAction::Close) s_trainingControls.Close();
         }
     }
-    sf4e::ui::DrawCameraPanel(panel, sf4e::netplay::SettingsStore::DefaultDirectory(), replayKeys, snapshot.replays, [&playback](sf4e::replaytransport::Command command) { sf4e::replayplayback::Submit(command, sf4e::replaytransport::Device::Keyboard, playback.session); }, music);
+    sf4e::ui::DrawCameraPanel(panel, sf4e::netplay::SettingsStore::DefaultDirectory(), replayKeys, snapshot.replays, [&playback](sf4e::replaytransport::Command command) { sf4e::replayplayback::Submit(command, sf4e::replaytransport::Device::Pointer, playback.session); }, music);
     sf4e::ui::DrawGameThemesFloat(focused, !training.available && snapshot.session.match == sf4e::netplay::MatchState::None && !presentation.Visible());
     sf4e::ui::OverlayLayersView layers;
     layers.shellVisible = presentation.Visible(); layers.shellAvailable = presentation.Available(); layers.exporting = exporting;
     const bool trainingOpen = s_trainingControls.Open();
-    layers.trainingControlsOpen = trainingOpen; layers.nativePaused = nativePaused;
+    // Live view hides the controls while it is held, so the passive HUD draws as with them shut.
+    layers.trainingControlsOpen = trainingOpen && !sf4e::ui::TrainingLiveView(); layers.nativePaused = nativePaused;
     layers.focused = focused; layers.trainingHud = trainingHud;
     layers.matchActive = frame->ggpoSessionActive; layers.matchWaitsForMenu = snapshot.matchWaitsForMenu;
     layers.showMatchHud = snapshot.preferences.showMatchHud;
     layers.trainingRoom = trainingRoom;
     if (called && inRoom) layers.challenger = sf4e::ui::DescribeChallenger(snapshot.Room(), call);
-    if (offerGoNow) layers.challenger.goNowGlyph = sf4e::ui::GoNowGlyph(focused ? sf4e::ui::MenuPromptDevice() : sf4e::input::PadXInput);
+    if (offerGoNow) layers.challenger.goNowGlyph = sf4e::ui::GoNowGlyph(focused ? sf4e::ui::MenuPromptDevice() : sf4e::input::PadXInput, sf4e::gamepads::BackFights(sf4e::ui::TrainingPadBackOn(), snapshot.trainingButtons.viewFights));
     layers.controllerWarning = snapshot.gameplayInputError; layers.captionShown = snapshot.replays.captionShown &&
         (exporting || snapshot.preferences.classEmblems); // a watched replay's plates are there for its classes
     layers.padHint = snapshot.padHint;
@@ -829,6 +839,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // are: ImGui's restarts with a device reset.
     static sf4e::ui::ReplayHudFeed replayHud;
     replayHud.Fill(layers.replay, snapshot.replays, replayKeys, GetTickCount64() / 1000.0);
+    layers.replay.panelKey = snapshot.preferences.panelKey;
     layers.match = matchStrip;
     // "F10 or Start" for its first seconds each time it applies again, on the
     // process clock for the same reason as watchingHint below.
@@ -838,6 +849,9 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
         sf4e::ui::PassiveOverlayShown(layers.shellVisible, layers.trainingControlsOpen, layers.nativePaused), GetTickCount64() / 1000.0));
     const auto hud = sf4e::ui::DrawOverlayLayers(layers, training);
     if (hud.open && !called) s_trainingControls.Open(focus);
+    if (hud.replay) sf4e::replayplayback::Submit(*hud.replay, sf4e::replaytransport::Device::Pointer, playback.session);
+    // The hint's Replay options: the panel opens on its Replay tab, as its key does over a replay.
+    if (hud.replayOptions) sf4e::ui::OpenReplayOptions();
     // Shown survives alt-tab and so do the pads; the cursor and keys are taken only with the focus.
     const bool shown = menuShown() || s_trainingControls.Open();
     const bool passive = sf4e::ui::PassiveOverlayShown(menuShown(), s_trainingControls.Open(), nativePaused);
@@ -928,6 +942,7 @@ void Overlay::FreeOverlay() {
     sf4e::menu_backdrop::ArtGone();
     s_selectionArt.reset();
     sf4e::overlay::ReleaseWatchedPicture();
+    sf4e::overlay::ReleaseMusicPanelView();
     // The window no longer takes drops once Ember's hooks are gone.
     sf4e::platform::AcceptDroppedFiles(s_overlayWindow, false);
     sf4e::NetplayFacade::NoteGameWindow(nullptr);

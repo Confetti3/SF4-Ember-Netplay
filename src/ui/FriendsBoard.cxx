@@ -153,7 +153,7 @@ float DrawAdd(const BoardFrame& f, const MenuEntry& e, ImVec2 at, float width, b
     return box.max.y;
 }
 
-// Sent and Blocked: the word and a chevron; Appear offline: the word and its switch.
+// Sent and Blocked: the word and a chevron; Appear offline: the word and its switch, or "..." while it changes.
 float DrawLink(const BoardFrame& f, const MenuEntry& e, ImVec2 at, float width) {
     const auto& c = v2::Colors();
     const float s = f.s;
@@ -164,7 +164,7 @@ float DrawLink(const BoardFrame& f, const MenuEntry& e, ImVec2 at, float width) 
     const bool toggle = e.id == AppearRow;
     float used = 18 * s;
     if (toggle) {
-        // Drawn as the Settings board draws an On or Off value, which only an adjustable one is.
+        // Drawn as the Settings board draws a switch, which only an adjustable one is.
         MenuEntry shown = e;
         shown.adjustable = true;
         const float w = MenuValueWidth(shown);

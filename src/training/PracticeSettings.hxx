@@ -1,10 +1,16 @@
 #pragma once
 #include "FrameMeter.hxx"
 #include "MoveInputs.hxx"
+#include "../common/TrainingShortcutFlags.hxx"
+#include "RecordingStart.hxx"
+#include "ReplyPlans.hxx"
+#include "../common/JsonField.hxx"
+#include "../common/ReplayTakeover.hxx"
 #include <algorithm>
 #include <array>
 #include <cstdint>
 #include <nlohmann/json.hpp>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -29,6 +35,33 @@ inline std::array<int, 2> ReadPositionKeys(const nlohmann::json& keys) {
     // already owns F11, including when Save was missing or invalid.
     if (result[0] >= 0 && result[0] == result[1]) result[1] = result[0] == 10 ? 1 : 10;
     return result;
+}
+// A value inside [low, high], or nothing: the range-or-fallback rule over a JsonField.
+inline std::optional<int> InRange(std::optional<int> value, int low, int high) {
+    return value && *value >= low && *value <= high ? value : std::nullopt;
+}
+// The Shortcut Settings On/Off flags (training.json "shortcuts"). A name that
+// is missing or is not a boolean stays On; an older file keeps the pad's Back
+// as keys.pad_back, read when shortcuts has none.
+inline input::ShortcutFlags ReadShortcutFlags(const nlohmann::json& shortcuts, const nlohmann::json& keys) {
+    input::ShortcutFlags flags;
+    const auto flag = [](const nlohmann::json& object, const char* name, bool& value) { value = JsonField<bool>(object, name).value_or(value); };
+    flag(keys, "pad_back", flags.padBack); flag(shortcuts, "pad_back", flags.padBack);
+    flag(shortcuts, "menu_tap", flags.menuTap); flag(shortcuts, "game_menu", flags.gameMenu);
+    flag(shortcuts, "corner_dummy", flags.cornerDummy); flag(shortcuts, "corner_you", flags.cornerYou);
+    flag(shortcuts, "record", flags.record); flag(shortcuts, "play", flags.play); flag(shortcuts, "hud", flags.hud);
+    return flags;
+}
+inline nlohmann::json ShortcutFlagsJson(const input::ShortcutFlags& flags) {
+    return {{"menu_tap", flags.menuTap}, {"game_menu", flags.gameMenu}, {"pad_back", flags.padBack}, {"corner_dummy", flags.cornerDummy}, {"corner_you", flags.cornerYou},
+            {"record", flags.record}, {"play", flags.play}, {"hud", flags.hud}};
+}
+// The Replay tab's Takeover countdown from training.json's "replay" object, in
+// seconds: a file from before it, or a length not offered, counts in for the default.
+inline int ReadTakeoverCountdown(const nlohmann::json& practice) {
+    const auto* replay = JsonMember(practice, "replay");
+    const auto seconds = replay ? InRange(JsonField<int>(*replay, "takeover_countdown"), 0, 60) : std::nullopt;
+    return seconds ? takeover::CountInOrDefault(*seconds) : takeover::kCountInDefault;
 }
 // A part of the HUD: its name in training.json, which is its row on the HUD
 // page too, and that row's label.
@@ -139,7 +172,7 @@ inline std::string MigrateReplyMoves(const std::string& text) {
     return line;
 }
 // The reply slots, like the recording slots: each holds one typed move, is on
-// or off, and has a weight for the random draw (DummyPlan::order). The reply
+// or off, and has a weight for the random draw (ReplyPlans::order). The reply
 // plays one of the slots that are on; with none on, a recording that is on.
 struct ReplySlotSetting { std::string moves; bool on = false; int weight = 1; };
 using ReplySlots = std::array<ReplySlotSetting, SlotCount>;
@@ -160,18 +193,124 @@ inline bool BuildReply(const std::string& text, ReplyChoice& result, std::string
     result = ReplyChoice{}; result.moves = std::move(compiled.frames); result.offset = compiled.offset; result.anchor = compiled.anchor; result.hold = compiled.hold;
     return true;
 }
-// The plan for the slots that are on, each made as BuildReply makes one;
-// false with the first slot's error, leaving the output plan alone.
-inline bool BuildSlotPlan(const ReplySlots& slots, const DummyPlan& settings, DummyPlan& result, std::string& error) {
-    DummyPlan plan = settings; plan.choices.clear();
+// The choices for the slots that are on, each made as BuildReply makes one;
+// false with the first slot's error, leaving the output alone.
+inline bool BuildSlotChoices(const ReplySlots& slots, std::vector<ReplyChoice>& result, std::string& error) {
+    std::vector<ReplyChoice> choices;
     for (const auto& slot : slots) {
         if (!slot.on || combo::Clean(slot.moves).empty()) continue;
         ReplyChoice choice;
         if (!BuildReply(slot.moves, choice, error)) return false;
         choice.weight = (std::max)(1, (std::min)(MaxReplyWeight, slot.weight));
-        plan.choices.push_back(std::move(choice));
+        choices.push_back(std::move(choice));
     }
-    result = std::move(plan);
+    result = std::move(choices);
     return true;
 }
+// An integer in training.json, or the fallback when it is missing, not an
+// integer or out of range.
+inline int RangedInt(const nlohmann::json& object, const char* name, int low, int high, int fallback) {
+    return InRange(JsonField<int>(object, name), low, high).value_or(fallback);
+}
+// The three reversals' names in training.json's reply object, in Reversal order.
+constexpr const char* ReversalKeys[ReversalCount] = {"wake", "block", "hit"};
+// The reply's three reversals from training.json (no choices: those are
+// built from the slots, BuildReplyPlans). A file from before them has only
+// the one plan's fields, which are migrated (MigratePlan); a newer one has
+// an object per reversal, each field read on its own, its default when it
+// is missing or wrong; order is the three's, On block's count in "block". A
+// missing count is one block, or two for an old block count, as before.
+inline ReplyPlans ReadReplyPlans(const nlohmann::json& reply) {
+    DummyPlan old;
+    old.when = RangedInt(reply, "when", 0, ReplyTriggers - 1, 0); old.blocks = RangedInt(reply, "blocks", 1, MaxReplyBlocks, old.when == BlockCountReply ? 2 : 1);
+    old.chance = RangedInt(reply, "chance", 25, 100, 100); old.timing = RangedInt(reply, "timing", MinReplyTiming, MaxReplyTiming, 0);
+    old.varyStance = JsonField<bool>(reply, "vary_stance").value_or(false);
+    old.order = static_cast<Order>(RangedInt(reply, "order", 0, 1, 0));
+    const bool split = std::any_of(std::begin(ReversalKeys), std::end(ReversalKeys), [&](const char* key) { return JsonMember(reply, key) != nullptr; });
+    if (!split) return MigratePlan(old);
+    ReplyPlans plans; plans.order = old.order;
+    for (int i = 0; i < ReversalCount; ++i) {
+        const auto* member = JsonMember(reply, ReversalKeys[i]);
+        ReversalPlan& reversal = plans.by[i];
+        if (!member || !member->is_object()) continue;
+        const nlohmann::json& one = *member;
+        reversal.on = JsonField<bool>(one, "on").value_or(false);
+        reversal.source = RangedInt(one, "with", AnySlotSource, RecordingsSource, AnySlotSource);
+        reversal.chance = RangedInt(one, "chance", 25, 100, 100); reversal.timing = RangedInt(one, "timing", MinReplyTiming, MaxReplyTiming, 0);
+        reversal.varyStance = JsonField<bool>(one, "vary_stance").value_or(false);
+        if (i == static_cast<int>(Reversal::OnBlock)) plans.blocks = RangedInt(one, "blocks", 1, MaxReplyBlocks, 1);
+    }
+    return plans;
+}
+// The reply object for training.json, slots aside: the order the three
+// share and one object per reversal. The old single plan's fields are not
+// written: a build from before the reversals reads the reply as Off.
+inline nlohmann::json ReplyPlansJson(const ReplyPlans& plans) {
+    nlohmann::json reply{{"order", static_cast<int>(plans.order)}};
+    for (int i = 0; i < ReversalCount; ++i) {
+        const ReversalPlan& reversal = plans.by[i];
+        nlohmann::json one{{"on", reversal.on}, {"with", reversal.source}, {"chance", reversal.chance}, {"timing", reversal.timing},
+            {"vary_stance", reversal.varyStance}};
+        if (i == static_cast<int>(Reversal::OnBlock)) one["blocks"] = plans.blocks;
+        reply[ReversalKeys[i]] = std::move(one);
+    }
+    return reply;
+}
+// The reply slots from training.json's reply object; a slot that is
+// missing or unreadable stays empty, one without moves stays off. An older
+// file's one reply ("moves") is the first slot.
+inline ReplySlots ReadReplySlots(const nlohmann::json& reply) {
+    ReplySlots slots;
+    if (!reply.is_object()) return slots;
+    const auto* list = JsonMember(reply, "slots");
+    if (list && list->is_array()) {
+        for (std::size_t i = 0; i < list->size() && i < slots.size(); ++i) {
+            const auto& one = (*list)[i];
+            if (!one.is_object()) continue;
+            slots[i].moves = JsonField<std::string>(one, "moves").value_or("");
+            slots[i].on = JsonField<bool>(one, "on").value_or(false) && !slots[i].moves.empty();
+            // A weight out of range is held to it; a number too big for an int is not read.
+            if (const auto weight = JsonField<int>(one, "weight")) slots[i].weight = (std::max)(1, (std::min)(MaxReplyWeight, *weight));
+        }
+    } else if (const auto moves = JsonField<std::string>(reply, "moves"); moves && !moves->empty()) {
+        slots[0] = {MigrateReplyMoves(*moves), true, 1};
+    }
+    return slots;
+}
+inline nlohmann::json ReplySlotsJson(const ReplySlots& slots) {
+    nlohmann::json list = nlohmann::json::array();
+    for (const auto& slot : slots) list.push_back({{"moves", slot.moves}, {"on", slot.on}, {"weight", slot.weight}});
+    return list;
+}
+// Each reversal's choices from the typed slots: any slot, the slots that are
+// on (weights kept); one slot, that slot alone if it has moves; recordings,
+// none. A reversal that is off gets none, so a slot that cannot be read
+// never stops it being off. False with the first slot's error, leaving the
+// output alone.
+inline bool BuildReplyPlans(const ReplySlots& slots, const ReplyPlans& settings, ReplyPlans& result, std::string& error) {
+    ReplyPlans plans = settings;
+    for (auto& reversal : plans.by) {
+        reversal.choices.clear();
+        if (!reversal.on || reversal.source == RecordingsSource) continue;
+        ReplySlots used = slots;
+        if (reversal.source != AnySlotSource) {
+            used = ReplySlots{};
+            used[reversal.source] = slots[reversal.source]; used[reversal.source].on = true; used[reversal.source].weight = 1;
+        }
+        if (!BuildSlotChoices(used, reversal.choices, error)) return false;
+    }
+    result = std::move(plans);
+    return true;
+}
+// How a recording starts, training.json's recording object: start 0 after
+// standby or 1 on the first input, countdown in seconds (CountdownChoices);
+// anything else is the default.
+inline RecordingStart ReadRecordingStart(const nlohmann::json& recording) {
+    RecordingStart start;
+    start.onFirstInput = RangedInt(recording, "start", 0, 1, 0) == 1;
+    const int countdown = RangedInt(recording, "countdown", 0, CountdownChoices[3], 0);
+    for (const int seconds : CountdownChoices) if (countdown == seconds) start.countdown = seconds;
+    return start;
+}
+inline nlohmann::json RecordingStartJson(const RecordingStart& start) { return {{"start", start.onFirstInput ? 1 : 0}, {"countdown", start.countdown}}; }
 } }

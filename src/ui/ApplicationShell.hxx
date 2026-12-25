@@ -118,6 +118,10 @@ private:
 // "Ready in N s" for a player called out of Training: ShellView::trainingReadySeconds, in words.
 std::string TrainingReadyText(int seconds);
 
+// Settings' Music panel, Audio's, which shows the music player's pages
+// (MusicPanel.hxx) and which Y on Home opens.
+inline constexpr const char* SettingsMusicScreen = "tab-audio/music";
+
 // One frame of the room board (RoomPanelBoard.hxx).
 struct RoomBoardFrame;
 struct ScreenFrame;
@@ -141,6 +145,8 @@ public:
     // draws the dummy's pick in it.
     bool SelectingDummy() const { return selectionForDummy_ && menu_.navigation.Screen() == "selection" && menu_.navigation.Parent() == "training"; }
     MenuNavigation& Navigation() { return menu_.navigation; }
+    // The screen's own pane is drawn in place of the generic one (read by the journey tests).
+    bool CustomDetail() const { return menu_.customDetail; }
     // A text field is being edited, on the menu or the problem report's own panel.
     bool TextEntryOpen() const { return menu_.navigation.Editing() || (menu_.navigation.Screen() == "report" && reportPanel_.Navigation().Editing()); }
     // A notice told into Notifications as a toast, with a kind and up to two
@@ -306,6 +312,10 @@ private:
     // Launcher --host-public-room (ApplicationShell__StreamHost.cxx).
     void UpdateHostedPublicRoom(const ShellView& view,double now);
     void FollowAsStreamHost(const ShellView& view);
+    // Its lock to one table (PlayerPreferences::streamTable): the row on the
+    // board and in a table's options, and the press or panel ask that sets it.
+    MenuEntry StreamLockRow(int table) const;
+    void LockStream(const ShellView& view,int table);
     // A dialog, a notice or an Ember ID screen is open, whose drafts moving
     // the menu would discard.
     bool MenuBusy() const {
@@ -317,7 +327,7 @@ private:
     void UpdatePublicBridge(const ShellView& view,const std::string& screen);
     void CopyShortInvitation(const ShellView& view,const Submit& submit);
     std::vector<MenuEntry> BuildRows(const ShellView& view,const std::string& screen,bool idle,bool opening,const DrawSelection& selection,const DrawSelection& developer,std::string& title);
-    // Settings and the pages it opens (ApplicationShell__Settings.cxx): six tabs
+    // Settings and the pages it opens (ApplicationShell__Settings.cxx): seven tabs
     // of panels, each panel a heading and one row builder (SettingsPanel). A
     // tab's panels are built once a frame (settingsPanels_), and the rail, the
     // summaries, the open panel's rows and its picture all read that.
@@ -328,11 +338,11 @@ private:
     std::string settingsFocus_;
     static const ScreenPanel& SettingsOwner();
     // Whether a screen is a Settings tab or one of its panels, and the tab it
-    // belongs to ("tab-matches" for its panel "tab-matches/defaults").
+    // belongs to ("tab-gameplay" for its panel "tab-gameplay/defaults").
     static bool SettingsTab(const std::string& screen);
     static std::string SettingsTabOf(const std::string& screen);
     // A tab's page takes the place of the tab shown and of whatever is open on
-    // it. A Settings panel ("tab-matches/defaults") stands on its tab's page,
+    // it. A Settings panel ("tab-gameplay/defaults") stands on its tab's page,
     // focused on the panel's head, so Back from the panel lands there: the one
     // way a tab or a panel opens (Home's Settings, a tab, a rail head, Select
     // on a head).
@@ -352,6 +362,7 @@ private:
     // frame after it the same way (the toasts). postMatch: the prompt's frame,
     // built by Draw to size its window, for the post-match screen.
     bool DrawScreen(const ShellView& view,bool* open,const Submit& submit,const DrawSelection& selection,const DrawSelection& developer,double now,bool healthyRoom,const PostMatchFrame& postMatch);
+    bool RoomScreen() const;
     void PublishPlayerCard(const ShellView& view);
     void HandleActivate(const MenuAction& action,const ShellView& view,const std::string& screen,bool idle,const Submit& submit);
     void HandleAdjust(const MenuAction& action,const ShellView& view,const std::string& screen,const Submit& submit);
@@ -359,7 +370,7 @@ private:
     // A notice's buttons carry results, not actions (GameMenu::TakeNoticeResult). Every
     // draw of the menu is followed by AnswerDialog, which does what the result says with
     // what the notice's owner left in dialogContext_.
-    void AnswerDialog(const Submit& submit);
+    void AnswerDialog(const ShellView& view, const Submit& submit);
     // The launch-time update check and its question (ApplicationShell__Updates.cxx).
     // UpdateLaunchCheck asks the service for the check on the first Home and puts the
     // question up when the offer is due and the player is free to answer; a closed
@@ -388,6 +399,9 @@ private:
     bool ActivateSpeech(const MenuAction& action);
     void UpdateSpeech();
     void TellSpeechCrash(const ShellView& v);
+    // A start where the player's Vulkan could not draw (ShellView::dxvk) is said once (ApplicationShell__Vulkan.cxx).
+    void TellVulkanFallback(const ShellView& v);
+    bool vulkanFallbackTold_=false;
     UpdatePrompt updatePrompt_;
     netplay::Generation updateGeneration_;
     // The failed skips the service had counted when the view was last drawn.
@@ -415,6 +429,9 @@ private:
         // What leaving a layout with unassigned attacks logs, and for which session.
         std::string log;
         netplay::Generation generation;
+        // The profile slot an Overwrite or Delete question asks about, and which it asks.
+        unsigned profileSlot = 0;
+        enum class ProfileWrite { Overwrite, Delete } profileWrite = ProfileWrite::Overwrite;
     } dialogContext_;
     // Whether the selector the shell is about to show was opened just now, not
     // reshown after a match or an overlay, so it starts on its first page.
@@ -449,6 +466,9 @@ private:
     netplay::TableSetup CreateTables(const room::Rules& rules) const;
     // Room settings › Save as template: the room as it is now, under `name`.
     void SaveRoomTemplate(const room::Snapshot& room,const std::string& name);
+    // Create's own rows, kept as a template without opening a room.
+    void SaveCreateTemplate(const std::string& name);
+    void StoreRoomTemplate(netplay::RoomTemplate saved);
     // Training select: both picks and the stage, then Start Training (ApplicationShell__Training.cxx).
     std::vector<MenuEntry> TrainingSelectRows(const ShellView& view,std::string& title) const;
     void TrainingSelectActivate(const MenuAction& action,const ShellView& view,const Submit& submit);
@@ -631,6 +651,9 @@ private:
     void UpdateChat(const ShellView& view,const Submit& submit);
     // Sends the message the outbox holds once the room can take it, every frame that has the room, drawn or hidden.
     void FlushChat(const ShellView& view,const Submit& submit);
+    // Enter in any message box (the Chat screen's Send, the menu's editor, the box over a fight): the
+    // draft is held for the room, unless it is empty or already on its way, and goes once the room can take it.
+    void SendChatDraft(const ShellView& view,const Submit& submit);
     void NoteChatGate(ChatGate gate,double now);
     void DrawChatLog(const ShellView& view,bool compact);
     void DrawChatScreen(const ShellView& view,const std::vector<MenuEntry>& rows,MenuNavigation& navigation,MenuAction& action,float height,
@@ -638,6 +661,16 @@ private:
     // The Chat screen's message box, and the room left in the message at the right of the note line
     // under it (`noteHeight` tall). A tournament match's watcher has neither.
     void DrawChatBox(float x,float width,bool typable,float noteHeight);
+    // The message box the Chat shortcut opens over a screen other than the board and Chat
+    // (ApplicationShell__ChatEditor.cxx): false where it opens none, and the shortcut keeps its old way.
+    bool OpenQuickChat(const ShellView& view);
+    // The box's row on the screen it was opened over, and the editor opened on it.
+    void QuickChatRows(const ShellView& view,std::vector<MenuEntry>& rows);
+    // After the menu's frame: the menu's editor over the draft (the board's message row, the box) and its Accept.
+    void FollowChatEditor(MenuAction& action,const ShellView& view,const Submit& submit,const std::vector<MenuEntry>& rows);
+    // The open box: the screen it is over, the row it was opened from, and whether its editor has opened yet.
+    struct QuickChatBox { std::string screen, from; bool opened = false; };
+    std::optional<QuickChatBox> quickChat_;
     ChatTranscript transcript_;
     // The draft and what of it is on its way, for as long as the member is in the same open room.
     ChatOutbox outbox_;
@@ -812,17 +845,32 @@ std::string memberAsk_;
     bool DrawButtonLayout(const ShellView& view, const Submit& submit);
     bool ControllerActivate(const MenuAction& action, const ShellView& view, const Submit& submit);
     bool SavePreferences(const ShellView& view, const Submit& submit);
-    // bound and extras replace the pad's bound buttons and extra button copies; none keeps them.
-    bool ChangeLayout(const gamepads::PadView& pad, const std::optional<gamepads::ButtonLayout>& layout,
-        const ShellView& view, const Submit& submit, const std::string& log, const std::optional<gamepads::BoundButtons>& bound = {},
-        const std::optional<gamepads::ExtraCopies>& extras = {});
+    // Gives the pad this layout, or none to play the game's layout again.
+    bool ChangeLayout(const gamepads::PadView& pad, const std::optional<gamepads::LayoutProfile>& layout,
+        const ShellView& view, const Submit& submit, const std::string& log);
     // Binds an action to a layout button, refusing one another action of its group has and, for one
     // that needs a free button, one the layout gives an attack.
     void ChangeBoundButton(const gamepads::PadView& pad, gamepads::BoundAction action, unsigned button, const ShellView& view, const Submit& submit);
+    // Puts an attack on a system button (View, Start) in fights, or with none gives it back to the game; row flashes.
+    bool ChangeSystemFight(const gamepads::PadView& pad, gamepads::SystemButton button, const std::optional<std::uint32_t>& mask, const std::string& row,
+        const ShellView& view, const Submit& submit);
     // Sets an extra button to copy the layout button a choice names, or nothing for "off".
     void ChangeExtraCopy(const gamepads::PadView& pad, unsigned extra, const std::string& choice, const ShellView& view, const Submit& submit);
     void LayoutLog(const ShellView& view, const Submit& submit, std::string text);
     void FailSave();
+    // Puts a layout in a profile slot, or empties it; saved as a layout change is.
+    void WriteProfile(unsigned slot, const std::optional<gamepads::LayoutProfile>& profile);
+    // Saves the layout in use in a slot and says so, unless a slot holds it already (LayoutInUse).
+    bool SaveProfile(unsigned slot, const gamepads::PadView& pad);
+    // Button layout's Layout list, a screen of its own, open only while the layout can be edited.
+    bool DrawLayoutList(const gamepads::PadView& pad, const ShellView& view, const Submit& submit);
+    // The Layout list's answer to a press on a row: Use, Save here, or (X, Y) the question to overwrite or delete.
+    void LayoutListAction(const MenuAction& action, const gamepads::PadView& pad, const ShellView& view, const Submit& submit);
+    // The question's Overwrite or Delete (NoticeResult::WriteProfile), with what dialogContext_ holds;
+    // nothing once the layout can no longer be edited.
+    void AnswerProfileWrite(const ShellView& view);
+    // A Button layout screen's menu, its status the save state and any notice; then its question's answer.
+    MenuAction DrawLayoutMenu(const char* title, const std::vector<MenuEntry>& rows, const GameMenu::Detail& detail, const ShellView& view, const Submit& submit);
     void BeginPadSetup(const gamepads::PadView& pad,const ShellView& view,const Submit& submit);
     void UpdatePadSetup(const ShellView& view,const Submit& submit,bool visible);
     bool DrawPadSetup(const ShellView& view,const Submit& submit);
@@ -842,6 +890,8 @@ std::string memberAsk_;
     double hostRoomAt_=0;
     // --host-public-room: the room it started following in.
     std::uint64_t streamFollowEpoch_=0;
+    // --host-public-room: the last table ask from the control panel seen.
+    std::uint64_t streamTableSeen_=0;
     Tone noticeTone_=Tone::Success;
     std::uint64_t roomEpoch_ = 0, rulesRevision_ = 0, nextActionId_ = 1, readyFailureSequence_ = 0;
     int selectedTable_ = 0, roomCapacity_ = 16;

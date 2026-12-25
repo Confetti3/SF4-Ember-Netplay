@@ -26,7 +26,7 @@ static void Scope(Cards& cards) { cards.Scope("brg_1"); }
 
 // `count` tables with no set yet, and a table whose last set is `generation`, fought by the members carrying `p1` and `p2`.
 static std::vector<LastSet> Tables(std::size_t count) { return std::vector<LastSet>(count); }
-static LastSet Set(std::uint64_t generation, const std::string& p1 = "", const std::string& p2 = "") { return {generation, p1, p2}; }
+static LastSet Set(std::uint64_t generation, const std::string& p1 = "", const std::string& p2 = "", std::uint32_t game = 0) { return {{generation, game}, p1, p2}; }
 
 // Asks for what Take offers and answers it with `answers`.
 static void Look(Cards& cards, std::uint64_t nowMs, const Answers& answers) {
@@ -108,6 +108,12 @@ static void SetEndAsks() {
 	Look(cards, 40000 + Cards::SetEndedMs, Answers{Showing(1, 3), Showing(4, 5)});
 	EXPECT(cards.Published()->size() == 3 && cards.Published()->at("c1.a").fighters[0].points == 3 && cards.Published()->at("c1.c").fighters[0].points == 2);
 	EXPECT(cards.Take(1000000).empty());
+	// The next set of the same battle, played on in place, ends on the same generation: its fighters are asked again.
+	const std::vector<LastSet> inPlace = {Set(5, "c1.a", "c1.c"), Set(9, "c1.a", "c1.b", 2)};
+	cards.Observe(1, three, inPlace, 60000);
+	cards.Observe(1, three, inPlace, 60000 + Cards::SetEndedMs);
+	EXPECT((cards.Take(60000 + Cards::SetEndedMs) == Batch{"c1.a", "c1.b"}));
+	Look(cards, 60000 + Cards::SetEndedMs, Answers{Showing(1, 3), Showing(4, 5)});
 	// A fighter who carries no token, or one no member carries any more, asks for nothing.
 	const std::vector<LastSet> tokenless = {Set(5, "c1.a", "c1.c"), Set(10, "", "c1.z")};
 	cards.Observe(1, three, tokenless, 100000);

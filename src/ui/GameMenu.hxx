@@ -233,7 +233,7 @@ bool TakeEmbeddedFresh();
 // What a notice's button does when it closes the notice. The shell reads it
 // from GameMenu::TakeNoticeResult and acts on it. Dismissed is Back or the
 // header's Close; Acknowledged is a button that only closes it.
-enum class NoticeResult { None, Dismissed, Acknowledged, CreatePublicRoom, HideGameSettings, OpenButtonLayout, LeaveButtonLayout, UpdateNow, SkipUpdate, ReportPlayer };
+enum class NoticeResult { None, Dismissed, Acknowledged, CreatePublicRoom, HideGameSettings, OpenButtonLayout, LeaveButtonLayout, WriteProfile, UpdateNow, SkipUpdate, ReportPlayer };
 struct NoticeButton { std::string label; NoticeResult result=NoticeResult::Acknowledged; };
 // selected: the button highlighted when the notice opens (the first by default).
 // The card shows `eyebrow` beside Ember's mark and `chip` at the top right.
@@ -314,6 +314,16 @@ public:
         std::optional<InPlace> inPlace;
     } bodyChoices;
     int tab=-1;
+    // The screen shows a current tab on a strip over its rows.
+    bool HasCurrentTab() const { return tab>=0&&tab<static_cast<int>(tabs.size()); }
+    // The body lays out the whole window (the Training menu, TrainingMenuDraw.cxx):
+    // the menu draws no header, tab strip or hint bar of its own, the body draws
+    // its own strip, description and hints, and the strip is no stop above the
+    // rows. LB and RB still step `tabs`; the value panel opens where bodyChoices says.
+    bool fullWindow=false;
+    // A hint a full-window body drew was pressed: its button counts on the next
+    // frame, as a press on the hint bar's does.
+    void PressHint(unsigned press){hintPress_|=press;}
     bool listEnabled=true, ownsBack=false, customDetail=false;
     unsigned additionalInput=0;
     // A toast holds focus (the shell's toasts): the list gets no input, and
@@ -421,6 +431,8 @@ private:
     // A screen's own body in place of the cards, the footer of the shell's
     // own rows (MenuEntry::footer) under it, and its value panel.
     void DrawBody(Frame& f, v2::Box content);
+    // With fullWindow: the body over the whole window, then its value panel.
+    void DrawFullWindow(Frame& f);
     // The cards and, beside them, the focused card's detail or Home's player
     // card and news; then the value panel and the list card over them.
     void DrawCards(Frame& f, v2::Box content);
@@ -477,7 +489,7 @@ private:
     void DrawEditModal(const std::vector<MenuEntry>& entries,bool acceptEditText,MenuAction& action);
     // Says what changed on this frame (MenuNarrator), with speech on. button
     // is an open dialog's highlighted button; primary is what Select does.
-    void Narrate(const char* title,const std::vector<MenuEntry>& entries,const MenuEntry* focus,const std::string& button,const char* primary,bool adjustable,double now,bool describe);
+    void Narrate(const char* title,const std::vector<MenuEntry>& entries,const MenuEntry* focus,bool tabFocus,const std::string& button,const char* primary,bool adjustable,double now,bool describe);
     // Closes the notice with the result of the button, or Back, that did it.
     void DismissNotice(NoticeResult result) { notice_.clear(); noticeSelected_=0; noticeResult_=result; }
     // Where an open popout sits (Values), set on the frame it opens; whether

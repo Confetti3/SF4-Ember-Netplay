@@ -85,8 +85,8 @@ sf4e_add_unit_test(NAME MoveNotation SOURCES "src/tests/move_notation_test.cxx" 
 sf4e_add_unit_test(NAME HitBoxes SOURCES "src/tests/hit_boxes_test.cxx" STD 14 TIMEOUT 15)
 sf4e_add_unit_test(NAME BacFile SOURCES "src/tests/bac_file_test.cxx" STD 14 TIMEOUT 15)
 sf4e_add_unit_test(NAME GameFiles SOURCES "src/tests/game_files_test.cxx" STD 17 TIMEOUT 15 LABELS training)
-sf4e_add_unit_test(NAME PracticeSettings SOURCES "src/tests/practice_settings_test.cxx" STD 14 LIBS nlohmann_json::nlohmann_json TIMEOUT 15)
-sf4e_add_unit_test(NAME TrainingDummyControl SOURCES "src/tests/training_dummy_control_test.cxx" STD 14 LIBS nlohmann_json::nlohmann_json LABELS training)
+sf4e_add_unit_test(NAME PracticeSettings SOURCES "src/tests/practice_settings_test.cxx" STD 17 LIBS nlohmann_json::nlohmann_json TIMEOUT 15)
+sf4e_add_unit_test(NAME TrainingDummyControl SOURCES "src/tests/training_dummy_control_test.cxx" STD 17 LIBS nlohmann_json::nlohmann_json LABELS training)
 
 # imgui for the glyph ranges the catalog coverage check reads, headers only.
 add_executable(LocalizationTest "src/tests/localization_test.cxx")
@@ -121,8 +121,13 @@ sf4e_add_unit_test(NAME RemoteMusic SOURCES "src/tests/remote_music_test.cxx" ST
 # It takes 2 s alone. Its saves are flushed writes, which take up to ten
 # times as long while other tests and builds use the disk.
 sf4e_add_unit_test(NAME SettingsStore SOURCES "src/tests/settings_store_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
+# Input delay from every saved settings version, loaded as the launcher and the game load it.
+sf4e_add_unit_test(NAME InputDelaySettings SOURCES "src/tests/input_delay_settings_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
 sf4e_add_unit_test(NAME MusicChoicesStore SOURCES "src/tests/music_choices_store_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
 # Each interface preference loads on its own: a wrong-typed value costs only its own setting.
+# Vulkan (DXVK): the saved settings, the dxvk.conf made from them, the fallback, DXVK_SETTINGS.md and the pin.
+sf4e_add_unit_test(NAME DxvkConfig SOURCES "src/tests/dxvk_config_test.cxx" STD 17 LIBS sf4e_settings TIMEOUT 15)
+target_compile_definitions(DxvkConfigTest PRIVATE SF4E_SOURCE_ROOT="${CMAKE_SOURCE_DIR}")
 sf4e_add_unit_test(NAME PlayerPreferencesLoad SOURCES "src/tests/player_preferences_load_test.cxx" LIBS sf4e_settings TIMEOUT 15)
 sf4e_add_unit_test(NAME RoomDefaultsPing SOURCES "src/tests/room_defaults_ping_test.cxx" LIBS sf4e_settings STD 17 TIMEOUT 30)
 sf4e_add_unit_test(NAME PublicRoomFilterJson SOURCES "src/tests/public_room_filter_json_test.cxx" LIBS sf4e_settings sf4e_durable_file TIMEOUT 60)
@@ -135,7 +140,8 @@ sf4e_add_unit_test(NAME ProblemReport SOURCES "src/tests/problem_report_test.cxx
 # scenarios still run in the order ui_render_test.cxx calls them.
 add_executable(UiRenderTest "src/tests/ui_render_test.cxx" "src/tests/ui_render_match_hud.cxx" "src/tests/ui_render_overlay.cxx" "src/ui/lab/UiLabSocial.cxx")
 target_compile_definitions(UiRenderTest PRIVATE SF4E_TEST_ASSET_ROOT="${CMAKE_SOURCE_DIR}/assets/selection")
-sf4e_add_unit_test(NAME ControllerNavigation SOURCES src/tests/controller_navigation_test.cxx src/tests/controller_navigation_home_test.cxx src/tests/menu_dialog_test.cxx LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui)
+sf4e_add_unit_test(NAME ControllerNavigation SOURCES src/tests/controller_navigation_test.cxx src/tests/controller_navigation_home_test.cxx src/tests/controller_navigation_tabs_test.cxx src/tests/menu_dialog_test.cxx LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui)
+sf4e_add_unit_test(NAME TrainingRows SOURCES src/tests/training_rows_test.cxx LIBS sf4e_ui Dimps TIMEOUT 15 LABELS ui training)
 sf4e_add_unit_test(NAME MenuButtons SOURCES src/tests/menu_buttons_test.cxx LIBS sf4e_ui Dimps sf4e_settings STD 17 LABELS ui)
 sf4e_add_unit_test(NAME GamepadPrompts SOURCES src/tests/gamepad_prompts_test.cxx LIBS sf4e_ui STD 17 LABELS ui)
 sf4e_add_unit_test(NAME ButtonLayout SOURCES src/tests/button_layout_test.cxx LIBS sf4e_settings STD 17)
@@ -150,7 +156,7 @@ sf4e_add_unit_test(NAME ShellJourney SOURCES src/tests/shell_journey_test.cxx sr
     src/tests/shell_room_journey_test.cxx src/tests/shell_timing_journey_test.cxx src/tests/shell_follow_journey_test.cxx src/tests/shell_selection_journey_test.cxx
     src/tests/shell_chat_journey_test.cxx src/tests/shell_training_journey_test.cxx src/tests/shell_prompt_journey_test.cxx src/tests/shell_controller_journey_test.cxx src/tests/shell_button_layout_journey_test.cxx
     src/tests/shell_feedback_journey_test.cxx src/tests/shell_selector_journey_test.cxx src/tests/shell_update_journey_test.cxx src/tests/shell_settings_journey_test.cxx
-    src/tests/shell_wired_only_journey_test.cxx src/tests/shell_archive_journey_test.cxx
+    src/tests/shell_wired_only_journey_test.cxx src/tests/shell_archive_journey_test.cxx src/tests/shell_postmatch_queue_journey_test.cxx src/tests/shell_walk_journey_test.cxx
     LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui)
 target_compile_definitions(ShellJourneyTest PRIVATE SF4E_CHAT_FILTER_CASES="${CMAKE_SOURCE_DIR}/assets/chat-filter/cases.txt")
 sf4e_add_unit_test(NAME IdentityJourney SOURCES src/tests/identity_journey_test.cxx src/tests/discord_connect_journey_test.cxx
@@ -380,6 +386,7 @@ sf4e_add_unit_test(NAME UpdaterRun SOURCES src/tests/updater_run_test.cxx LIBS s
 add_test(NAME UpgradeRecoveryPowerShell COMMAND ${SF4E_WINDOWS_POWERSHELL} -NoProfile -ExecutionPolicy Bypass -File ${CMAKE_SOURCE_DIR}/scripts/test-upgrade-recovery.ps1 -NativeFixture $<TARGET_FILE:PackageInstallerTest>)
 set_tests_properties(UpgradeRecoveryPowerShell PROPERTIES TIMEOUT 120)
 sf4e_test_locks(UpgradeRecoveryPowerShell ember_processes)
+add_test(NAME StreamHostWatchdog COMMAND ${SF4E_WINDOWS_POWERSHELL} -NoProfile -ExecutionPolicy Bypass -File ${CMAKE_SOURCE_DIR}/scripts/test-stream-host.ps1)
 
 # The tests registered above with add_test, which carry no labels from a helper.
 sf4e_test_labels(LABELS unit TESTS Localization Countries AbortNotice PresentationSnapshot
@@ -391,7 +398,7 @@ sf4e_test_labels(LABELS ui TESTS UiRender ${SF4E_UI_RENDER_LOCALE_TESTS} UiRende
 foreach(test UiRender ${SF4E_UI_RENDER_LOCALE_TESTS} UiRenderAtlas UiRenderGallery)
     sf4e_test_locks(${test} d3d9_device)
 endforeach()
-sf4e_test_labels(LABELS script TESTS UpdaterDownloadValidation NetworkCompletion UpgradeRecoveryPowerShell)
+sf4e_test_labels(LABELS script TESTS UpdaterDownloadValidation NetworkCompletion UpgradeRecoveryPowerShell StreamHostWatchdog)
 
 # The publisher's PowerShell suites. They mock git, gh, ssh, scp and WSL and write only under TEMP, so
 # nothing here builds or publishes. A receipt with testsPassed proves they ran: Invoke-DefaultTests in

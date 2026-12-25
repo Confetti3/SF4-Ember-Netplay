@@ -7,6 +7,7 @@
 // know nothing of it, and a move the room refuses leaves the follower watching
 // where it was. Following never locks in, so it never holds a start.
 #include "RoomQueries.hxx"
+#include <array>
 #include <cstdint>
 #include <limits>
 
@@ -22,6 +23,15 @@ constexpr std::uint64_t FollowRematchGraceMs = 3000;
 constexpr std::uint64_t FollowNextGameMs = 20000;
 // How long a move waits for the room to show it before following decides again.
 constexpr std::uint64_t FollowMoveTimeoutMs = 5000;
+// How long a stream PC stays for a seated pair, or a set's score, with no game
+// under way: the room's limit for a waiting fighter, far longer than the gap
+// between two games of a set.
+constexpr std::uint64_t StreamIdleMs = ReadyTimeoutMs;
+
+// Whose following it is: a spectator's own (RoomFollow::Holds), or a stream
+// PC's (NextStreamedTable), which starts from table 1 and shows a set to its
+// end.
+enum class FollowPolicy : std::uint8_t { Spectator, StreamHost };
 
 // The table `member` watches by choice, or -1.
 inline int WatchedTable(const Snapshot& room, MemberId member) {
@@ -30,20 +40,68 @@ inline int WatchedTable(const Snapshot& room, MemberId member) {
 	return -1;
 }
 
+// Whether table `index` takes a follower watching `watched` now: it is
+// another table, has room for one more spectator, and neither its last game
+// nor this PC's is still closing (the Watch the room would refuse).
+inline bool TakesFollower(const Snapshot& room, int index, int watched) {
+	const Table& table = room.tables[index];
+	return index != watched && !room.localTerminalPending && !room.terminalPending[index] &&
+		table.spectators.size() + table.watchingNext.size() < MaxSpectators;
+}
+
 // The room's next game for a follower watching `watched`: the lowest-numbered
-// other table in play whose game is Playing, that takes another spectator and
-// whose last game is not still closing (the Watch the room would refuse).
-// Every client chooses the same one. A stream PC's follower (RoomFollow::Start)
-// takes table 1's game first, and with no game anywhere goes back to wait there.
-inline int NextFollowedGame(const Snapshot& room, int watched, bool fromTableOne = false) {
-	if (room.localTerminalPending) return -1;
-	const auto takes = [&](int i) {
-		const Table& table = room.tables[i];
-		return i != watched && !room.terminalPending[i] && table.spectators.size() + table.watchingNext.size() < MaxSpectators;
-	};
+// other table in play whose game is Playing and that takes it, or -1. Every
+// client chooses the same one.
+inline int NextFollowedGame(const Snapshot& room, int watched) {
 	for (int i = 0; i < static_cast<int>(TablesInPlay(room)); ++i)
-		if (takes(i) && room.tables[i].phase == TablePhase::Playing) return i;
-	return fromTableOne && takes(0) ? 0 : -1;
+		if (TakesFollower(room, i, watched) && room.tables[i].phase == TablePhase::Playing) return i;
+	return -1;
+}
+
+// The table a stream PC shows next while watching `watched` (-1 none), or
+// `watched` to stay. `idle[i]`: table i has had no game under way for
+// StreamIdleMs with the same pair seated. In order:
+// - the table watched while its pair is seated and a game is on, its result
+//   is on its way, or (not idle) its set is open (SetOpen);
+// - table 1 while a game is on there or a pair sits there, not idle;
+// - the table watched, the same way;
+// - the room's next game, or table 1 to wait at.
+inline int NextStreamedTable(const Snapshot& room, int watched, const std::array<bool, TableCount>& idle) {
+	const auto seated = [&](int i) { return room.tables[i].p1 && room.tables[i].p2; };
+	const auto inUse = [&](int i) {
+		const Table& table = room.tables[i];
+		return table.phase != TablePhase::Closed && (GameUnderWay(table) || (seated(i) && !idle[i]));
+	};
+	if (watched >= 0 && seated(watched)) {
+		const Table& table = room.tables[watched];
+		if (GameUnderWay(table) || table.resultPending || (!idle[watched] && SetOpen(room, table)))
+			return watched;
+	}
+	if (inUse(0) && (watched == 0 || TakesFollower(room, 0, watched))) return 0;
+	if (watched >= 0 && inUse(watched)) return watched;
+	const int game = NextFollowedGame(room, watched);
+	return game >= 0 ? game : TakesFollower(room, 0, watched) ? 0 : watched;
+}
+
+// The table a stream PC locked to table `lock` shows next while watching
+// `watched`, or `watched` to stay. The locked table while anyone sits there or
+// a game is on there; with nobody there, the table watched while its pair
+// stays (not idle) or a game is on, else the lowest other table whose pair
+// sits before its game (never one mid-game), else the locked table. A pair
+// sitting down at the locked table takes it back at once, before their game.
+inline int NextLockedTable(const Snapshot& room, int watched, int lock, const std::array<bool, TableCount>& idle) {
+	const auto seated = [&](int i) { return room.tables[i].p1 && room.tables[i].p2; };
+	const auto busy = [&](int i) { return GameUnderWay(room.tables[i]) || room.tables[i].resultPending; };
+	const Table& locked = room.tables[lock];
+	const int home = lock == watched || TakesFollower(room, lock, watched) ? lock : watched;
+	if (seated(lock) || busy(lock) || (watched == lock && (locked.p1 || locked.p2))) return home;
+	if (watched >= 0 && watched != lock && seated(watched) && (busy(watched) || !idle[watched])) return watched;
+	for (int i = 0; i < static_cast<int>(TablesInPlay(room)); ++i) {
+		const Table& table = room.tables[i];
+		const bool beforeGame = table.phase == TablePhase::Waiting || table.phase == TablePhase::Ready;
+		if (i != lock && seated(i) && !idle[i] && beforeGame && TakesFollower(room, i, watched)) return i;
+	}
+	return home;
 }
 
 // What the member's watching asks of the room now: a Watch of `table` (a
@@ -75,10 +133,8 @@ struct FollowGate {
 class RoomFollow {
 public:
 	bool On() const { return want_ == Want::Follow; }
-	// Following starts for the room's local member. A stream PC follows
-	// `fromTableOne`: watching nothing, it goes to a game, or else waits at
-	// table 1 (NextFollowedGame).
-	void Start(const Snapshot& room, bool fromTableOne = false) { *this = RoomFollow(); Own(room); want_ = Want::Follow; fromTableOne_ = fromTableOne; }
+	// Following starts for the room's local member.
+	void Start(const Snapshot& room, FollowPolicy policy = FollowPolicy::Spectator) { *this = RoomFollow(); Own(room); want_ = Want::Follow; policy_ = policy; }
 	// Following stops; watching stays where it is. Stop watching is not undone.
 	void Stop() { if (want_ == Want::Follow) *this = RoomFollow(); }
 	// A Watch of `table` went to the room at `nowMs`. Following's, or the
@@ -102,12 +158,14 @@ public:
 
 	// What to send now. The intent ends, back to Free, once the member sits
 	// down, queues or leaves the room, or in a tournament's room, which seats
-	// and places everyone itself.
-	FollowStep Next(const Snapshot& room, std::uint64_t nowMs, FollowGate gate) {
+	// and places everyone itself. `lock`: the table a stream PC is locked to
+	// (NextLockedTable), -1 for none or one the room does not play.
+	FollowStep Next(const Snapshot& room, std::uint64_t nowMs, FollowGate gate, int lock = -1) {
 		if (want_ == Want::Free) return {};
 		if (room.roomEpoch != epoch_ || room.localMember != member_ || room.closed || room.tournament.Active() ||
 			!FindMember(room, member_) || PlaceOf(room, member_).kind != Place::Kind::None) { *this = RoomFollow(); return {}; }
-		return want_ == Want::Nothing ? Unwatching(room, nowMs, gate) : Following(room, nowMs, gate);
+		if (lock >= static_cast<int>(TablesInPlay(room)) || (lock >= 0 && room.tables[lock].phase == TablePhase::Closed)) lock = -1;
+		return want_ == Want::Nothing ? Unwatching(room, nowMs, gate) : Following(room, nowMs, gate, lock);
 	}
 
 private:
@@ -125,7 +183,7 @@ private:
 	// Following ends once the member stops watching or locks in: a lock-in
 	// that lands after following started (the press went out on an older
 	// snapshot) ends it, so following never holds a start.
-	FollowStep Following(const Snapshot& room, std::uint64_t nowMs, FollowGate gate) {
+	FollowStep Following(const Snapshot& room, std::uint64_t nowMs, FollowGate gate, int lock) {
 		// Before any wait for a move on its way, which would leave Release
 		// lock-in hidden behind following until the move showed.
 		if (FindMember(room, member_)->spectatorLocked) { *this = RoomFollow(); return {}; }
@@ -137,12 +195,17 @@ private:
 			if (watched != move_.table && Since(move_.sentMs, nowMs) < FollowMoveTimeoutMs) return {};
 			move_ = {};
 		}
-		if (watched < 0) {
-			if (!fromTableOne_) { *this = RoomFollow(); return {}; }
-			return gate.roomTakesActions ? FollowStep{ActionKind::Watch, NextFollowedGame(room, -1, true)} : FollowStep{};
+		if (policy_ == FollowPolicy::StreamHost) {
+			const auto idle = IdleTables(room, nowMs);
+			const int next = lock >= 0 ? NextLockedTable(room, watched, lock, idle) : NextStreamedTable(room, watched, idle);
+			// The way back to the locked table does not wait for the game shown
+			// to end: it is there before the pair's game.
+			if (next == watched || !gate.roomTakesActions || (watched >= 0 && gate.showingWatchedGame && next != lock)) return {};
+			return {ActionKind::Watch, next};
 		}
+		if (watched < 0) { *this = RoomFollow(); return {}; }
 		if (Holds(watched, room.tables[watched], nowMs) || !gate.roomTakesActions || gate.showingWatchedGame) return {};
-		return {ActionKind::Watch, NextFollowedGame(room, watched, fromTableOne_)};
+		return {ActionKind::Watch, NextFollowedGame(room, watched)};
 	}
 	// Whether the watched table keeps the follower: a game is under way or
 	// about to start there, or the next one is still likely soon.
@@ -163,6 +226,21 @@ private:
 		return table.p1 && table.p2 && quietMs < FollowNextGameMs;
 	}
 
+	// For a stream PC: which tables have had no game under way for
+	// StreamIdleMs with the same pair seated. A game, or a pair that changes,
+	// starts the clock again.
+	std::array<bool, TableCount> IdleTables(const Snapshot& room, std::uint64_t nowMs) {
+		std::array<bool, TableCount> idle{};
+		for (std::size_t i = 0; i < TableCount; ++i) {
+			const Table& table = room.tables[i];
+			Quiet& quiet = quiet_[i];
+			const bool busy = GameUnderWay(table) || table.resultPending;
+			if (busy || !quiet.on || quiet.pair[0] != table.p1 || quiet.pair[1] != table.p2) quiet = {{table.p1, table.p2}, !busy, nowMs};
+			idle[i] = !busy && Since(quiet.sinceMs, nowMs) >= StreamIdleMs;
+		}
+		return idle;
+	}
+
 	// Milliseconds from `since` to `nowMs`. A clock that went back (the shell's
 	// restarts with Ember's renderer) counts as long past, so no wait outlives it.
 	static std::uint64_t Since(std::uint64_t since, std::uint64_t nowMs) {
@@ -178,14 +256,22 @@ private:
 		bool quiet = false;
 		std::uint64_t quietSinceMs = 0;
 	};
+	// A stream PC's table: the pair seated, and since when no game has been
+	// under way there with it (on).
+	struct Quiet {
+		MemberId pair[2] = {};
+		bool on = false;
+		std::uint64_t sinceMs = 0;
+	};
 	Want want_ = Want::Free;
-	bool fromTableOne_ = false;
+	FollowPolicy policy_ = FollowPolicy::Spectator;
 	// Whose intent it is: the room and member it was formed in.
 	std::uint64_t epoch_ = 0;
 	MemberId member_ = 0;
 	// Following: the move on its way, and the table watched.
 	Sent move_;
 	Stay stay_;
+	std::array<Quiet, TableCount> quiet_;
 	// Stop watching: the last Unwatch sent or tried.
 	Sent unwatch_;
 };

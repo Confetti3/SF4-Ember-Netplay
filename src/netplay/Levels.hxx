@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "../common/Country.hxx"
+#include "../common/GameRef.hxx"
 #include "../common/FighterCatalog.hxx"
 #include "../common/SkillBadge.hxx"
 #include "AwardCounters.hxx"
@@ -137,7 +138,7 @@ using CardMap = std::map<std::string, Card>;
 // before any) and the card tokens of its two fighters, each empty when that
 // fighter carries none or has left. Only these two cards change when it ends.
 struct LastSet {
-	std::uint64_t generation = 0;
+	room::GameRef set;  // the game that ended it (SetRecord::Ended); none before
 	std::string p1, p2;
 };
 

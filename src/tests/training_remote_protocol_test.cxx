@@ -32,9 +32,25 @@ int main() {
             Require(WriteLab(settings, option.id, c.value) && option.lab(settings, nullptr) == c.value, "A Lab option did not round-trip");
         }
         Require(!WriteLab(settings, "shown", 7) && !WriteLab(settings, "nothing", 0), "A value no choice names was taken");
-        WriteLab(settings, "shown", 120); WriteLab(settings, "style", 2); WriteLab(settings, "replyChance", 50); WriteLab(settings, "replyTiming", -3); WriteLab(settings, "data_move", 0);
-        Require(settings.meter.shown == 120 && settings.meter.style == MeterStyle::Classic && settings.plan.chance == 50 && settings.plan.timing == -3 && !settings.meter.dataMove, "Settings were not written to their fields");
+        WriteLab(settings, "shown", 120); WriteLab(settings, "style", 2); WriteLab(settings, "replyChanceWake", 50); WriteLab(settings, "replyTimingHit", -3); WriteLab(settings, "data_move", 0);
+        Require(settings.meter.shown == 120 && settings.meter.style == MeterStyle::Classic && settings.plans[Reversal::WakeUp].chance == 50 && settings.plans[Reversal::OnHit].timing == -3 && !settings.meter.dataMove, "Settings were not written to their fields");
         Require(ReadLab(settings)["shown"] == 120, "ReadLab missed a value");
+        // The reply's options: On block's count and each reversal's own, which
+        // write only that reversal. The old single plan's options are gone,
+        // so the page shows one editor for each value.
+        {
+            Settings reply;
+            for (const char* id : {"replyWhen", "replyChance", "replyTiming", "replyStance"}) Require(!FindOption(id), "An old single-plan reply option is still offered");
+            Require(FindOption("replyBlocks")->choices.size() == MaxReplyBlocks && FindOption("replyChanceWake")->choices.size() == 4 &&
+                FindOption("replyTimingBlock")->choices.size() == MaxReplyTiming - MinReplyTiming + 1 && FindOption("replyStanceHit")->Switch(), "A reply option lost its choices");
+            Require(WriteLab(reply, "replyChanceHit", 25) && reply.plans.by[2].chance == 25 && reply.plans.by[0].chance == 100 && reply.plans.by[1].chance == 100,
+                "A reversal's own chance wrote another");
+            Require(WriteLab(reply, "replyWakeOn", 1) && reply.plans[Reversal::WakeUp].on && !reply.plans[Reversal::OnBlock].on && ValidReplyPlans(reply.plans), "Wake-up did not come on");
+            Require(WriteLab(reply, "replyWithBlock", RecordingsSource) && reply.plans.by[1].source == RecordingsSource, "On block's source was not set");
+            Require(WriteLab(reply, "replyBlocks", 4) && reply.plans.blocks == 4, "The block count did not set On block's");
+            Require(!WriteLab(reply, "replyWithBlock", RecordingsSource + 1) && !WriteLab(reply, "replyChanceWake", 30) && !WriteLab(reply, "replyTimingHit", MaxReplyTiming + 1),
+                "A value outside the choices was taken");
+        }
         // Game options become the Command the menu would send, setting only their own field.
         View view; view.generation = 7; view.available = view.ready = true; view.dummy.guard = 3;
         remote::Order order; std::string error;
@@ -138,7 +154,7 @@ int main() {
         {
             const struct { Method method; const char* path; } asked[] = {{Method::Get, "/"}, {Method::Get, "/api/options"}, {Method::Get, "/api/state"}, {Method::Get, "/api/stream"},
                 {Method::Post, "/api/cmd"}, {Method::Get, "/api/camera"}, {Method::Post, "/api/camera"}, {Method::Get, "/api/combos"}, {Method::Post, "/api/combos"},
-                {Method::Get, "/api/combos/1-1"}, {Method::Get, "/api/frames"}, {Method::Get, "/api/music"}, {Method::Post, "/api/music"}, {Method::Get, "/api/hud/themes"}, {Method::Get, "/api/hud/theme"}, {Method::Get, "/api/hud/scene"},
+                {Method::Get, "/api/combos/1-1"}, {Method::Get, "/api/frames"}, {Method::Get, "/api/music"}, {Method::Post, "/api/music"}, {Method::Get, "/api/music/art"}, {Method::Get, "/api/hud/themes"}, {Method::Get, "/api/hud/theme"}, {Method::Get, "/api/hud/scene"},
                 {Method::Get, "/api/hud/sheet"}, {Method::Post, "/api/hud/image"}, {Method::Post, "/api/hud/image-remove"}, {Method::Post, "/api/hud/restart"},
                 {Method::Post, "/api/hud/save-as"}, {Method::Post, "/api/hud/layout"}, {Method::Post, "/api/hud/apply"}};
             for (const auto& a : asked) Require(ResourceAt(a.method, a.path) != nullptr, "A request the page makes has no route");
@@ -148,7 +164,10 @@ int main() {
                 ResourceAt(Method::Post, "/api/combos")->body == ComboFileBytes && ResourceAt(Method::Post, "/api/cmd")->body == CommandBytes && ResourceAt(Method::Get, "/api/state")->body == 0,
                 "A route's body limit was wrong");
             Require(ResourceAt(Method::Get, "/")->pin == PinFrom::None && ResourceAt(Method::Get, "/api/stream")->pin == PinFrom::HeaderOrAddress &&
-                ResourceAt(Method::Get, "/api/combos/1-1")->pin == PinFrom::HeaderOrAddress && ResourceAt(Method::Get, "/api/state")->pin == PinFrom::Header, "A route takes its PIN from the wrong place");
+                ResourceAt(Method::Get, "/api/combos/1-1")->pin == PinFrom::HeaderOrAddress && ResourceAt(Method::Get, "/api/state")->pin == PinFrom::Header &&
+                ResourceAt(Method::Get, "/api/music/art")->pin == PinFrom::HeaderOrAddress, "A route takes its PIN from the wrong place");
+            Require(std::get<Endpoint>(ResourceAt(Method::Get, "/api/music/art")->handler) == Endpoint::MusicArt && !ResourceAt(Method::Post, "/api/music/art"),
+                "The music player's cover has the wrong route");
             Require(std::get<hud::Order>(ResourceAt(Method::Post, "/api/hud/apply")->handler) == hud::Order::Apply && std::get<Endpoint>(ResourceAt(Method::Get, "/api/combos/7")->handler) == Endpoint::ComboFile,
                 "A route has the wrong handler");
             Require(ResourceAt(Method::Post, "/api/camera")->needs == Needs::Camera && ResourceAt(Method::Get, "/api/camera")->needs == Needs::Nothing, "The camera's orders must wait for the camera");

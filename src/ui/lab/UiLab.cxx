@@ -20,7 +20,7 @@
 //   card-edit, card-looking, card-pins, awards or home; awards without it reads played)
 // --friends full|requests|notifications|privateoffer|othergame|empty|noaccount|unavailable|loading|unreachable|offline: the player's friends in
 //   that state (--screen friends, friends-add, friends-sent or friends-blocked; UiLabSocial.hxx); with --toasts the
-//   requests and an invite arrive as toasts (--friends full --toasts); --screen tab-online/friends is the Settings panel;
+//   requests and an invite arrive as toasts (--friends full --toasts); --screen tab-account/friends is the Settings panel;
 //   --friends notifications --screen notifications lists Player 2's request and an invite waiting
 // --player friend|room|stranger|asked|sent|blocked|nocard|nobody|several|reading|unreachable|unsupported: another player's
 //   profile page in that state (--screen player-card, player-fighters, player-sets, player-awards or player-pick;
@@ -348,7 +348,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         auto& t = view.room.tables[0];
         t.phase = room::TablePhase::Playing; t.matchGeneration = 1; t.rules.format = room::SetFormat::Ft2; t.score[0] = t.score[1] = 0;
         // P1 won it: the prompt counts the game the room has not been told of yet.
-        view.foughtGame = {0, 1, room::MatchResult::P1Win};
+        view.foughtGame = {0, {1, 0}, room::MatchResult::P1Win};
         t.ready[0] = postMatch == "you"; t.ready[1] = postMatch == "they";
         view.session.match = netplay::MatchState::Playing; view.atMainMenu = false;
     }

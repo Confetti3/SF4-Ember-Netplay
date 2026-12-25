@@ -67,7 +67,12 @@ repeats by default, so it first turns Loop off, then:
   while this runs;
 - Save position, a forward dash, Reset position: Player 1 has to stand where
   the position was saved, and the dash has to have moved the fighter, or the
-  reset proves nothing.
+  reset proves nothing;
+- the four corner resets the pad's Back sends with Right, with Left and
+  Down, with Right and Down and with Left, each from the saved position near
+  the right wall: the cornered fighter has to stand at that wall (7.5 either
+  side) a second later, the other in front of it at the gap the saved
+  position had.
 
 The battle saves no replay and the lab keeps its slots in memory only, so
 the test writes nothing to the saves. The copy is made all the same, since
@@ -239,6 +244,12 @@ one (a walk, two crouching jabs into a fireball). Combo check then plays it
 against Ryu, E. Honda and Dhalsim as the dummy, standing and crouching, each
 loaded in turn through Training's own character select, at Fast. Ryu, the
 fighter it was recorded on, has to take every hit; the others are reported.
+Before the check the test moves both fighters left of the middle and saves
+that position; every run, after each load too, has to start with the dummy
+where it was saved, and the last dummy's battle still has it saved. A check
+from a position saved in the corner then has to start with the dummy on the
+wall, and a saved combo played as the phone remote plays it
+(`ComboPlayCommands`) where the combo was saved.
 
 ## The export run
 

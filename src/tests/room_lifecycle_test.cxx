@@ -360,16 +360,87 @@ static void TestMatchSidesCarryBothClasses() {
 // draw or an unknown winner counts nothing.
 static void TestHudScoreCountsInPlaceGames() {
 	std::uint32_t watched[2] = { 1, 1 };
-	sf4e::CountWatchedGame(0, watched);
+	sf4e::CountWatchedGame(0, 0, watched);
 	EXPECT(watched[0] == 2 && watched[1] == 1);
-	sf4e::CountWatchedGame(1, watched);
+	sf4e::CountWatchedGame(1, 0, watched);
 	EXPECT(watched[0] == 2 && watched[1] == 2);
-	sf4e::CountWatchedGame(-1, watched);
-	sf4e::CountWatchedGame(2, watched);
+	sf4e::CountWatchedGame(-1, 0, watched);
+	sf4e::CountWatchedGame(2, 0, watched);
 	EXPECT(watched[0] == 2 && watched[1] == 2);
 	const std::uint32_t live[2] = { 0, 0 };
 	std::uint32_t shown[2] = { 9, 9 };
 	EXPECT(sf4e::HudScore(true, true, watched, true, live, shown) && shown[0] == 2 && shown[1] == 2);
+	// A first-to-3 set's last game went on in place to the next set: 0-0.
+	sf4e::CountWatchedGame(1, 3, watched);
+	EXPECT(watched[0] == 0 && watched[1] == 0);
+	sf4e::CountWatchedGame(0, 3, watched);
+	EXPECT(watched[0] == 1 && watched[1] == 0);
+}
+
+// Each fighter's Ready asks the least delay the other plays at. Safe, which a
+// Ready asks unless it carries a number, is one frame, and two when both
+// fighters readied with Lower input lag; a number is asked as chosen, but
+// never below that (0 is not played). What each seat is granted is the higher of that and its own
+// delay (the higher of both in a Shared room); the table keeps the delays as
+// readied, and Unready puts the ask back to Safe.
+static void TestRoomGamesPlayAtWhatTheOpponentAsked() {
+	using sf4e::MaximumInputDelay;
+	using sf4e::SafeOpponentDelayChoice;
+	struct Case { bool lowerA, lowerB; int safe; };
+	for (const auto policy : {DelayPolicy::Shared, DelayPolicy::Own})
+		for (const Case c : {Case{false, false, 1}, Case{true, false, 1}, Case{true, true, 2}}) {
+			RoomAuthority authority("Asked", 8, 7, Rules(), Charter{RoomType::Classic, false, policy});
+			Join(authority, 0, true);
+			const auto a = Join(authority, 1), b = Join(authority, 2);
+			for (const auto member : {a, b}) EXPECT(authority.Apply(member, TableAction(authority, member, 0, ActionKind::Queue)).accepted);
+			const auto ready = [&](MemberId member, std::uint8_t delay, bool lowerLag, int asked) {
+				auto action = TableAction(authority, member, 0, ActionKind::Ready);
+				action.inputDelay = delay;
+				action.lowerLag = lowerLag;
+				action.opponentDelay = static_cast<std::int8_t>(asked);
+				EXPECT(authority.Apply(member, action).accepted);
+			};
+			const auto unready = [&](MemberId member) { EXPECT(authority.Apply(member, TableAction(authority, member, 0, ActionKind::Unready)).accepted); };
+			ready(a, 0, c.lowerA, SafeOpponentDelayChoice); ready(b, 0, c.lowerB, SafeOpponentDelayChoice);
+			const auto& room = authority.SnapshotView();
+			const auto& table = room.tables[0];
+			EXPECT(table.inputDelay[0] == 0 && table.inputDelay[1] == 0);
+			EXPECT(SeatMatchDelay(room, table, 0) == c.safe && SeatMatchDelay(room, table, 1) == c.safe);
+			// Above Safe a delay is kept: the higher one in a Shared room,
+			// each its own in an Own one.
+			unready(b);
+			ready(b, 3, c.lowerB, SafeOpponentDelayChoice);
+			EXPECT(SeatMatchDelay(room, table, 0) == (policy == DelayPolicy::Own ? c.safe : 3) && SeatMatchDelay(room, table, 1) == 3);
+			// Both ask 0 of each other (a modified client): both still play at the floor.
+			unready(a); unready(b);
+			EXPECT(table.opponentDelay[0] == SafeOpponentDelayChoice && table.opponentDelay[1] == SafeOpponentDelayChoice);
+			ready(a, 0, c.lowerA, 0); ready(b, 0, c.lowerB, 0);
+			EXPECT(table.opponentDelay[0] == 0 && table.opponentDelay[1] == 0);
+			EXPECT(SeatMatchDelay(room, table, 0) == c.safe && SeatMatchDelay(room, table, 1) == c.safe);
+			// One asks the most of the other: only the other plays at it.
+			unready(a);
+			ready(a, 0, c.lowerA, MaximumInputDelay);
+			EXPECT(SeatMatchDelay(room, table, 1) == MaximumInputDelay &&
+				SeatMatchDelay(room, table, 0) == c.safe);
+		}
+	// An ask past the limit, or below Safe, is refused.
+	RoomAuthority authority("Asked", 8, 7);
+	Join(authority, 0, true);
+	const auto a = Join(authority, 1), b = Join(authority, 2);
+	for (const auto member : {a, b}) EXPECT(authority.Apply(member, TableAction(authority, member, 0, ActionKind::Queue)).accepted);
+	for (const int asked : {MaximumInputDelay + 1, SafeOpponentDelayChoice - 1}) {
+		auto action = TableAction(authority, a, 0, ActionKind::Ready);
+		action.opponentDelay = static_cast<std::int8_t>(asked);
+		const auto refused = authority.Apply(a, action);
+		EXPECT(!refused.accepted && refused.reason == RejectReason::Unauthorized && !authority.SnapshotView().tables[0].ready[0]);
+	}
+	// The rule itself, as the room panel asks it before a game.
+	EXPECT(GrantedDelay(DelayPolicy::Shared, 1, 1, SafeOpponentDelayChoice, true) == 2 &&
+		GrantedDelay(DelayPolicy::Shared, 1, 4, SafeOpponentDelayChoice, true) == 4 &&
+		GrantedDelay(DelayPolicy::Own, 1, 4, SafeOpponentDelayChoice, false) == 1 &&
+		GrantedDelay(DelayPolicy::Own, 3, 1, SafeOpponentDelayChoice, true) == 3 &&
+		GrantedDelay(DelayPolicy::Own, 0, 4, 0, true) == 2 && GrantedDelay(DelayPolicy::Shared, 0, 0, 4, false) == 4 &&
+		GrantedDelay(DelayPolicy::Own, 0, 0, SafeOpponentDelayChoice, false) == 1);
 }
 
 // A spectator's HUD keeps the delay its game was granted with, taken as the
@@ -409,6 +480,10 @@ static void TestHudDelayFollowsTheWatchedGame() {
 		EXPECT(MatchDelay(table) == 2);
 		EXPECT(telemetry.appliedDelay == 5 && telemetry.ownDelays == (policy == DelayPolicy::Own));
 	}
+	// A Shared game whose seats differ, after an opponent asked one fighter
+	// for more, shows each fighter's own delay too.
+	EXPECT(WatchedGameDelay(DelayPolicy::Shared, 2, 5).own && WatchedGameDelay(DelayPolicy::Shared, 2, 5).frames == 5 &&
+		!WatchedGameDelay(DelayPolicy::Shared, 4, 4).own);
 }
 
 // A Ready belongs to its seat. Once the committed room gives the client no
@@ -534,6 +609,7 @@ int main() {
 	TestHudScoreFollowsTheWatchedGame();
 	TestHudScoreCountsInPlaceGames();
 	TestMatchSidesCarryBothClasses();
+	TestRoomGamesPlayAtWhatTheOpponentAsked();
 	TestHudDelayFollowsTheWatchedGame();
 	TestQueuePlaceCountsFromNext();
 

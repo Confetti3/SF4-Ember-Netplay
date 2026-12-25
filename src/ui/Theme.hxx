@@ -31,6 +31,29 @@ constexpr ImU32 Ready = IM_COL32(164, 206, 160, 255);
 // Purple: an Arcade room's colour in the room list, and a pair's on the arcade
 // board (RoomPanelArcade.cxx, PairColor).
 constexpr ImU32 Purple = IM_COL32(201, 160, 224, 255);
+// The Training menu's look (TrainingMenuDraw.cxx, TrainingPreview.cxx and the
+// hold bar of TrainingShortcuts.cxx), beside the theme's roles: a changed or
+// focused value, a greyed row, a bar's track, the small captions, the
+// panel, the dividers, an Off switch's ground, the fight darkened behind the
+// menu, a hint's plate and the focused row's bar.
+namespace look {
+constexpr ImU32 Value = IM_COL32(255, 177, 92, 255), Dim = IM_COL32(110, 101, 91, 255);
+constexpr ImU32 Track = IM_COL32(58, 51, 44, 255), Caption = IM_COL32(138, 128, 116, 255);
+constexpr ImU32 Panel = IM_COL32(33, 30, 27, 230), Rule = IM_COL32(90, 78, 66, 255), Off = IM_COL32(42, 38, 34, 255);
+constexpr ImU32 Shade = IM_COL32(10, 9, 8, 158), Plate = IM_COL32(20, 19, 18, 214);
+// The Preview tile's sample screen: its sky and its floor.
+constexpr ImU32 Sky = IM_COL32(24, 30, 44, 255), Floor = IM_COL32(40, 36, 32, 255);
+// The focused row's bar: the deep ember its ends and middle are mixed toward.
+constexpr ImU32 FocusEdge = IM_COL32(20, 8, 4, 255), FocusMiddle = IM_COL32(28, 12, 5, 255);
+}
+// Hitboxes by training::BoxKind (Hurt, Throwable, Hit, Throw): green where a
+// fighter can be hit, yellow where it can be thrown, red where an attack hits
+// and blue where it throws; each an outline and a fill. The skeleton in white.
+namespace hitbox {
+constexpr ImU32 Line[] = {IM_COL32(60, 220, 90, 230), IM_COL32(240, 220, 60, 230), IM_COL32(255, 60, 60, 230), IM_COL32(70, 140, 255, 230)};
+constexpr ImU32 Fill[] = {IM_COL32(60, 220, 90, 90), IM_COL32(240, 220, 60, 70), IM_COL32(255, 60, 60, 110), IM_COL32(70, 140, 255, 110)};
+constexpr ImU32 Skeleton = IM_COL32(255, 255, 255, 220);
+}
 }
 // Row and button text for an entry that can, or cannot, be activated right now.
 inline ImVec4 EntryTextColor(bool enabled) { return enabled ? ImVec4(.95f,.92f,.87f,1) : ImVec4(.55f,.52f,.48f,1); }
@@ -240,6 +263,17 @@ void DrawExportCaption(const ExportCaptionView& view);
 // places them: the split match HUD's plates (MatchStripGeometry) for the same names and
 // classes. A name left empty has no plate (valid false).
 std::array<MatchStripBox,2> ExportCaptionPlates(const ExportCaptionView& view,ImVec2 screenPos,ImVec2 screenSize);
+// The caption's line over the timer and Ember's mark at the bottom right, on a screen at
+// screenPos of screenSize, as DrawExportCaption places them; `text` is the line as drawn,
+// cut to fit. A part the caption does not show is not valid.
+struct ExportCaptionParts{MatchStripBox line,mark;std::string text;};
+ExportCaptionParts ExportCaptionMarks(const ExportCaptionView& view,ImVec2 screenPos,ImVec2 screenSize);
+// The game's HUD on a screen at screenPos of screenSize: a corner and the size of its 720p
+// units across (sx) and down (sy). The game stretches its 1280x720 HUD to the screen, on any
+// shape (its PLAYER labels measured on 2560x1080, 1280x800, 1024x768 and 640x480 versus
+// frames, Aspect AUTO). `scale` is the smaller of the two, for text and marks, which do not stretch.
+struct GameHudFrame{float x0,y0,sx,sy,scale;};
+GameHudFrame GameHudFrameOf(ImVec2 screenPos,ImVec2 screenSize);
 void DrawControllerWarning(const std::string& message);
 struct DiagnosticStripView {
     bool hasRemote = false, networkAvailable = false;

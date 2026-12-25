@@ -78,6 +78,9 @@ msgstr "Spiel mit Fehler beendet. Launcher-Log prüfen (%APPDATA%\\sf4e\\logs\\l
 msgid "launcher.steam_runs_as_admin"
 msgstr "Das Spiel konnte Steam nicht erreichen, weil Steam als Administrator läuft. Beenden Sie Steam, starten Sie es normal neu und versuchen Sie es erneut. Ember als Administrator zu starten geht auch, dann werden aber keine Updates installiert."
 
+msgid "launcher.start_blocked"
+msgstr "Windows oder Ihr Virenschutz hat den Start des Spiels verhindert. Erlauben Sie den Ember-Ordner und den Spielordner im Virenschutz und versuchen Sie es erneut. Die Fehlernummer steht im Launcher-Log unter %APPDATA%\\sf4e\\logs\\launcher.log."
+
 msgid "launcher.game_crashed"
 msgstr "Das Spiel ist abgestürzt. Um bei der Behebung zu helfen, wählen Sie unten Diesen Bericht senden. Oder senden Sie die Dateien aus %APPDATA%\\sf4e\\logs selbst."
 
@@ -522,9 +525,6 @@ msgstr "Hauptcharakter wählen"
 msgid "screen.about"
 msgstr "Hilfe & Info"
 
-msgid "screen.discord"
-msgstr "Discord"
-
 msgid "screen.room_invitation"
 msgstr "Raumeinladung"
 
@@ -548,12 +548,6 @@ msgstr "Chat"
 
 msgid "screen.room_settings"
 msgstr "Raumeinstellungen"
-
-msgid "screen.dummy_recording"
-msgstr "Dummy-Aufnahme"
-
-msgid "screen.input_history"
-msgstr "Input-Verlauf"
 
 msgid "room.wait.leaving"
 msgstr "Raum wird verlassen. Verbindung wird geschlossen..."
@@ -629,9 +623,6 @@ msgstr "Relay"
 
 msgid "network.relay_chip"
 msgstr "Relay: {0}"
-
-msgid "network.relay_detail"
-msgstr "Der Relay-Server, der Ihrem Spiel hilft, andere Spieler zu finden. Spielverkehr läuft nur darüber, wenn keine direkte Verbindung möglich ist."
 
 msgid "network.relay_connected"
 msgstr "{0} · verbunden"
@@ -877,7 +868,7 @@ msgid "replays.share"
 msgstr "Meine Replays teilen"
 
 msgid "replays.share_detail"
-msgstr "Sendet die Kämpfe, die du ab jetzt spielst, an das öffentliche Replay-Archiv deiner Bridge, mit deinem Namen und deinem Land; ein Gegner wird nur genannt, wenn er ebenfalls teilt. Organisierte Turnierkämpfe werden immer geteilt, mit den Namen beider Spieler. Archivierte Kämpfe, in denen beide Spieler genannt sind, können auch auf Embers YouTube-Kanal gezeigt werden. Wird nur geteilt, solange du mit Discord angemeldet bist (Einstellungen > Online > Discord)."
+msgstr "Sendet die Kämpfe, die du ab jetzt spielst, an das öffentliche Replay-Archiv deiner Bridge, mit deinem Namen und deinem Land; ein Gegner wird nur genannt, wenn er ebenfalls teilt. Organisierte Turnierkämpfe werden immer geteilt, mit den Namen beider Spieler. Archivierte Kämpfe, in denen beide Spieler genannt sind, können auch auf Embers YouTube-Kanal gezeigt werden. Wird nur geteilt, solange du mit Discord angemeldet bist (Einstellungen > Konto > Verbindungen)."
 
 msgid "replays.link"
 msgstr "Replay aus dem Link abspielen"
@@ -1942,7 +1933,7 @@ msgid "settings.auto_delay_style"
 msgstr "Auto-Stil"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Wie Auto den Verbindungstest nutzt. Ausgewogen: 1 bis 3 Frames. Direkt: ein Frame weniger, 0 bis 2, mehr Rollback. Flüssig: ein Frame mehr, 1 bis 4, weniger Rollback."
+msgstr "Wie Auto den Verbindungstest nutzt. Ausgewogen: {0} bis {1} Frames. Direkt: ein Frame weniger, {2} bis {3}, mehr Rollback. Flüssig: ein Frame mehr, {4} bis {5}, weniger Rollback."
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "Ausgewogen"
@@ -2036,6 +2027,195 @@ msgstr "Randlos"
 
 msgid "player.borderless_detail"
 msgstr "Das Spiel füllt den Bildschirm in einem Fenster ohne Rahmen, gerendert in der eigenen Auflösung des Bildschirms im Format 16:9, mit schwarzen Balken auf breiteren oder höheren Bildschirmen. Solange es an ist, bewirken Alt+Enter und die spieleigenen Optionen für Auflösung und Vollbild nichts; das Spiel behält deine Wahl dort für die Zeit, in der es aus ist. Betrifft nur diesen PC. Änderungen gelten ab dem nächsten Spielstart."
+
+msgid "player.vulkan"
+msgstr "Vulkan (experimentell)"
+
+msgid "player.vulkan_detail"
+msgstr "DXVK ist eine andere Art, das Spiel zu zeichnen: Es wandelt die Direct3D-9-Grafik des Spiels in Vulkan um. Auf manchen PCs läuft es flüssiger, es entspricht dem Spiel unter Linux und auf dem Steam Deck, und es bringt ein Performance-HUD mit. Online-Matches sind nicht betroffen. Startet Vulkan nicht, zeichnet das Spiel wie gewohnt. Gilt ab dem nächsten Spielstart."
+
+msgid "settings.group.vulkan"
+msgstr "Vulkan"
+
+msgid "settings.group.vulkan_options"
+msgstr "Vulkan-Optionen"
+
+msgid "vulkan.auto"
+msgstr "Automatisch"
+
+msgid "vulkan.game"
+msgstr "Spiel"
+
+msgid "vulkan.strict"
+msgstr "Streng"
+
+msgid "vulkan.found"
+msgstr "Gefunden"
+
+msgid "vulkan.fps"
+msgstr "{0} fps"
+
+msgid "vulkan.hz"
+msgstr "{0} Hz"
+
+msgid "vulkan.ms"
+msgstr "{0} ms"
+
+msgid "vulkan.times"
+msgstr "{0}x"
+
+msgid "vulkan.needs_on"
+msgstr "Schalte Vulkan (experimentell) ein, um dies zu nutzen."
+
+msgid "vulkan.needs_sleep"
+msgstr "Nur mit Latency sleep auf Ein."
+
+msgid "vulkan.in_use"
+msgstr "Jetzt aktiv: {0}."
+
+msgid "vulkan.not_in_use"
+msgstr "Bei diesem Start nicht aktiv: {0}."
+
+msgid "vulkan.hud"
+msgstr "Performance-HUD"
+
+msgid "vulkan.hud_detail"
+msgstr "Performance-HUD (eine kleine Anzeige in der Ecke): FPS zeigt die Bildrate, Voll zeigt alles, was DXVK misst. Lass es aus, außer du willst prüfen, wie flüssig das Spiel läuft."
+
+msgid "vulkan.hud_fps"
+msgstr "FPS"
+
+msgid "vulkan.hud_full"
+msgstr "Voll"
+
+msgid "vulkan.shader_cache"
+msgstr "Shader-Cache"
+
+msgid "vulkan.shader_cache_detail"
+msgstr "Shader-Cache (DXVK speichert die vorbereitete Grafik auf der Festplatte), damit Effekte beim nächsten Spielen nicht wieder ruckeln. Lass es an, außer dir fehlt Speicherplatz."
+
+msgid "vulkan.user_conf"
+msgstr "Zusätzliche dxvk.conf-Zeilen"
+
+msgid "vulkan.user_conf_detail"
+msgstr "Zusätzliche dxvk.conf-Zeilen (die eigene Einstellungsdatei von DXVK): Jede Option in {0} wird nach Embers Zeilen angehängt und hat Vorrang vor diesen Einstellungen. Lass die Datei leer, außer eine Anleitung nennt dir eine Option, die du brauchst. Gilt ab dem nächsten Spielstart."
+
+msgid "vulkan.game_conf_ignored"
+msgstr "{0} (eine dxvk.conf von einer anderen Mod) wird nicht genutzt, solange Vulkan hier an ist. Kopiere ihre Zeilen in die Datei oben, um sie zu behalten."
+
+msgid "vulkan.vsync"
+msgstr "VSync"
+
+msgid "vulkan.vsync_detail"
+msgstr "VSync (wartet, bis dein Bildschirm fertig gezeichnet hat, bevor das nächste Bild kommt, also keine Tearing-Linien) bleibt aus: Es erhöht die Eingabeverzögerung und hindert Ember daran, die Bilder beider Spieler im Gleichschritt zu halten. Gegen Tearing-Linien schalte Tear-free ein."
+
+msgid "vulkan.tear_free"
+msgstr "Tear-free"
+
+msgid "vulkan.tear_free_detail"
+msgstr "Tear-free (entfernt Tearing: die Linie quer durchs Bild, wo zwei Bilder aufeinandertreffen) ohne zusätzliche Eingabeverzögerung, wenn dein Grafiktreiber es erlaubt. Schalte es ein, wenn du Tearing-Linien siehst; Aus erlaubt Tearing."
+
+msgid "vulkan.frames_queued"
+msgstr "Max frame latency"
+
+msgid "vulkan.frames_queued_detail"
+msgstr "Max frame latency (wie viele Bilder deine Grafikkarte im Voraus vorbereiten darf). 1 gibt die geringste Eingabeverzögerung. Erhöhe es nur, wenn das Bild auf einem langsamen PC ruckelt."
+
+msgid "vulkan.frame_cap"
+msgstr "Max. Bildrate"
+
+msgid "vulkan.frame_cap_detail"
+msgstr "Max. Bildrate (ein Bildlimit von DXVK). Das Spiel läuft immer mit 60 Bildern pro Sekunde, daher ändert das im Match nichts. Lass es aus; Limits unter 120 gibt es nicht, weil sie Embers Timing stören würden."
+
+msgid "vulkan.refresh"
+msgstr "Bildwiederholrate erzwingen"
+
+msgid "vulkan.refresh_detail"
+msgstr "Bildwiederholrate erzwingen (wie oft pro Sekunde der Bildschirm neu zeichnet) im Vollbild. Das Spiel läuft weiter mit 60 Bildern pro Sekunde. Lass es aus, außer dein schneller Bildschirm läuft im Vollbild mit der falschen Rate."
+
+msgid "vulkan.fullscreen"
+msgstr "Exklusives Vollbild (FSE)"
+
+msgid "vulkan.fullscreen_detail"
+msgstr "FSE, exklusives Vollbild (das Spiel übernimmt den ganzen Bildschirm), das manche Bildschirme für G-Sync, FreeSync oder HDR brauchen. Schalte es nur ein, wenn du das nutzt: Alt+Tab kann dann nicht mehr funktionieren."
+
+msgid "vulkan.latency_sleep"
+msgstr "Latency sleep"
+
+msgid "vulkan.latency_sleep_detail"
+msgstr "Latency sleep (beginnt jedes Bild etwas später, um die Eingabeverzögerung zu senken). Mit dieser DXVK-Version bewirkt es in SF4 nichts, weil das Spiel seine Bilder selbst taktet. Lass es auf Automatisch."
+
+msgid "vulkan.latency_tolerance"
+msgstr "Latency tolerance"
+
+msgid "vulkan.latency_tolerance_detail"
+msgstr "Latency tolerance (wie genau Latency sleep jedes Bild timt; höher ist gleichmäßiger, erhöht aber die Eingabeverzögerung). Zählt nur mit Latency sleep an; lass es auf 1 ms."
+
+msgid "vulkan.gpu"
+msgstr "GPU"
+
+msgid "vulkan.gpu_detail"
+msgstr "GPU (der Grafikchip, der das Spiel zeichnet), wenn dein PC mehr als einen hat. Lass es auf Automatisch, außer das Spiel läuft auf dem schwächeren."
+
+msgid "vulkan.hide_igpu"
+msgstr "Integrierte GPU ausblenden"
+
+msgid "vulkan.hide_igpu_detail"
+msgstr "Integrierte GPU (der schwächere Grafikchip, der in manchen Prozessoren steckt, häufig in Laptops): Ausblenden lässt das Spiel deine echte Grafikkarte nutzen. Schalte es ein, wenn das Spiel auf einem Laptop langsam läuft."
+
+msgid "vulkan.descriptor_buffer"
+msgstr "Descriptor buffer"
+
+msgid "vulkan.descriptor_buffer_detail"
+msgstr "Descriptor buffer (ein neuerer Weg, wie DXVK Grafikdaten an den Treiber gibt). Lass es auf Automatisch, außer das Spiel zeigt mit Vulkan kaputte Grafik oder stürzt ab."
+
+msgid "vulkan.auto_safe"
+msgstr "Automatisch (sicher)"
+
+msgid "vulkan.descriptor_heap"
+msgstr "Descriptor heap"
+
+msgid "vulkan.descriptor_heap_detail"
+msgstr "Descriptor heap (eine neuere Art, wie DXVK Grafikdaten an den Treiber übergibt). Automatisch lässt ihn aus, weil er auf RTX-50- und AMD-Karten das Spiel einfrieren kann. Lass Automatisch, außer eine Anleitung für deine Karte sagt, du sollst ihn einschalten."
+
+msgid "vulkan.gpl"
+msgstr "Graphics Pipeline Library"
+
+msgid "vulkan.gpl_detail"
+msgstr "Graphics Pipeline Library, GPL (bereitet Grafik in kleinen Stücken vor), damit eine Aktion oder ein Effekt beim ersten Mal nicht ruckelt. Lass es auf Automatisch."
+
+msgid "vulkan.anisotropy"
+msgstr "Anisotrope Filterung"
+
+msgid "vulkan.anisotropy_detail"
+msgstr "Anisotrope Filterung (hält schräg gesehene Böden und Wände scharf). Spiel behält die Einstellung des Spiels. Erhöhe sie, wenn die Stage unscharf aussieht; manche Effekte können weicher wirken."
+
+msgid "vulkan.float_emulation"
+msgstr "Float-Emulation"
+
+msgid "vulkan.float_emulation_detail"
+msgstr "Float-Emulation (bildet nach, wie Direct3D-9-Grafik rechnete, damit Farben und Effekte richtig aussehen). Lass es auf Automatisch, außer mit Vulkan sieht etwas falsch aus."
+
+msgid "vulkan.reason_missing"
+msgstr "die DXVK-Bibliothek konnte nicht geladen werden"
+
+msgid "vulkan.reason_no_vulkan"
+msgstr "dieser PC hat keinen Vulkan-Treiber"
+
+msgid "vulkan.reason_no_gpu"
+msgstr "DXVK hat keine nutzbare GPU gefunden"
+
+msgid "vulkan.reason_device"
+msgstr "DXVK konnte die GPU nicht einrichten"
+
+msgid "vulkan.reason_foreign"
+msgstr "der Spielordner hat eine eigene d3d9.dll, die das Spiel stattdessen nutzt"
+
+msgid "vulkan.fallback_notice"
+msgstr "Vulkan konnte nicht starten, daher zeichnet das Spiel diesmal mit Direct3D 9: {0}. Du kannst Vulkan unter Einstellungen, System ausschalten."
+
+msgid "vulkan.foreign_notice"
+msgstr "Vulkan ist an, aber der Spielordner hat eine eigene d3d9.dll (eine andere Mod oder DXVK), und das Spiel nutzt diese. Entferne sie aus dem Spielordner, um Embers Vulkan zu nutzen."
 
 msgid "player.actual_size"
 msgstr "Originalgröße"
@@ -2141,6 +2321,69 @@ msgstr "Ansage testen"
 
 msgid "settings.ready_sound_test_detail"
 msgstr "Spielt die Ansage einmal in dieser Lautstärke ab."
+
+msgid "music.source"
+msgstr "Musik von"
+
+msgid "music.source.game"
+msgstr "Das Spiel und deine Titel"
+
+msgid "music.source.system"
+msgstr "Andere App (Systemmedien)"
+
+msgid "music.source.detail"
+msgstr "Systemmedien zeigen, was eine andere App auf diesem PC spielt, etwa eine Musik-App oder ein Browser, und diese Tasten steuern sie. Die Musik des Spiels pausiert so lange. Ember spielt oder nimmt den Ton dieser App nie auf, und nichts davon geht an andere Spieler."
+
+msgid "music.play"
+msgstr "Abspielen"
+
+msgid "music.system.starting"
+msgstr "Suche nach Musik in anderen Apps"
+
+msgid "music.system.nothing"
+msgstr "In keiner anderen App läuft etwas"
+
+msgid "music.system.nothing.detail"
+msgstr "Starte Musik in einer anderen App auf diesem PC, etwa einer Musik-App oder einem Browser, dann erscheint sie hier."
+
+msgid "music.system.unavailable"
+msgstr "Systemmedien sind nicht verfügbar"
+
+msgid "music.system.unavailable.wine"
+msgstr "Wine und Proton (das Steam Deck) haben keine Windows-Mediensteuerung, daher sind Systemmedien hier nicht verfügbar."
+
+msgid "music.system.unavailable.windows"
+msgstr "Dieses Windows hat keine Mediensteuerung für andere Apps (sie kam mit Windows 10 1809), daher sind Systemmedien hier nicht verfügbar."
+
+msgid "music.system.untitled"
+msgstr "Ohne Titel"
+
+msgid "music.system.now.detail"
+msgstr "Es läuft in der anderen App, und diese Tasten steuern diese App. Nur auf diesem PC."
+
+msgid "music.system.from"
+msgstr "Von {0}"
+
+msgid "music.system.another_app"
+msgstr "Von einer anderen App"
+
+msgid "music.system.playing"
+msgstr "Läuft"
+
+msgid "music.system.paused"
+msgstr "Pausiert"
+
+msgid "music.system.changing"
+msgstr "Titel wechselt"
+
+msgid "music.system.stopped"
+msgstr "Gestoppt"
+
+msgid "music.system.button.detail"
+msgstr "Steuert die Musik der anderen App."
+
+msgid "music.system.button.off"
+msgstr "Die andere App nimmt diese Taste gerade nicht an."
 
 msgid "music.title"
 msgstr "Musik"
@@ -2340,6 +2583,12 @@ msgstr "Hinweis zum Menükürzel"
 msgid "settings.shortcut_hint_detail"
 msgstr "Zeigt einige Sekunden lang F10 oder Start, wenn sich Embers Menü schließt, damit Sie wissen, wie Sie es wieder öffnen."
 
+msgid "settings.panel_key"
+msgstr "Taste für Video, Kamera und Musik"
+
+msgid "settings.panel_key_detail"
+msgstr "Die Taste, die das Fenster für Video, Kamera und Musik öffnet und schließt. Standard ist Pos1, weil Steam F12 für Screenshots nutzt."
+
 msgid "settings.interface_size"
 msgstr "Oberflächengröße"
 
@@ -2533,7 +2782,7 @@ msgid "room.table_closed"
 msgstr "Tisch geschlossen"
 
 msgid "controller.disconnected"
-msgstr "Controller getrennt. Verbinde ihn erneut oder wähle einen anderen unter Einstellungen > Spieler & Controller."
+msgstr "Controller getrennt. Verbinde ihn erneut oder wähle einen anderen unter Einstellungen > Steuerung."
 
 msgid "controller.none"
 msgstr "Spielgerät wählen"
@@ -2649,6 +2898,9 @@ msgstr "Zurücksetzen"
 msgid "training.hint.save"
 msgstr "Speichern"
 
+msgid "training.hint.hold_game_menu"
+msgstr "Halten für das Spielmenü"
+
 msgid "training.save_recording"
 msgstr "Aufnahme speichern als"
 
@@ -2678,9 +2930,6 @@ msgstr "Keine gespeicherten Aufnahmen."
 
 msgid "training.dummy_recording"
 msgstr "Dummy-Aufnahme"
-
-msgid "training.dummy_recording.detail"
-msgstr "P1-Steuerung für P2 aufnehmen und abspielen. Keine Spieleinstellung nötig: Ember gibt den Dummy während Aufnahme und Wiedergabe an die P2-Eingabe."
 
 msgid "training.input_history"
 msgstr "Input-Verlauf"
@@ -2712,6 +2961,261 @@ msgstr "Position zurücksetzen"
 msgid "training.position.reset.detail"
 msgstr "Setzt beide Kämpfer dorthin zurück, wo sie gespeichert wurden."
 
+msgid "training.menu.why.not_in_fight"
+msgstr "Verfügbar, sobald der Kampf läuft."
+
+msgid "training.menu.why.no_position"
+msgstr "Zuerst eine Position speichern."
+
+msgid "training.menu.tab.basic"
+msgstr "Grundeinstellungen"
+
+msgid "training.menu.tab.dummy"
+msgstr "Dummy-Einstellungen"
+
+msgid "training.menu.tab.recording"
+msgstr "Aufnahme-Einstellungen"
+
+msgid "training.menu.tab.reversal"
+msgstr "Reversal-Einstellungen"
+
+msgid "training.menu.tab.display"
+msgstr "Bildschirmanzeige"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "Dummy in die Ecke"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "Links und Rechts wählen die Wand. Auswählen stellt den Dummy in diese Ecke, dich davor, und kehrt zum Kampf zurück."
+
+msgid "training.menu.basic.corner_you"
+msgstr "Selbst in die Ecke"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "Links und Rechts wählen die Wand. Auswählen stellt dich in diese Ecke, den Dummy davor, und kehrt zum Kampf zurück."
+
+msgid "training.menu.basic.wall.left"
+msgstr "Linke Wand"
+
+msgid "training.menu.basic.wall.right"
+msgstr "Rechte Wand"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "Kurzbefehle"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "Die Tasten, die im Kampf wirken, und die Tasten, die die Position zurücksetzen und speichern."
+
+msgid "training.menu.disp.count"
+msgstr "{0} von {1}"
+
+msgid "training.menu.disp.live"
+msgstr "Live-Ansicht"
+
+msgid "training.menu.disp.live.value"
+msgstr "{0} halten"
+
+msgid "training.menu.disp.live.detail"
+msgstr "Halte {0}, um dieses Menü auszublenden und den Kampf zu sehen. Beim Loslassen kommt es zurück."
+
+msgid "training.menu.preview"
+msgstr "Vorschau"
+
+msgid "training.menu.preview.meter"
+msgstr "Die Frame-Anzeige so, wie sie gezeichnet wird."
+
+msgid "training.menu.preview.boxes"
+msgstr "Die Boxen, die der Kampf zeigt."
+
+msgid "training.menu.preview.inputs"
+msgstr "So werden die Eingaben angezeigt."
+
+msgid "training.menu.preview.data"
+msgstr "Das Datenfenster mit seinen Teilen."
+
+msgid "training.menu.preview.hud"
+msgstr "Die Zahlen der HUD in dieser Größe."
+
+msgid "training.menu.preview.live"
+msgstr "{0} halten: Live-Ansicht"
+
+msgid "training.menu.disp.meter"
+msgstr "Frame-Anzeige"
+
+msgid "training.menu.dummy.controls"
+msgstr "Steuerung"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "Wer den Dummy bewegt: der Dummy selbst, die CPU oder ein zweiter Spieler am Pad von Spieler 2."
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "Dummy"
+
+msgid "training.menu.dummy.action"
+msgstr "Aktion"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "Was der Dummy tut, solange Steuerung auf Dummy steht."
+
+msgid "training.menu.rec.carousel"
+msgstr "Modus"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "Links und Rechts wechseln zwischen Aufnehmen und Abspielen."
+
+msgid "training.menu.rec.playback"
+msgstr "Wiedergabe"
+
+msgid "training.menu.rec.slot.target"
+msgstr "Nimmt hier auf"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "{0} Frames aufgenommen. Links und Rechts schalten es für Abspielen und die Reversals ein oder aus."
+
+msgid "training.menu.rec.slot.empty"
+msgstr "In diesem Platz ist noch nichts aufgenommen."
+
+msgid "training.menu.rec.slot.choose"
+msgstr "Auswählen macht diesen Platz zum Aufnahmeplatz."
+
+msgid "training.menu.rec.slot.play"
+msgstr "Auswählen spielt diesen Platz ab."
+
+msgid "training.menu.rec.start.detail"
+msgstr "Nach Bereitschaft nimmt ab dem nächsten Drücken auf; Bei erster Eingabe beginnt mit der ersten Taste oder Richtung danach."
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "Sekunden, die vor der Aufnahme auf dem Bildschirm heruntergezählt werden."
+
+msgid "training.menu.rec.mode.detail"
+msgstr "Spielt den Platz einmal oder immer wieder, bis er gestoppt wird."
+
+msgid "training.menu.rev.carousel"
+msgstr "Reversal"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "Links und Rechts zeigen Beim Aufstehen, Nach Block oder Nach Treffer. Alle drei können zugleich an sein."
+
+msgid "training.menu.rev.on.detail"
+msgstr "Der Dummy antwortet mit einer Aktion, wenn das passiert."
+
+msgid "training.menu.rev.with.detail"
+msgstr "Womit der Dummy antwortet: jeder eingeschaltete Platz, ein Platz oder die eingeschalteten Aufnahmen."
+
+msgid "training.menu.rev.slots"
+msgstr "Antwortplätze"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "Acht Plätze mit eingegebenen Aktionen, die die Reversals nutzen können."
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0} von {1} an"
+
+msgid "training.menu.rev.order.detail"
+msgstr "Die Reihenfolge der eingegebenen Plätze. Aufnahmen folgen der Wiedergabe-Reihenfolge."
+
+msgid "training.menu.sc.func"
+msgstr "Funktionstaste"
+
+msgid "training.menu.sc.func.detail"
+msgstr "Tippen setzt die Position zurück; halten und loslassen speichert sie."
+
+msgid "training.menu.sc.menu"
+msgstr "Trainingsmenü öffnen"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Start tippen oder F6 drücken öffnet und schließt dieses Menü."
+
+msgid "training.menu.sc.game_menu"
+msgstr "Spielmenü"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Start eine halbe Sekunde halten öffnet das Pausenmenü des Spiels."
+
+msgid "training.menu.sc.corner"
+msgstr "Ecke"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "Funktionstaste halten und Links oder Rechts drücken: Der Dummy geht in diese Ecke. Mit Unten gehst du selbst."
+
+msgid "training.menu.sc.corner_you"
+msgstr "Deine Ecke"
+
+msgid "training.menu.sc.menu.why"
+msgstr "Lass das an, solange das Pad keine andere Taste für das Menü hat."
+
+msgid "training.menu.sc.record.detail"
+msgstr "Nimmt in den gewählten Platz auf oder beendet die Aufnahme."
+
+msgid "training.menu.sc.play.detail"
+msgstr "Spielt die gewählte Aufnahme ab oder stoppt sie."
+
+msgid "training.menu.sc.hud"
+msgstr "HUD ausblenden"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "Blendet das Trainings-HUD aus und ein."
+
+msgid "training.menu.why.not_reported"
+msgstr "Das Spiel hat es noch nicht gemeldet."
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "Steuerung steht nicht auf Dummy."
+
+msgid "training.menu.why.needs_block"
+msgstr "Braucht einen Reversal nach Block."
+
+msgid "training.menu.why.music_hook"
+msgstr "Der Musik-Hook ist aus."
+
+msgid "training.menu.why.slot_empty"
+msgstr "Der gewählte Platz ist leer."
+
+msgid "training.menu.why.no_files"
+msgstr "Keine gespeicherten Aufnahmen."
+
+msgid "training.menu.why.reversal_off"
+msgstr "Zuerst den Reversal {0} einschalten."
+
+msgid "training.menu.why.slots_empty"
+msgstr "Alle Plätze sind schon leer."
+
+msgid "training.menu.why.meter_off"
+msgstr "Die Anzeige ist aus."
+
+msgid "training.menu.why.needs_classic"
+msgstr "Braucht die klassische Anzeige."
+
+msgid "training.menu.why.check_running"
+msgstr "Nicht während eine Prüfung läuft."
+
+msgid "training.menu.why.record_combo"
+msgstr "Zuerst eine Kombo aufnehmen."
+
+msgid "training.countdown"
+msgstr "Aufnahme beginnt"
+
+msgid "training.menu.restore"
+msgstr "Standardwerte wiederherstellen"
+
+msgid "training.menu.restore.detail"
+msgstr "Jede Einstellung dieser Seite wird wieder wie am Anfang. Plätze, Aufnahmen und die gespeicherte Position bleiben."
+
+msgid "training.menu.restored"
+msgstr "Standardwerte wiederhergestellt"
+
+msgid "training.menu.rev.shared"
+msgstr "Für alle drei gleich"
+
+msgid "training.menu.hint.game_menu"
+msgstr "Halten: Spielmenü"
+
+msgid "training.menu.hint.flip"
+msgstr "An / Aus"
+
+msgid "training.menu.live"
+msgstr "Halten: Live-Ansicht"
+
 msgid "training.position.saved"
 msgstr "Position gespeichert."
 
@@ -2724,20 +3228,11 @@ msgstr "Links und Rechts ändern es; es wird sofort im Spiel gesetzt."
 msgid "training.reply"
 msgstr "Dummy-Antwort"
 
-msgid "training.reply.detail"
-msgstr "Was der Dummy von selbst tut, sobald er wieder frei ist, um eine abgebrochene Combo oder einen unsicheren Abschluss zu bestrafen: Er spielt einen der eingeschalteten Antwort-Slots, oder die eingeschalteten Aufnahmen, solange kein Slot an ist."
+msgid "training.reply.blocks"
+msgstr "Blocks vor der Antwort"
 
-msgid "training.reply.hit"
-msgstr "Nach abgebrochener Combo"
-
-msgid "training.reply.block"
-msgstr "Nach dem Blocken"
-
-msgid "training.reply.rise"
-msgstr "Beim Aufstehen"
-
-msgid "training.reply.any"
-msgstr "Immer wenn er sich erholt"
+msgid "training.reply.blocks.detail"
+msgstr "Wie viele Treffer in Folge der Dummy blockt, bevor er antwortet. Er antwortet, sobald er handeln kann, auch wenn der Angriff weitergeht. Ein Treffer, der durchkommt, oder ein freier Dummy zwischen zwei Blocks beginnt die Zählung neu."
 
 msgid "training.reply.no_recordings_on"
 msgstr "Keine eingeschaltete Aufnahme taugt als Antwort"
@@ -2769,8 +3264,32 @@ msgstr "Frames nach dem ersten freien Frame des Dummys, auf die die Taste der An
 msgid "training.reply.order"
 msgstr "Antwort-Reihenfolge"
 
-msgid "training.reply.order.detail"
-msgstr "Wie der Dummy unter den eingeschalteten Slots wählt: zufällig, jeden Slot nach seinem Gewicht, oder der Reihe nach, einen nach dem anderen."
+msgid "training.menu.rev.mode.wake"
+msgstr "Aufstehen"
+
+msgid "training.menu.rev.mode.block"
+msgstr "Bei Block"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "Bei Treffer"
+
+msgid "training.menu.rev.wake.on"
+msgstr "Konter beim Aufstehen"
+
+msgid "training.menu.rev.block.on"
+msgstr "Konter bei Block"
+
+msgid "training.menu.rev.hit.on"
+msgstr "Konter bei Treffer"
+
+msgid "training.menu.rev.with"
+msgstr "Antworten mit"
+
+msgid "training.menu.rev.with.any"
+msgstr "Beliebiger Slot"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "Aufnahmen"
 
 msgid "training.reply.slot"
 msgstr "Antwort-Slot {0}"
@@ -2824,7 +3343,10 @@ msgid "training.key.pad_back"
 msgstr "View am Pad"
 
 msgid "training.key.pad_back.detail"
-msgstr "Kurz View (Share, Create, Minus, Select) setzt die Position zurück, Halten speichert sie. Aus lässt View dem Kampf, für einen Plink auf einer Taste, die auch View sendet; die Tasten oben funktionieren weiter."
+msgstr "Kurz View (Share, Create, Minus, Select) setzt die Position zurück, Halten speichert sie. Aus lässt View dem Kampf, für einen Plink auf einer Taste, die auch View sendet; die Tasten oben funktionieren weiter. Aus überlässt auch Jetzt los, wenn ein Raum dich ruft, der Enter-Taste."
+
+msgid "training.key.pad_back.layout"
+msgstr "Deine Tastenbelegung gibt View einen Angriff, darum setzt View hier nichts zurück und speichert nichts. Ändern kannst du das in der Tastenbelegung, Zeile {0}."
 
 msgid "training.dummy.action"
 msgstr "Dummy"
@@ -2919,9 +3441,6 @@ msgstr "Auffüllen"
 msgid "training.close_controls"
 msgstr "Trainingssteuerung schließen"
 
-msgid "training.close_controls.detail"
-msgstr "Schließen Sie Ember und gegebenenfalls das SF4-Pausenmenü, um fortzufahren."
-
 msgid "training.back_to_room"
 msgstr "Zurück in den Raum"
 
@@ -2931,17 +3450,8 @@ msgstr "Verlassen Sie das Training und kehren Sie zu {0} zurück. Ihr Platz im R
 msgid "training.slot"
 msgstr "Slot {0}"
 
-msgid "training.slot_selected"
-msgstr "Slot {0} / GEWÄHLT"
-
-msgid "training.slot.detail"
-msgstr "{0} Frames aufgenommen. Auswählen schaltet den Slot ein oder aus: Abspielen und die Dummy-Antwort nutzen die eingeschalteten Slots. Die Slots bleiben bei diesem Dummy-Kämpfer, bis das Spiel beendet wird."
-
 msgid "training.slot.empty"
 msgstr "Leer"
-
-msgid "training.slot.empty_detail"
-msgstr "Nichts aufgenommen. Auswählen wählt diesen Slot für Aufnehmen."
 
 msgid "training.record"
 msgstr "Aufnehmen"
@@ -2949,17 +3459,11 @@ msgstr "Aufnehmen"
 msgid "training.record.overwrite"
 msgstr "Belegten Slot überschreiben und zum Training zurückkehren."
 
-msgid "training.record.choose"
-msgstr "Links und Rechts wählen den Slot für die Aufnahme; die Zeilen darunter nutzen ihn auch."
-
 msgid "training.record.standby_detail"
 msgstr "Bereitschaft: P1 steuert den Dummy, und das Training geht weiter. {0} oder {1} startet die Aufnahme, dasselbe erneut beendet sie."
 
 msgid "training.play"
 msgstr "Abspielen"
-
-msgid "training.play.on_detail"
-msgstr "Einen eingeschalteten Slot in der Abspielreihenfolge abspielen und zum Training zurückkehren. Aufnahmen folgen der Seite, in die der Dummy blickt. Links und Rechts wählen, ob sie wiederholt wird; jede Wiederholung wählt neu."
 
 msgid "training.order"
 msgstr "Abspielreihenfolge"
@@ -2975,9 +3479,6 @@ msgstr "Wie Abspielen und die Dummy-Antwort unter den eingeschalteten Slots wäh
 
 msgid "training.play.once"
 msgstr "Einmal"
-
-msgid "training.no_recordings_on"
-msgstr "Keine Aufnahme ist eingeschaltet"
 
 msgid "training.stop"
 msgstr "Stopp"
@@ -3014,6 +3515,18 @@ msgstr "Bereitschaft: P1 steuert den Dummy. {0} oder {1} startet die Aufnahme."
 
 msgid "training.standby"
 msgstr "Bereitschaft"
+
+msgid "training.menu.rec.start"
+msgstr "Aufnahme starten"
+
+msgid "training.menu.rec.start.standby"
+msgstr "Nach Bereitschaft"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "Bei erster Eingabe"
+
+msgid "training.menu.rec.countdown"
+msgstr "Countdown"
 
 msgid "training.recording_suspended"
 msgstr "Aufnahme pausiert, solange die Steuerung geöffnet ist"
@@ -3203,12 +3716,6 @@ msgstr "HUD-Größe"
 
 msgid "training.meter.hud_size.detail"
 msgstr "Legt die Größe von Text und Balken des Trainings-HUD fest. Auch die Oberflächengröße vergrößert es."
-
-msgid "training.meter.settings"
-msgstr "Anzeige-Einstellungen"
-
-msgid "training.meter.settings.detail"
-msgstr "Wo die Anzeige sitzt, wie weit sie zurückreicht und was sie nach einer Pause tut."
 
 msgid "training.meter.classic"
 msgstr "Klassische Anzeige"
@@ -3821,6 +4328,8 @@ msgstr "Zum Tippen wird eine Tastatur benötigt. Enter sendet; Pfeil hoch und ru
 
 msgid "chat.hint"
 msgstr "Nachricht schreiben"
+msgid "chat.say.detail"
+msgstr "An den Raum schreiben, ohne diesen Bildschirm zu verlassen. Annehmen sendet, Zurück behält das Geschriebene."
 
 msgid "chat.send"
 msgstr "Senden"
@@ -4029,6 +4538,9 @@ msgstr "Als Vorlage speichern"
 msgid "room.save_template.detail"
 msgstr "Speichert die Einstellungen dieses Raums sowie Regeln und Namen jedes Tisches auf diesem PC für Raum erstellen > Vorlage. Derselbe Name überschreibt sie."
 
+msgid "room.save_template.create_detail"
+msgstr "Speichert die Raumeinstellungen und die Tischregeln auf diesem PC für Raum erstellen > Vorlage, ohne die Raumart und ohne einen Raum zu öffnen. Derselbe Name überschreibt sie."
+
 msgid "room.leave_current_table"
 msgstr "Erst aktuellen Tisch verlassen."
 
@@ -4048,7 +4560,7 @@ msgid "room.waiting_other_seat"
 msgstr "Warten auf Gegner am anderen Platz. Sie können inzwischen den Charakter wechseln."
 
 msgid "room.controller_required"
-msgstr "Controller unter Einstellungen > Spieler & Controller zuweisen oder neu verbinden."
+msgstr "Controller unter Einstellungen > Steuerung zuweisen oder neu verbinden."
 
 msgid "room.ready.cancel_detail"
 msgstr "Sie sind BEREIT. Wählen Sie zum Aufheben und dann Charakter wechseln."
@@ -4145,10 +4657,22 @@ msgid "room.ready_up"
 msgstr "Bereit"
 
 msgid "room.selected_delay.detail"
-msgstr "{0} bis {1} Frames wählen, unter 0 liegt Auto. 0 fügt keine Verzögerung hinzu und braucht einen stabilen, niedrigen Ping."
+msgstr "{0} bis {1} Frames wählen, unter {0} liegt Auto. Je weniger Verzögerung du wählst, desto mehr Rollback hat dein Gegner."
 
 msgid "room.selected_delay.locked"
 msgstr "Die gewählte Verzögerung ist für diesen Kampf gesperrt."
+
+msgid "room.opponent_delay"
+msgstr "Verzögerung des Gegners"
+
+msgid "room.opponent_delay.safe"
+msgstr "Sicher, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "Die geringste Eingabeverzögerung, mit der dein Gegner spielt. Je weniger Verzögerung er hat, desto mehr Rollback hast du. Sicher verlangt {0}, oder {1}, wenn ihr beide Weniger Eingabeverzögerung eingeschaltet habt."
+
+msgid "room.opponent_delay.range"
+msgstr "{0} bis {1} Frames wählen, unter {0} liegt Sicher. Auswählen setzt auf Sicher zurück."
 
 msgid "room.match_delay.at_least"
 msgstr "Mindestens {0} Frames"
@@ -4308,6 +4832,21 @@ msgstr "Folgt dem Raum · Tisch {0}"
 
 msgid "room.follow.locked_in"
 msgstr "Zuerst Festlegung aufheben: Beim Folgen wechseln Sie die Tische."
+
+msgid "room.stream_lock"
+msgstr "Stream auf Tisch {0} festlegen"
+
+msgid "room.stream_lock.detail"
+msgstr "Der Stream zeigt diesen Tisch. Sitzt hier niemand, zeigt er das Spiel eines anderen Tisches von Anfang an und kommt zurück, sobald sich hier ein Paar setzt."
+
+msgid "room.stream_unlock"
+msgstr "Stream von Tisch {0} lösen"
+
+msgid "room.stream_unlock.detail"
+msgstr "Gelöst folgt der Stream wieder den Spielen im Raum."
+
+msgid "room.stream_lock.showing"
+msgstr "Auf Tisch {0} festgelegt · Tisch {1}"
 
 msgid "room.lock_in_ended.stopped"
 msgstr "Festlegung aufgehoben: Sie schauen nicht mehr zu."
@@ -5803,13 +6342,25 @@ msgid "postmatch.rematch"
 msgstr "Revanche"
 
 msgid "postmatch.next_game"
-msgstr "Nächstes Spiel"
+msgstr "Nächstes Spiel (Spiel {0}, wer zuerst {1} gewinnt)"
+
+msgid "postmatch.new_set"
+msgstr "Revanche: neues Set (zuerst {0})"
+
+msgid "postmatch.next_match"
+msgstr "Nächstes Match"
 
 msgid "postmatch.again.detail"
 msgstr "Gleiche Kämpfer und Regeln. Das nächste Spiel startet, sobald ihr beide es wählt, ohne Umweg über den Raum."
 
+msgid "postmatch.again.in_place"
+msgstr "Gleiche Kämpfer, Regeln und Seiten. Der nächste Satz beginnt bei 0-0, sobald ihr beide ihn wählt, ohne zurück in den Raum."
+
 msgid "postmatch.queue_waiting"
 msgstr "Keine Revanche, solange jemand in der Warteschlange wartet."
+
+msgid "postmatch.queue_next"
+msgstr "Als Nächstes spielt {0}. Der Raum tauscht die Plätze."
 
 msgid "postmatch.not_seated"
 msgstr "Du sitzt nicht mehr an diesem Tisch."
@@ -5840,6 +6391,9 @@ msgstr "Bereit"
 
 msgid "postmatch.state.left"
 msgstr "Platz verlassen"
+
+msgid "postmatch.state.queued"
+msgstr "Wartend"
 
 msgid "postmatch.ultra.detail"
 msgstr "Links und Rechts wechseln Ihr Ultra für das nächste Spiel. Mit einem neuen Ultra lädt das nächste Spiel zuerst."
@@ -6501,23 +7055,14 @@ msgstr "Ultra-Musik"
 msgid "training.data.ultra_music.detail"
 msgstr "Die Musik wechselt zum Ultra-Stück, solange beide Ultras bereit sind. Aus behält die Musik der Stage. Training und Matches in Übungsräumen."
 
-msgid "training.color_key"
-msgstr "Farblegende"
-
 msgid "training.dummy"
 msgstr "Trainingsgegner"
-
-msgid "training.position"
-msgstr "Position"
 
 msgid "training.start_frames"
 msgstr "Start {0} F"
 
 msgid "training.start_unknown"
 msgstr "Start --"
-
-msgid "settings.training_replays"
-msgstr "Training und Replays"
 
 msgid "speech.setting"
 msgstr "Sprachausgabe"
@@ -6768,9 +7313,6 @@ msgstr "Abspielen"
 msgid "replays.controls.pause"
 msgstr "Pause"
 
-msgid "replays.controls.step"
-msgstr "Schritt"
-
 msgid "replays.controls.speed"
 msgstr "Tempo"
 
@@ -6783,17 +7325,17 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "Eingaben"
-
-msgid "replays.controls.meter"
-msgstr "Anzeige"
-
 msgid "replays.controls.round"
 msgstr "Runde {0}"
 
 msgid "replays.controls.frame"
 msgstr "Frame {0}"
+
+msgid "replays.controls.previous_round"
+msgstr "Vorherige Runde"
+
+msgid "replays.controls.next_round"
+msgstr "Nächste Runde"
 
 msgid "replays.takeover.take"
 msgstr "Übernehmen"
@@ -6827,6 +7369,93 @@ msgstr "Runde vorbei"
 
 msgid "replays.controls.unavailable"
 msgstr "Steuerung wirkt nur im Kampf"
+
+msgid "replays.hint.take"
+msgstr "P1 / P2 übernehmen"
+
+msgid "replays.hint.options"
+msgstr "Replay-Optionen"
+
+msgid "replays.options.tab"
+msgstr "Replay"
+
+msgid "replays.options.lanes"
+msgstr "Eingabespuren"
+
+msgid "replays.options.meter"
+msgstr "Frame-Anzeige"
+
+msgid "replays.options.other"
+msgstr "Anderer Kämpfer bei Übernahme"
+
+msgid "replays.options.follow"
+msgstr "Folgt dem Replay"
+
+msgid "replays.options.stand"
+msgstr "Steht"
+
+msgid "replays.options.block"
+msgstr "Blockt"
+
+msgid "replays.options.low"
+msgstr "Blockt tief"
+
+msgid "replays.options.countdown"
+msgstr "Countdown bei Übernahme"
+
+msgid "replays.options.seconds"
+msgstr "{0} s"
+
+msgid "replays.options.bar"
+msgstr "Replay-Leiste"
+
+msgid "replays.options.shown"
+msgstr "Sichtbar"
+
+msgid "replays.options.hidden"
+msgstr "Ausgeblendet"
+
+msgid "replays.options.keys"
+msgstr "{0} ändert, {1} stellt ein, {2} schließt. Maus und Pfeiltasten gehen auch."
+
+msgid "replays.options.takeover"
+msgstr "Bei einer Übernahme steuern Pad und Tasten deinen Kämpfer: nimm hier die Maus."
+
+msgid "camera.bar.start"
+msgstr "Zum Anfang"
+
+msgid "camera.bar.previous"
+msgstr "Vorherige Marke"
+
+msgid "camera.bar.back"
+msgstr "Bild zurück"
+
+msgid "camera.bar.forward"
+msgstr "Bild vor"
+
+msgid "camera.bar.next"
+msgstr "Nächste Marke"
+
+msgid "camera.bar.end"
+msgstr "Zum Ende"
+
+msgid "camera.bar.hide"
+msgstr "Ausblenden"
+
+msgid "camera.bar.show"
+msgstr "Videoeditor einblenden"
+
+msgid "camera.pad.add_key"
+msgstr "Keyframe hinzufügen"
+
+msgid "camera.pad.delete_key"
+msgstr "Keyframe löschen"
+
+msgid "camera.pad.undo_delete"
+msgstr "Löschen rückgängig"
+
+msgid "camera.pad.free_camera"
+msgstr "Freie Kamera"
 
 msgid "room.training"
 msgstr "Im Training warten"
@@ -7134,11 +7763,11 @@ msgstr "Das Spiel ist abgestürzt. Bitte die Dateien aus %APPDATA%\\sf4e\\logs (
 msgid "launcher.game_crashed_sending"
 msgstr "Das Spiel ist abgestürzt. Problemberichte senden ist eingeschaltet, daher wird der Bericht gesendet, mit dem kleinen Dump, wenn der Absturz einen geschrieben hat. Die Dateien liegen auch in %APPDATA%\\sf4e\\logs."
 
+msgid "launcher.costume_files_crashed"
+msgstr "Das Spiel ist beim Laden der Haar- und Stoffphysik eines Kämpfers abgestürzt. Die Dateien dieses Kostüms passen nicht zueinander, meist wegen einer Kostüm-Mod. Entfernen Sie Ihre Kostüm-Mods oder installieren Sie sie neu, oder überprüfen Sie die Spieldateien in Steam."
+
 msgid "launcher.start_failed_sending"
 msgstr "Spielstart oder Injection fehlgeschlagen. Problemberichte senden ist eingeschaltet, daher wird der Bericht gesendet. Das Launcher-Log liegt in %APPDATA%\\sf4e\\logs."
-
-msgid "reports.settings_title"
-msgstr "Problemberichte"
 
 msgid "reports.sent_list"
 msgstr "Gesendete Berichte"
@@ -7159,7 +7788,7 @@ msgid "reports.send_always"
 msgstr "Immer senden"
 
 msgid "reports.send_always_detail"
-msgstr "Sendet diesen Bericht und ab jetzt den Bericht jedes weiteren Absturzes ohne Nachfrage, mit dem kleinen Dump, wenn der Absturz einen geschrieben hat. Der Dump enthält rohen Speicher der Threads des Spiels und kann private Angaben enthalten, die anders als in den Logs nicht entfernt werden. Höchstens {0} gehen in 24 Stunden ohne Nachfrage raus, und jeder gesendete Bericht zählt mit. Abschalten unter Einstellungen, Problemberichte."
+msgstr "Sendet diesen Bericht und ab jetzt den Bericht jedes weiteren Absturzes ohne Nachfrage, mit dem kleinen Dump, wenn der Absturz einen geschrieben hat. Der Dump enthält rohen Speicher der Threads des Spiels und kann private Angaben enthalten, die anders als in den Logs nicht entfernt werden. Höchstens {0} gehen in 24 Stunden ohne Nachfrage raus, und jeder gesendete Bericht zählt mit. Abschalten unter Einstellungen, Konto > Privatsphäre."
 
 msgid "reports.dump_included"
 msgstr "Absturz-Dump: enthalten."
@@ -7255,7 +7884,7 @@ msgid "controller.connected"
 msgstr "{0} ist verbunden."
 
 msgid "controller.connected_keyboard"
-msgstr "{0} ist verbunden. Du spielst mit der Tastatur; zum Wechseln nutze Controller wechseln unter Einstellungen > Spieler & Controller."
+msgstr "{0} ist verbunden. Du spielst mit der Tastatur; zum Wechseln nutze Controller wechseln unter Einstellungen > Steuerung."
 
 msgid "controller.connected_unmapped"
 msgstr "{0} ist verbunden. Öffne Ember, um seine Tasten einzurichten."
@@ -7306,7 +7935,7 @@ msgid "controllers.game_reads"
 msgstr "Das Spiel liest Controller"
 
 msgid "controllers.game_reads_detail"
-msgstr "Controller vom Spiel lesen lassen ist eingeschaltet, daher richtet Ember Controller weder ein noch testet es sie. Schalte es unter Spieler & Controller aus und starte das Spiel neu."
+msgstr "Controller vom Spiel lesen lassen ist eingeschaltet, daher richtet Ember Controller weder ein noch testet es sie. Schalte es unter Steuerung aus und starte das Spiel neu."
 
 msgid "controllers.none"
 msgstr "Keine Controller verbunden"
@@ -7665,11 +8294,152 @@ msgstr "Einzelne Taste ändern"
 msgid "button_layout.edit_button_detail"
 msgstr "Wähle diese Zeile und drücke eine Taste, um ihre Angriffe genau festzulegen. Jede Kombination ist möglich; du kannst die Taste auch ausschalten."
 
-msgid "button_layout.preset"
-msgstr "Vorlage"
+msgid "button_layout.view_fight"
+msgstr "{0} im Kampf"
 
-msgid "button_layout.preset_detail"
-msgstr "Wähle eine fertige Belegung. Standard entspricht der Belegung des Spiels."
+msgid "button_layout.view_fight_detail"
+msgstr "Wähle oben einen Angriff und drücke dann {0}, damit {0} ihn im Kampf ausführt, etwa 3P für alle drei Schläge. Die Menüs des Spiels und Ember behalten {0}, und {0} halten und dann Start drücken öffnet weiter die Training-Steuerung."
+
+msgid "button_layout.start_fight_detail"
+msgstr "Wähle oben einen Angriff und drücke dann {0}, damit {0} ihn im Kampf ausführt. Die Menüs des Spiels behalten {0}. Im Offline-Kampf hältst du {1} und drückst {0}, um zu pausieren; im Match eines Raums öffnet {0} Ember nicht mehr, F10 schon. Im Training öffnet {0} auch die Pause des Spiels nicht: gib {0} dafür zurück."
+
+msgid "button_layout.view_game"
+msgstr "Wie im Spiel"
+
+msgid "button_layout.view_give_back"
+msgstr "{0} zurückgeben"
+
+msgid "button_layout.view_give_back_detail"
+msgstr "{0} macht wieder, was ihm der Tastenbildschirm des Spiels gibt, auch im Kampf."
+
+msgid "button_layout.view_given_back"
+msgstr "{0} gehört wieder dem Spiel."
+
+msgid "button_layout.system_game_screen"
+msgstr "Select und Start"
+
+msgid "button_layout.system_game_screen_detail"
+msgstr "Das Spiel liest diesen Controller selbst, also machen Select und Start, was ihnen der Tastenbildschirm des Spiels gibt."
+
+msgid "button_layout.layout"
+msgstr "Belegung"
+
+msgid "button_layout.layout_detail"
+msgstr "Wähle eine fertige Belegung oder eines deiner Profile, oder speichere diese Belegung in einem Profilplatz."
+
+msgid "button_layout.list_title"
+msgstr "BELEGUNG"
+
+msgid "button_layout.save_profile"
+msgstr "Als Profil speichern"
+
+msgid "button_layout.save_profile_detail"
+msgstr "Speichert diese Belegung im ersten freien Platz, {0} ({1}). Für einen anderen Platz wähle ihn in der Liste Belegung."
+
+msgid "button_layout.save_profile_saved"
+msgstr "Bereits als {0} gespeichert. Ändere eine Taste, um eine andere Belegung zu speichern."
+
+msgid "button_layout.save_profile_full"
+msgstr "Alle 8 Plätze sind belegt. Auswählen öffnet die Liste Belegung: wähle einen Platz und dann Überschreiben."
+
+msgid "button_layout.choose_slot"
+msgstr "Platz wählen"
+
+msgid "button_layout.ready_made"
+msgstr "Fertig"
+
+msgid "button_layout.profiles"
+msgstr "Profile: {0} von {1} belegt"
+
+msgid "button_layout.profile"
+msgstr "Profil {0}"
+
+msgid "button_layout.empty"
+msgstr "Leer"
+
+msgid "button_layout.in_use"
+msgstr "In Gebrauch"
+
+msgid "button_layout.missing_count"
+msgstr "Fehlt: {0}"
+
+msgid "button_layout.not_on_pad"
+msgstr "Nicht an diesem Controller: {0}."
+
+msgid "button_layout.not_on_pad_short"
+msgstr "{0}, nicht an diesem Controller"
+
+msgid "button_layout.applied_missing"
+msgstr "Übernommen. Nicht an diesem Controller: {0}."
+
+msgid "button_layout.combined"
+msgstr "{0} auf {1}"
+
+msgid "button_layout.no_combined"
+msgstr "Keine kombinierten Tasten"
+
+msgid "button_layout.each_button"
+msgstr "Was jede Taste tut"
+
+msgid "button_layout.saving_stores"
+msgstr "Was hier gespeichert wird"
+
+msgid "button_layout.use_preset_detail"
+msgstr "Auswählen übernimmt sie. Fertige Belegungen lassen sich nicht ändern oder löschen."
+
+msgid "button_layout.use_profile_detail"
+msgstr "Auswählen übernimmt {0}. Überschreiben ersetzt es durch deine aktuelle Belegung. Löschen leert den Platz."
+
+msgid "button_layout.use_current_detail"
+msgstr "{0} enthält deine aktuelle Belegung. Löschen leert den Platz."
+
+msgid "button_layout.empty_detail"
+msgstr "Auswählen speichert hier deine aktuelle Belegung ({0}) mit ihren Training-Tasten und den Kopien der Zusatztasten."
+
+msgid "button_layout.use"
+msgstr "Übernehmen"
+
+msgid "button_layout.save_here"
+msgstr "Hier speichern"
+
+msgid "button_layout.saved_as"
+msgstr "Als {0} gespeichert."
+
+msgid "button_layout.overwrite"
+msgstr "Überschreiben"
+
+msgid "button_layout.delete"
+msgstr "Löschen"
+
+msgid "button_layout.keep_it"
+msgstr "Behalten"
+
+msgid "button_layout.overwrite_heading"
+msgstr "{0} überschreiben?"
+
+msgid "button_layout.overwrite_text"
+msgstr "{0} enthält dann deine aktuelle Belegung ({1}). Seine alte Belegung ({2}) geht verloren. Deine aktuelle Belegung bleibt, wie sie ist."
+
+msgid "button_layout.delete_heading"
+msgstr "{0} löschen?"
+
+msgid "button_layout.delete_text"
+msgstr "{0} ({1}) wird geleert und lässt sich nicht zurückholen. Deine aktuelle Belegung bleibt, wie sie ist."
+
+msgid "button_layout.delete_in_use_text"
+msgstr "{0} ({1}) wird geleert und lässt sich nicht zurückholen. Deine aktuelle Belegung bleibt, wie sie ist, ist aber nicht mehr gespeichert."
+
+msgid "button_layout.overwritten"
+msgstr "{0} enthält jetzt deine aktuelle Belegung."
+
+msgid "button_layout.deleted"
+msgstr "{0} gelöscht. Der Platz ist leer. Deine Belegung bleibt, wie sie ist."
+
+msgid "button_layout.refused_game"
+msgstr "Ein Spiel läuft. Beende oder verlasse es, um dein Layout zu ändern."
+
+msgid "button_layout.refused_menu"
+msgstr "Öffne dies im Hauptmenü, um dein Layout zu ändern."
 
 msgid "button_layout.custom"
 msgstr "Eigene"
@@ -7717,7 +8487,7 @@ msgid "button_layout.waiting"
 msgstr "Drücke eine Taste..."
 
 msgid "button_layout.press_cancel"
-msgstr "Bewege den Stick oder drücke Start zum Abbrechen."
+msgstr "Bewege den Stick oder drücke Esc zum Abbrechen."
 
 msgid "button_layout.assigned"
 msgstr "{0} liegt jetzt auf {1}."
@@ -9127,32 +9897,26 @@ msgstr "Größe des Bildes"
 msgid "settings.picture_size_detail"
 msgstr "Wie groß das Bild des beobachteten Spiels ist. Mit der Maus können Sie auch an seinem Griff ziehen."
 
-msgid "settings.tab.player"
-msgstr "Spieler"
+msgid "settings.training_width"
+msgstr "Breite der Trainingssteuerung"
 
-msgid "settings.tab.matches"
-msgstr "Matches"
+msgid "settings.training_width_detail"
+msgstr "Wie breit sich die Trainingssteuerung (F6) öffnet. Auto zeigt auf großen Bildschirmen alle Tabs und lässt kleine Bildschirme wie bisher."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
 
 msgid "settings.tab.interface"
 msgstr "Oberfläche"
 
+msgid "settings.tab.audio"
+msgstr "Audio"
+
 msgid "settings.tab.accessibility"
 msgstr "Barrierefreiheit"
 
-msgid "settings.tab.online"
-msgstr "Online"
-
-msgid "settings.tab.about"
-msgstr "Info"
-
-msgid "settings.group.look"
-msgstr "Aussehen"
-
 msgid "settings.group.sounds"
 msgstr "Töne"
-
-msgid "settings.group.text"
-msgstr "Text und Sprache"
 
 msgid "settings.group.help"
 msgstr "Hilfe auf dem Bildschirm"
@@ -9168,6 +9932,45 @@ msgstr "Bereich öffnen"
 
 msgid "settings.panel.close_action"
 msgstr "Bereich schließen"
+
+msgid "settings.tab.controls"
+msgstr "Steuerung"
+
+msgid "settings.tab.gameplay"
+msgstr "Spiel"
+
+msgid "settings.tab.system"
+msgstr "System"
+
+msgid "settings.tab.account"
+msgstr "Konto"
+
+msgid "settings.group.controller"
+msgstr "Controller"
+
+msgid "settings.group.buttons"
+msgstr "Tasten"
+
+msgid "settings.group.advanced"
+msgstr "Erweitert"
+
+msgid "settings.group.screen"
+msgstr "Bildschirm und Text"
+
+msgid "settings.group.watched"
+msgstr "Zugeschautes Spiel"
+
+msgid "settings.group.privacy"
+msgstr "Privatsphäre"
+
+msgid "settings.group.connections"
+msgstr "Verbindungen"
+
+msgid "settings.group.support"
+msgstr "Support"
+
+msgid "settings.link_detail"
+msgstr "Diese Einstellung liegt unter {0} · {1}. Auswählen führt dorthin."
 
 msgid "class.developer"
 msgstr "Dev"
@@ -9219,9 +10022,6 @@ msgstr "Offen für Freunde"
 
 msgid "room.v2.listed"
 msgstr "In Öffentliche Räume gelistet"
-
-msgid "room.v2.type_message"
-msgstr "Nachricht schreiben"
 
 msgid "room.v2.more"
 msgstr "Mehr…"
@@ -9315,6 +10115,12 @@ msgstr "Chatfilter"
 
 msgid "settings.chat_filter_detail"
 msgstr "Verdeckt Schimpfwörter und Beleidigungen im Raumchat mit Sternchen, nur auf Ihrem Bildschirm. Nachrichten werden weiter so gesendet, wie sie geschrieben wurden."
+
+msgid "settings.chat_results"
+msgstr "Ergebnisse im Chat"
+
+msgid "settings.chat_results_detail"
+msgstr "Zeigt im Raumchat die Zeilen zu gewonnenen Spielen und Sätzen. Aus verbirgt sie nur auf Ihrem Bildschirm, Ein zeigt sie wieder."
 
 msgid "settings.fight_chat"
 msgstr "Chat in Matches"
@@ -10261,38 +11067,35 @@ msgstr "Automaten {0} und {1}"
 msgid "training.combo_check"
 msgstr "Combo-Check"
 
-msgid "training.combo_check.detail"
-msgstr "Spielt deine Combo gegen andere Kämpfer als Dummy, stehend und geduckt, und zeigt, wie viele ihrer Treffer jeweils landeten."
-
 msgid "training.combo_check.record"
 msgstr "Deine Combo"
 
 msgid "training.combo_check.record.detail"
-msgstr "Auswählen, dann deine Combo als Spieler 1 ausführen. Die Aufnahme endet eine Sekunde nach deinem letzten Druck und zählt die Treffer, die landeten."
+msgstr "Auswählen, dann deine Combo als Spieler 1 ausführen und zwei Sekunden alles loslassen, um sie zu behalten. Ohne gespeicherte Position speichert Ember zuerst, wo du stehst."
 
 msgid "training.combo_check.recording"
 msgstr "Aufnahme"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "Combo-Check: Führe deine Combo als Spieler 1 aus"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "Dann {0} Sekunden alles loslassen, um sie zu behalten"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "Aufnahme: {0} Treffer"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "Neutral halten zum Behalten: {0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "Combo behalten: {0} Treffer"
 
 msgid "training.combo_check.none"
 msgstr "Noch keine"
 
 msgid "training.combo_check.hits"
 msgstr "{0} Treffer"
-
-msgid "training.combo_check.start_from"
-msgstr "Start bei"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "Wo beide Kämpfer zu Beginn eines Durchgangs stehen. Der Abstand bleibt wie aufgenommen."
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "Wo du standest"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "Mitte"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "Ecke"
 
 msgid "training.combo_check.fighters"
 msgstr "Dummy-Kämpfer"
@@ -10340,7 +11143,7 @@ msgid "training.combo_check.start"
 msgstr "Check starten"
 
 msgid "training.combo_check.start.detail"
-msgstr "Lädt jeden Kämpfer nacheinander als Dummy und spielt deine Combo gegen ihn. Deine Dummy-Einstellungen kommen nach dem Check zurück."
+msgstr "Lädt jeden Kämpfer nacheinander als Dummy und spielt deine Combo von deiner gespeicherten Position gegen ihn. Für einen Check aus der Ecke speichere deine Position dort. Deine Dummy-Einstellungen kommen nach dem Check zurück."
 
 msgid "training.combo_check.stop"
 msgstr "Check stoppen"
@@ -10574,7 +11377,7 @@ msgid "public.failure.sanctioned"
 msgstr "Ein Fall eines Moderators hält Sie von öffentlichen Räumen fern. Öffnen Sie Öffentliche Räume, um zu sehen, warum."
 
 msgid "public.failure.discord_required"
-msgstr "Öffentliche Räume benötigen ein verbundenes Discord-Konto. Discord verbinden in Einstellungen > Online > Discord zuerst."
+msgstr "Öffentliche Räume benötigen ein verbundenes Discord-Konto. Discord verbinden in Einstellungen > Konto > Verbindungen zuerst."
 
 msgid "public.failure.discord_too_new"
 msgstr "Ihr Discord-Konto ist für öffentliche Räume noch zu neu. Versuchen Sie es in einigen Tagen erneut."
@@ -10583,7 +11386,7 @@ msgid "public.failure.steam_required"
 msgstr "Öffentliche Räume benötigen Ihr Steam-Konto. Starten Sie das Spiel über Steam."
 
 msgid "public.failure.account_required"
-msgstr "Öffentliche Räume benötigen Ihr Steam-Konto oder ein verbundenes Discord-Konto. Starten Sie das Spiel über Steam oder verbinden Sie Discord unter Einstellungen > Online > Discord."
+msgstr "Öffentliche Räume benötigen Ihr Steam-Konto oder ein verbundenes Discord-Konto. Starten Sie das Spiel über Steam oder verbinden Sie Discord unter Einstellungen > Konto > Verbindungen."
 
 msgid "public.failure.name_refused"
 msgstr "Dieser Raumname ist nicht erlaubt. Wählen Sie einen anderen."

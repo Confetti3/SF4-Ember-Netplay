@@ -78,6 +78,9 @@ msgstr "Hra skončila s chybou. Zkontrolujte protokol spouštěče v %APPDATA%\\
 msgid "launcher.steam_runs_as_admin"
 msgstr "Hra se nemohla spojit se Steamem, protože Steam běží jako správce. Zavřete Steam, spusťte ho normálně a zkuste to znovu. Spuštění Emberu jako správce také funguje, ale aktualizace se tak neinstalují."
 
+msgid "launcher.start_blocked"
+msgstr "Windows nebo váš antivirus zabránil spuštění hry. Povolte v antiviru složku Emberu i složku hry a zkuste to znovu. Číslo chyby najdete v logu launcheru %APPDATA%\\sf4e\\logs\\launcher.log."
+
 msgid "launcher.game_crashed"
 msgstr "Hra spadla. Chcete-li pomoci s opravou, zvolte níže Odeslat toto hlášení. Nebo pošlete soubory ze složky %APPDATA%\\sf4e\\logs sami."
 
@@ -522,9 +525,6 @@ msgstr "Vybrat hlavní postavu"
 msgid "screen.about"
 msgstr "Nápověda"
 
-msgid "screen.discord"
-msgstr "Discord"
-
 msgid "screen.room_invitation"
 msgstr "Pozvánka do místnosti"
 
@@ -548,12 +548,6 @@ msgstr "Chat"
 
 msgid "screen.room_settings"
 msgstr "Nastavení místnosti"
-
-msgid "screen.dummy_recording"
-msgstr "Nahrávání soupeře"
-
-msgid "screen.input_history"
-msgstr "Historie vstupů"
 
 msgid "room.wait.leaving"
 msgstr "Opouštění místnosti. Čeká se na ukončení spojení..."
@@ -629,9 +623,6 @@ msgstr "Server"
 
 msgid "network.relay_chip"
 msgstr "Server: {0}"
-
-msgid "network.relay_detail"
-msgstr "Zprostředkující server, který hře pomáhá najít ostatní hráče. Data zápasu přes něj jdou jen tehdy, když přímé spojení není možné."
 
 msgid "network.relay_connected"
 msgstr "{0} · připojeno"
@@ -877,7 +868,7 @@ msgid "replays.share"
 msgstr "Sdílet mé záznamy"
 
 msgid "replays.share_detail"
-msgstr "Odesílá zápasy, které odehrajete od teď, do veřejného archivu záznamů vašeho bridge, s vaším jménem a zemí; soupeř je uveden jen tehdy, když také sdílí. Organizované turnajové zápasy se sdílejí vždy, se jmény obou hráčů. Archivované zápasy, ve kterých jsou uvedeni oba hráči, se mohou objevit i na YouTube kanálu Emberu. Sdílí se jen tehdy, když jste přihlášeni přes Discord (Nastavení > Online > Discord)."
+msgstr "Odesílá zápasy, které odehrajete od teď, do veřejného archivu záznamů vašeho bridge, s vaším jménem a zemí; soupeř je uveden jen tehdy, když také sdílí. Organizované turnajové zápasy se sdílejí vždy, se jmény obou hráčů. Archivované zápasy, ve kterých jsou uvedeni oba hráči, se mohou objevit i na YouTube kanálu Emberu. Sdílí se jen tehdy, když jste přihlášeni přes Discord (Nastavení > Účet > Propojení)."
 
 msgid "replays.link"
 msgstr "Přehrát záznam z odkazu"
@@ -1942,7 +1933,7 @@ msgid "settings.auto_delay_style"
 msgstr "Styl Auto"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Jak Auto používá test připojení. Vyvážený: 1 až 3 snímky. Svižný: o snímek méně, 0 až 2, víc rollbacku. Plynulý: o snímek víc, 1 až 4, méně rollbacku."
+msgstr "Jak Auto používá test připojení. Vyvážený: {0} až {1} snímky. Svižný: o snímek méně, {2} až {3}, víc rollbacku. Plynulý: o snímek víc, {4} až {5}, méně rollbacku."
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "Vyvážený"
@@ -2036,6 +2027,195 @@ msgstr "Bez okraje"
 
 msgid "player.borderless_detail"
 msgstr "Hra vyplní obrazovku v okně bez rámečku, vykreslená v nativním rozlišení obrazovky v poměru 16:9, s černými pruhy na širší nebo vyšší obrazovce. Když je zapnuto, Alt+Enter ani vlastní volby rozlišení a celé obrazovky ve hře nic nedělají; hra si tam vaši volbu ponechá na dobu, kdy bude vypnuto. Týká se jen tohoto PC. Změny se projeví při dalším spuštění hry."
+
+msgid "player.vulkan"
+msgstr "Vulkan (experimentální)"
+
+msgid "player.vulkan_detail"
+msgstr "DXVK je jiný způsob vykreslování hry: převádí grafiku hry z Direct3D 9 na Vulkan. Na některých počítačích může běžet plynuleji, odpovídá tomu, jak hra běží na Linuxu a Steam Decku, a přidává HUD výkonu. Online zápasy to neovlivní. Pokud se Vulkan nespustí, hra se vykreslí jako obvykle. Projeví se při příštím spuštění hry."
+
+msgid "settings.group.vulkan"
+msgstr "Vulkan"
+
+msgid "settings.group.vulkan_options"
+msgstr "Možnosti Vulkan"
+
+msgid "vulkan.auto"
+msgstr "Automaticky"
+
+msgid "vulkan.game"
+msgstr "Hra"
+
+msgid "vulkan.strict"
+msgstr "Přísně"
+
+msgid "vulkan.found"
+msgstr "Nalezeno"
+
+msgid "vulkan.fps"
+msgstr "{0} fps"
+
+msgid "vulkan.hz"
+msgstr "{0} Hz"
+
+msgid "vulkan.ms"
+msgstr "{0} ms"
+
+msgid "vulkan.times"
+msgstr "{0}x"
+
+msgid "vulkan.needs_on"
+msgstr "Pro použití zapněte Vulkan (experimentální)."
+
+msgid "vulkan.needs_sleep"
+msgstr "Používá se jen s Latency sleep na ZAP."
+
+msgid "vulkan.in_use"
+msgstr "Nyní používáno: {0}."
+
+msgid "vulkan.not_in_use"
+msgstr "Při tomto spuštění nepoužito: {0}."
+
+msgid "vulkan.hud"
+msgstr "HUD výkonu"
+
+msgid "vulkan.hud_detail"
+msgstr "HUD výkonu (malý panel v rohu): FPS ukazuje snímkovou frekvenci, Vše ukazuje všechno, co DXVK měří. Nechte vypnuté, pokud nechcete ověřit, jak plynule hra běží."
+
+msgid "vulkan.hud_fps"
+msgstr "FPS"
+
+msgid "vulkan.hud_full"
+msgstr "Vše"
+
+msgid "vulkan.shader_cache"
+msgstr "Mezipaměť shaderů"
+
+msgid "vulkan.shader_cache_detail"
+msgstr "Mezipaměť shaderů (DXVK ukládá připravenou grafiku na disk), aby se efekty při příštím hraní znovu nezasekávaly. Nechte zapnuté, pokud vám nedochází místo na disku."
+
+msgid "vulkan.user_conf"
+msgstr "Další řádky dxvk.conf"
+
+msgid "vulkan.user_conf_detail"
+msgstr "Další řádky dxvk.conf (vlastní soubor nastavení DXVK): každá volba zapsaná v {0} se přidá za volby Emberu a má přednost před těmito řádky. Nechte soubor prázdný, pokud vám návod neuvádí volbu, kterou potřebujete. Projeví se při příštím spuštění hry."
+
+msgid "vulkan.game_conf_ignored"
+msgstr "{0} (dxvk.conf z jiného modu) se nepoužívá, dokud je zde Vulkan zapnutý. Zkopírujte jeho řádky do souboru výše, abyste si je ponechali."
+
+msgid "vulkan.vsync"
+msgstr "VSync"
+
+msgid "vulkan.vsync_detail"
+msgstr "VSync (čeká, až obrazovka dokreslí, než ukáže další obraz, takže bez čar tearingu) zůstává vypnutý: přidává zpoždění vstupu a brání Emberu držet snímky obou hráčů v souladu. Pokud nechcete čáry tearingu, zapněte Tear-free."
+
+msgid "vulkan.tear_free"
+msgstr "Tear-free"
+
+msgid "vulkan.tear_free_detail"
+msgstr "Tear-free (odstraní tearing: čáru přes obraz tam, kde se potkají dva snímky) bez přidaného zpoždění vstupu, pokud to grafický ovladač dovolí. Zapněte, pokud vidíte čáry tearingu; při VYP je tearing povolen."
+
+msgid "vulkan.frames_queued"
+msgstr "Max frame latency"
+
+msgid "vulkan.frames_queued_detail"
+msgstr "Max frame latency (kolik snímků smí grafická karta připravit dopředu). Hodnota 1 dává nejmenší zpoždění vstupu. Zvyšte jen tehdy, když se obraz na pomalém počítači zasekává."
+
+msgid "vulkan.frame_cap"
+msgstr "Max. snímková frekvence"
+
+msgid "vulkan.frame_cap_detail"
+msgstr "Max. snímková frekvence (limit snímků od DXVK). Hra vždy běží rychlostí 60 snímků za sekundu, takže v zápase to nic nemění. Nechte vypnuté; limity pod 120 nejsou nabízeny, protože by narušily časování Emberu."
+
+msgid "vulkan.refresh"
+msgstr "Vynutit obnovovací frekvenci"
+
+msgid "vulkan.refresh_detail"
+msgstr "Vynutit obnovovací frekvenci (kolikrát za sekundu obrazovka překreslí obraz) na celou obrazovku. Hra stále běží rychlostí 60 snímků za sekundu. Nechte vypnuté, pokud vaše rychlá obrazovka na celé obrazovce neběží se špatnou frekvencí."
+
+msgid "vulkan.fullscreen"
+msgstr "Exkluzivní celá obrazovka (FSE)"
+
+msgid "vulkan.fullscreen_detail"
+msgstr "FSE, exkluzivní celá obrazovka (hra převezme celou obrazovku pro sebe), kterou některé obrazovky potřebují pro G-Sync, FreeSync nebo HDR. Zapněte jen tehdy, když je používáte: Alt+Tab může přestat fungovat."
+
+msgid "vulkan.latency_sleep"
+msgstr "Latency sleep"
+
+msgid "vulkan.latency_sleep_detail"
+msgstr "Latency sleep (začíná každý snímek o něco později, aby snížil zpoždění vstupu). S touto verzí DXVK v SF4 nic nedělá, protože hra si tempo snímků řídí sama. Nechte na Automaticky."
+
+msgid "vulkan.latency_tolerance"
+msgstr "Latency tolerance"
+
+msgid "vulkan.latency_tolerance_detail"
+msgstr "Latency tolerance (jak přesně Latency sleep časuje každý snímek; vyšší je plynulejší, ale přidává zpoždění vstupu). Má význam jen se zapnutým Latency sleep; nechte na 1 ms."
+
+msgid "vulkan.gpu"
+msgstr "GPU"
+
+msgid "vulkan.gpu_detail"
+msgstr "GPU (grafický čip, který hru vykresluje), pokud má počítač víc než jeden. Nechte na Automaticky, pokud hra neběží na tom slabším."
+
+msgid "vulkan.hide_igpu"
+msgstr "Skrýt integrovanou GPU"
+
+msgid "vulkan.hide_igpu_detail"
+msgstr "Integrovaná GPU (slabší grafický čip vestavěný v některých procesorech, běžný v noteboocích): její skrytí přiměje hru použít vaši skutečnou grafickou kartu. Zapněte, pokud hra na notebooku běží pomalu."
+
+msgid "vulkan.descriptor_buffer"
+msgstr "Descriptor buffer"
+
+msgid "vulkan.descriptor_buffer_detail"
+msgstr "Descriptor buffer (novější způsob, jak DXVK předává grafická data ovladači). Nechte na Automaticky, pokud hra se zapnutým Vulkanem neukazuje rozbitou grafiku nebo nepadá."
+
+msgid "vulkan.auto_safe"
+msgstr "Automaticky (bezpečné)"
+
+msgid "vulkan.descriptor_heap"
+msgstr "Descriptor heap"
+
+msgid "vulkan.descriptor_heap_detail"
+msgstr "Descriptor heap (novější způsob, jak DXVK předává grafická data ovladači). Automaticky ho nechává vypnutý, protože na kartách RTX 50 a AMD může hru zamrazit. Nechte Automaticky, pokud návod pro vaši kartu neříká, že ho máte zapnout."
+
+msgid "vulkan.gpl"
+msgstr "Graphics Pipeline Library"
+
+msgid "vulkan.gpl_detail"
+msgstr "Graphics Pipeline Library, GPL (připravuje grafiku po malých částech), aby se úder nebo efekt viděný poprvé nezasekl. Nechte na Automaticky."
+
+msgid "vulkan.anisotropy"
+msgstr "Anizotropní filtrování"
+
+msgid "vulkan.anisotropy_detail"
+msgstr "Anizotropní filtrování (udržuje ostré podlahy a stěny viděné pod úhlem). Volba Hra ponechá vlastní nastavení hry. Zvyšte, pokud aréna vypadá rozmazaně; některé efekty mohou vypadat měkčeji."
+
+msgid "vulkan.float_emulation"
+msgstr "Emulace plovoucí čárky"
+
+msgid "vulkan.float_emulation_detail"
+msgstr "Emulace plovoucí čárky (napodobuje, jak grafika Direct3D 9 počítala, aby barvy a efekty vypadaly správně). Nechte na Automaticky, pokud se zapnutým Vulkanem něco nevypadá špatně."
+
+msgid "vulkan.reason_missing"
+msgstr "knihovnu DXVK se nepodařilo načíst"
+
+msgid "vulkan.reason_no_vulkan"
+msgstr "tento počítač nemá ovladač Vulkan"
+
+msgid "vulkan.reason_no_gpu"
+msgstr "DXVK nenašlo žádnou použitelnou GPU"
+
+msgid "vulkan.reason_device"
+msgstr "DXVK nemohlo připravit GPU"
+
+msgid "vulkan.reason_foreign"
+msgstr "složka hry má vlastní d3d9.dll, kterou hra používá místo toho"
+
+msgid "vulkan.fallback_notice"
+msgstr "Vulkan se nepodařilo spustit, takže hra se tentokrát vykresluje přes Direct3D 9: {0}. Vulkan můžete vypnout v Nastavení, Systém."
+
+msgid "vulkan.foreign_notice"
+msgstr "Vulkan je zapnutý, ale složka hry má vlastní d3d9.dll (jiný mod nebo DXVK) a hra používá tu. Odstraňte ji ze složky hry, abyste mohli používat Vulkan od Emberu."
 
 msgid "player.actual_size"
 msgstr "Skutečná velikost"
@@ -2141,6 +2321,69 @@ msgstr "Vyzkoušet ohlášení"
 
 msgid "settings.ready_sound_test_detail"
 msgstr "Jednou přehraje ohlášení v této hlasitosti."
+
+msgid "music.source"
+msgstr "Hudba z"
+
+msgid "music.source.game"
+msgstr "Hra a vaše skladby"
+
+msgid "music.source.system"
+msgstr "Jiná aplikace (systémová média)"
+
+msgid "music.source.detail"
+msgstr "Systémová média ukazují, co hraje jiná aplikace v tomto PC, třeba hudební aplikace nebo prohlížeč, a tato tlačítka ji ovládají. Hudba hry se mezitím pozastaví. Ember zvuk té aplikace nikdy nepřehrává ani nenahrává a nic z něj nejde ostatním hráčům."
+
+msgid "music.play"
+msgstr "Přehrát"
+
+msgid "music.system.starting"
+msgstr "Hledá se hudba v jiných aplikacích"
+
+msgid "music.system.nothing"
+msgstr "V jiné aplikaci nic nehraje"
+
+msgid "music.system.nothing.detail"
+msgstr "Pusťte hudbu v jiné aplikaci v tomto PC, třeba v hudební aplikaci nebo prohlížeči, a objeví se tady."
+
+msgid "music.system.unavailable"
+msgstr "Systémová média nejsou k dispozici"
+
+msgid "music.system.unavailable.wine"
+msgstr "Wine a Proton (Steam Deck) nemají ovládání médií Windows, takže systémová média tu nejsou k dispozici."
+
+msgid "music.system.unavailable.windows"
+msgstr "Tento Windows nemá ovládání médií pro jiné aplikace (přišlo s Windows 10 1809), takže systémová média tu nejsou k dispozici."
+
+msgid "music.system.untitled"
+msgstr "Bez názvu"
+
+msgid "music.system.now.detail"
+msgstr "Hraje v jiné aplikaci a tato tlačítka ovládají tu aplikaci. Jen v tomto PC."
+
+msgid "music.system.from"
+msgstr "Z {0}"
+
+msgid "music.system.another_app"
+msgstr "Z jiné aplikace"
+
+msgid "music.system.playing"
+msgstr "Hraje"
+
+msgid "music.system.paused"
+msgstr "Pozastaveno"
+
+msgid "music.system.changing"
+msgstr "Mění se skladba"
+
+msgid "music.system.stopped"
+msgstr "Zastaveno"
+
+msgid "music.system.button.detail"
+msgstr "Ovládá hudbu jiné aplikace."
+
+msgid "music.system.button.off"
+msgstr "Jiná aplikace teď toto tlačítko nepřijímá."
 
 msgid "music.title"
 msgstr "Hudba"
@@ -2340,6 +2583,12 @@ msgstr "Nápověda zkratky menu"
 msgid "settings.shortcut_hint_detail"
 msgstr "Po zavření menu Ember na pár sekund ukáže F10 nebo Start, abyste věděli, jak ho znovu otevřít."
 
+msgid "settings.panel_key"
+msgstr "Klávesa pro video, kameru a hudbu"
+
+msgid "settings.panel_key_detail"
+msgstr "Klávesa, která otevírá a zavírá panel videa, kamery a hudby. Výchozí je Home, protože Steam používá F12 pro snímky obrazovky."
+
 msgid "settings.interface_size"
 msgstr "Velikost rozhraní"
 
@@ -2533,7 +2782,7 @@ msgid "room.table_closed"
 msgstr "Stůl zavřen"
 
 msgid "controller.disconnected"
-msgstr "Ovladač odpojen. Připojte jej znovu nebo vyberte jiný v Nastavení > Hráč a ovladač."
+msgstr "Ovladač odpojen. Připojte jej znovu nebo vyberte jiný v Nastavení > Ovládání."
 
 msgid "controller.none"
 msgstr "Vyberte herní zařízení"
@@ -2649,6 +2898,9 @@ msgstr "Obnovit"
 msgid "training.hint.save"
 msgstr "Uložit"
 
+msgid "training.hint.hold_game_menu"
+msgstr "Podržte pro herní menu"
+
 msgid "training.save_recording"
 msgstr "Uložit nahrávku jako"
 
@@ -2678,9 +2930,6 @@ msgstr "Žádné uložené nahrávky."
 
 msgid "training.dummy_recording"
 msgstr "Nahrávání soupeře"
-
-msgid "training.dummy_recording.detail"
-msgstr "Nahrajte ovládání 1H pro 2H a pak ho přehrajte. Ve hře nic nastavovat nemusíte: Ember předá soupeře vstupu 2H, dokud nahrává nebo přehrává."
 
 msgid "training.input_history"
 msgstr "Historie vstupů"
@@ -2712,6 +2961,261 @@ msgstr "Obnovit pozici"
 msgid "training.position.reset.detail"
 msgstr "Vrátí oba bojovníky tam, kde byli uloženi."
 
+msgid "training.menu.why.not_in_fight"
+msgstr "K dispozici po začátku zápasu."
+
+msgid "training.menu.why.no_position"
+msgstr "Nejprve uložte pozici."
+
+msgid "training.menu.tab.basic"
+msgstr "Základní nastavení"
+
+msgid "training.menu.tab.dummy"
+msgstr "Nastavení figuríny"
+
+msgid "training.menu.tab.recording"
+msgstr "Nastavení nahrávání"
+
+msgid "training.menu.tab.reversal"
+msgstr "Nastavení reversalů"
+
+msgid "training.menu.tab.display"
+msgstr "Zobrazení"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "Figurína v rohu"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "Vlevo a Vpravo volí stěnu. Výběr postaví figurínu do toho rohu, tebe před ni, a vrátí se do boje."
+
+msgid "training.menu.basic.corner_you"
+msgstr "Ty v rohu"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "Vlevo a Vpravo volí stěnu. Výběr postaví tebe do toho rohu, figurínu před tebe, a vrátí se do boje."
+
+msgid "training.menu.basic.wall.left"
+msgstr "Levá stěna"
+
+msgid "training.menu.basic.wall.right"
+msgstr "Pravá stěna"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "Nastavení zkratek"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "Tlačítka a klávesy, které fungují během boje, a klávesy pro obnovení a uložení pozice."
+
+msgid "training.menu.disp.count"
+msgstr "{0} z {1}"
+
+msgid "training.menu.disp.live"
+msgstr "Živé zobrazení"
+
+msgid "training.menu.disp.live.value"
+msgstr "Podrž {0}"
+
+msgid "training.menu.disp.live.detail"
+msgstr "Podrž {0}, schováš tuto nabídku a uvidíš souboj. Po pustění se vrátí."
+
+msgid "training.menu.preview"
+msgstr "Náhled"
+
+msgid "training.menu.preview.meter"
+msgstr "Měřič snímků tak, jak se vykreslí."
+
+msgid "training.menu.preview.boxes"
+msgstr "Boxy, které souboj ukáže."
+
+msgid "training.menu.preview.inputs"
+msgstr "Jak se zobrazí vstupy."
+
+msgid "training.menu.preview.data"
+msgstr "Panel Data s jeho částmi."
+
+msgid "training.menu.preview.hud"
+msgstr "Čísla na HUD v této velikosti."
+
+msgid "training.menu.preview.live"
+msgstr "Podrž {0}: živé zobrazení"
+
+msgid "training.menu.disp.meter"
+msgstr "Měřič snímků"
+
+msgid "training.menu.dummy.controls"
+msgstr "Ovládání"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "Kdo ovládá figurínu: ona sama, CPU, nebo druhý hráč na ovladači hráče 2."
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "Figurína"
+
+msgid "training.menu.dummy.action"
+msgstr "Akce"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "Co figurína dělá, když je Ovládání nastaveno na Figurína."
+
+msgid "training.menu.rec.carousel"
+msgstr "Režim"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "Vlevo a Vpravo přepínají mezi nahráváním a přehráváním."
+
+msgid "training.menu.rec.playback"
+msgstr "Přehrávání"
+
+msgid "training.menu.rec.slot.target"
+msgstr "Nahrává sem"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "Nahráno {0} snímků. Vlevo a Vpravo ho zapínají či vypínají pro Přehrát a reversaly."
+
+msgid "training.menu.rec.slot.empty"
+msgstr "V tomto slotu zatím nic není nahráno."
+
+msgid "training.menu.rec.slot.choose"
+msgstr "Výběr z něj udělá slot, do kterého se nahrává."
+
+msgid "training.menu.rec.slot.play"
+msgstr "Výběr přehraje tento slot."
+
+msgid "training.menu.rec.start.detail"
+msgstr "Po pohotovosti nahrává od dalšího stisku; Při prvním vstupu začne prvním tlačítkem nebo směrem po pohotovosti."
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "Sekundy odpočítávané na obrazovce před začátkem nahrávání."
+
+msgid "training.menu.rec.mode.detail"
+msgstr "Přehraje slot jednou, nebo dokola do zastavení."
+
+msgid "training.menu.rev.carousel"
+msgstr "Reversal"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "Vlevo a Vpravo ukazují Při vstávání, Po bloku nebo Po zásahu. Všechny tři mohou být zapnuté naráz."
+
+msgid "training.menu.rev.on.detail"
+msgstr "Figurína odpoví pohybem, když se to stane."
+
+msgid "training.menu.rev.with.detail"
+msgstr "Čím figurína odpoví: kterýmkoli zapnutým slotem, jedním slotem, nebo zapnutými nahrávkami."
+
+msgid "training.menu.rev.slots"
+msgstr "Sloty odpovědí"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "Osm slotů zapsaných pohybů, které mohou reversaly použít."
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0} z {1} zap."
+
+msgid "training.menu.rev.order.detail"
+msgstr "Pořadí zapsaných slotů. Nahrávky se řídí Pořadím přehrávání."
+
+msgid "training.menu.sc.func"
+msgstr "Funkční tlačítko"
+
+msgid "training.menu.sc.func.detail"
+msgstr "Ťukni pro obnovení pozice; podrž a pusť pro uložení."
+
+msgid "training.menu.sc.menu"
+msgstr "Otevřít menu tréninku"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Ťukni na Start nebo stiskni F6 pro otevření a zavření menu."
+
+msgid "training.menu.sc.game_menu"
+msgstr "Menu hry"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Podrž Start půl sekundy pro otevření pauzy hry."
+
+msgid "training.menu.sc.corner"
+msgstr "Roh"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "Podrž funkční tlačítko a stiskni Vlevo nebo Vpravo: figurína jde do toho rohu. S Dolů jdeš ty."
+
+msgid "training.menu.sc.corner_you"
+msgstr "Váš roh"
+
+msgid "training.menu.sc.menu.why"
+msgstr "Nechte zapnuté, dokud pad nemá jiné tlačítko pro nabídku."
+
+msgid "training.menu.sc.record.detail"
+msgstr "Nahrává do vybraného slotu, nebo nahrávání zastaví."
+
+msgid "training.menu.sc.play.detail"
+msgstr "Přehraje vybranou nahrávku, nebo ji zastaví."
+
+msgid "training.menu.sc.hud"
+msgstr "Skrýt HUD"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "Skryje a zobrazí HUD tréninku."
+
+msgid "training.menu.why.not_reported"
+msgstr "Hra to ještě nenahlásila."
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "Ovládání není Figurína."
+
+msgid "training.menu.why.needs_block"
+msgstr "Vyžaduje reversal po bloku."
+
+msgid "training.menu.why.music_hook"
+msgstr "Hák hudby je vypnutý."
+
+msgid "training.menu.why.slot_empty"
+msgstr "Vybraný slot je prázdný."
+
+msgid "training.menu.why.no_files"
+msgstr "Žádné uložené nahrávky."
+
+msgid "training.menu.why.reversal_off"
+msgstr "Nejprve zapni reversal {0}."
+
+msgid "training.menu.why.slots_empty"
+msgstr "Všechny sloty jsou už prázdné."
+
+msgid "training.menu.why.meter_off"
+msgstr "Měřič je vypnutý."
+
+msgid "training.menu.why.needs_classic"
+msgstr "Vyžaduje klasický měřič."
+
+msgid "training.menu.why.check_running"
+msgstr "Ne během kontroly."
+
+msgid "training.menu.why.record_combo"
+msgstr "Nejprve nahraj kombo."
+
+msgid "training.countdown"
+msgstr "Nahrávání začne"
+
+msgid "training.menu.restore"
+msgstr "Obnovit výchozí"
+
+msgid "training.menu.restore.detail"
+msgstr "Každé nastavení na této stránce se vrátí do původního stavu. Sloty, nahrávky a uložená pozice zůstanou."
+
+msgid "training.menu.restored"
+msgstr "Výchozí obnoveno"
+
+msgid "training.menu.rev.shared"
+msgstr "Společné pro všechny tři"
+
+msgid "training.menu.hint.game_menu"
+msgstr "Podržet: nabídka hry"
+
+msgid "training.menu.hint.flip"
+msgstr "Zap. / Vyp."
+
+msgid "training.menu.live"
+msgstr "Podržet: živý pohled"
+
 msgid "training.position.saved"
 msgstr "Pozice uložena."
 
@@ -2724,20 +3228,11 @@ msgstr "Vlevo a Vpravo mění; ve hře platí hned."
 msgid "training.reply"
 msgstr "Odpověď figuríny"
 
-msgid "training.reply.detail"
-msgstr "Co figurína dělá sama od sebe, jakmile je zase volná, aby potrestala pokažené kombo nebo nebezpečné zakončení: zahraje jednu ze zapnutých pozic odpovědi, nebo zapnuté nahrávky, dokud není zapnutá žádná pozice."
+msgid "training.reply.blocks"
+msgstr "Bloky před odpovědí"
 
-msgid "training.reply.hit"
-msgstr "Po přerušeném kombu"
-
-msgid "training.reply.block"
-msgstr "Po bloku"
-
-msgid "training.reply.rise"
-msgstr "Při vstávání"
-
-msgid "training.reply.any"
-msgstr "Vždy po zotavení"
+msgid "training.reply.blocks.detail"
+msgstr "Kolik úderů za sebou figurína zablokuje, než odpoví. Odpoví, jakmile může jednat, i když útok pokračuje. Úder, který zasáhne, nebo volná figurína mezi dvěma bloky začne počítání znovu."
 
 msgid "training.reply.no_recordings_on"
 msgstr "Žádná zapnutá nahrávka se nehodí jako odpověď"
@@ -2769,8 +3264,32 @@ msgstr "Počet snímků po prvním volném snímku figuríny, na který padne tl
 msgid "training.reply.order"
 msgstr "Pořadí odpovědí"
 
-msgid "training.reply.order.detail"
-msgstr "Jak figurína vybírá ze zapnutých pozic: náhodně, každou pozici podle její váhy, nebo postupně, jednu po druhé."
+msgid "training.menu.rev.mode.wake"
+msgstr "Vstávání"
+
+msgid "training.menu.rev.mode.block"
+msgstr "Po bloku"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "Po zásahu"
+
+msgid "training.menu.rev.wake.on"
+msgstr "Odpověď při vstávání"
+
+msgid "training.menu.rev.block.on"
+msgstr "Odpověď po bloku"
+
+msgid "training.menu.rev.hit.on"
+msgstr "Odpověď po zásahu"
+
+msgid "training.menu.rev.with"
+msgstr "Čím odpovídá"
+
+msgid "training.menu.rev.with.any"
+msgstr "Libovolná pozice"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "Nahrávky"
 
 msgid "training.reply.slot"
 msgstr "Pozice odpovědi {0}"
@@ -2824,7 +3343,10 @@ msgid "training.key.pad_back"
 msgstr "View na ovladači"
 
 msgid "training.key.pad_back.detail"
-msgstr "Klepnutí na View (Share, Create, Minus, Select) obnoví pozici, podržení ji uloží. Vypnuto nechá View zápasu, pro plink na tlačítku, které posílá i View; klávesy výše fungují dál."
+msgstr "Klepnutí na View (Share, Create, Minus, Select) obnoví pozici, podržení ji uloží. Vypnuto nechá View zápasu, pro plink na tlačítku, které posílá i View; klávesy výše fungují dál. Vypnuto nechá i Jít hned, když tě místnost volá, jen na Enteru."
+
+msgid "training.key.pad_back.layout"
+msgstr "Tvoje rozložení tlačítek dává View útok, takže tady View pozici neobnoví ani neuloží. Změníš to v Rozložení tlačítek, řádek {0}."
 
 msgid "training.dummy.action"
 msgstr "Figurína"
@@ -2919,9 +3441,6 @@ msgstr "Doplňování"
 msgid "training.close_controls"
 msgstr "Zavřít ovládání tréninku"
 
-msgid "training.close_controls.detail"
-msgstr "Zavřete Ember a pak případně i nabídku pauzy SF4, aby hra pokračovala."
-
 msgid "training.back_to_room"
 msgstr "Zpět do místnosti"
 
@@ -2931,17 +3450,8 @@ msgstr "Opusťte trénink a vraťte se do {0}. Vaše místo v místnosti zůstan
 msgid "training.slot"
 msgstr "Pozice {0}"
 
-msgid "training.slot_selected"
-msgstr "Pozice {0} / VYBRÁNA"
-
-msgid "training.slot.detail"
-msgstr "Nahráno snímků: {0}. Vybrat pozici zapne nebo vypne: Přehrát a odpověď figuríny používají zapnuté pozice. Pozice zůstanou u této figuríny, dokud se hra nezavře."
-
 msgid "training.slot.empty"
 msgstr "Prázdná"
-
-msgid "training.slot.empty_detail"
-msgstr "Nic nenahráno. Vybrat zvolí tuto pozici pro Nahrát."
 
 msgid "training.record"
 msgstr "Nahrát"
@@ -2949,17 +3459,11 @@ msgstr "Nahrát"
 msgid "training.record.overwrite"
 msgstr "Přepsat obsazenou pozici a vrátit se k tréninku."
 
-msgid "training.record.choose"
-msgstr "Vlevo a vpravo volí pozici pro nahrávání; řádky níže ji používají také."
-
 msgid "training.record.standby_detail"
 msgstr "Pohotovost: P1 ovládá figurínu a trénink pokračuje. {0} nebo {1} spustí nahrávání, totéž znovu ho zastaví."
 
 msgid "training.play"
 msgstr "Přehrát"
-
-msgid "training.play.on_detail"
-msgstr "Přehraje zapnutou pozici podle pořadí přehrávání a vrátí se k tréninku. Nahrávky sledují stranu, kam figurína hledí. Vlevo a vpravo volí, zda se opakuje; každé opakování vybírá znovu."
 
 msgid "training.order"
 msgstr "Pořadí přehrávání"
@@ -2975,9 +3479,6 @@ msgstr "Jak Přehrát a odpověď figuríny vybírají mezi zapnutými pozicemi.
 
 msgid "training.play.once"
 msgstr "Jednou"
-
-msgid "training.no_recordings_on"
-msgstr "Žádná nahrávka není zapnutá"
 
 msgid "training.stop"
 msgstr "Zastavit"
@@ -3014,6 +3515,18 @@ msgstr "Pohotovost: P1 ovládá figurínu. {0} nebo {1} spustí nahrávání."
 
 msgid "training.standby"
 msgstr "Pohotovost"
+
+msgid "training.menu.rec.start"
+msgstr "Začátek nahrávání"
+
+msgid "training.menu.rec.start.standby"
+msgstr "Po pohotovosti"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "Při prvním vstupu"
+
+msgid "training.menu.rec.countdown"
+msgstr "Odpočet"
 
 msgid "training.recording_suspended"
 msgstr "Nahrávání je pozastaveno, dokud je otevřené ovládání"
@@ -3203,12 +3716,6 @@ msgstr "Velikost HUD"
 
 msgid "training.meter.hud_size.detail"
 msgstr "Nastaví velikost textu a pruhů tréninkového HUD. Zvětší ho i Velikost rozhraní."
-
-msgid "training.meter.settings"
-msgstr "Nastavení měřiče"
-
-msgid "training.meter.settings.detail"
-msgstr "Kde měřič je, jak daleko zpět uchovává a co dělá po pauze."
 
 msgid "training.meter.classic"
 msgstr "Klasický měřič"
@@ -3821,6 +4328,8 @@ msgstr "Psaní vyžaduje klávesnici. Enter odešle zprávu; šipky nahoru a dol
 
 msgid "chat.hint"
 msgstr "Napište zprávu"
+msgid "chat.say.detail"
+msgstr "Napište místnosti, aniž byste opustili tuto obrazovku. Přijmout zprávu odešle, Zpět ponechá, co jste napsali."
 
 msgid "chat.send"
 msgstr "Odeslat"
@@ -4029,6 +4538,9 @@ msgstr "Uložit jako šablonu"
 msgid "room.save_template.detail"
 msgstr "Uloží nastavení této místnosti a pravidla a název každého stolu na tomto PC pro Vytvořit místnost > Šablona. Stejný název ji přepíše."
 
+msgid "room.save_template.create_detail"
+msgstr "Uloží nastavení místnosti a pravidla stolů na tomto PC pro Vytvořit místnost > Šablona, bez typu místnosti a bez otevření místnosti. Stejný název ji přepíše."
+
 msgid "room.leave_current_table"
 msgstr "Nejprve opusťte svůj stůl."
 
@@ -4048,7 +4560,7 @@ msgid "room.waiting_other_seat"
 msgstr "Čeká se, až si soupeř sedne na druhé místo. Mezitím můžete změnit postavu."
 
 msgid "room.controller_required"
-msgstr "Přiřaďte nebo znovu připojte ovladač v Nastavení > Hráč a ovladač."
+msgstr "Přiřaďte nebo znovu připojte ovladač v Nastavení > Ovládání."
 
 msgid "room.ready.cancel_detail"
 msgstr "Jste PŘIPRAVENI. Výběrem zrušíte připravenost a pak můžete změnit postavu."
@@ -4145,10 +4657,22 @@ msgid "room.ready_up"
 msgstr "Připraven"
 
 msgid "room.selected_delay.detail"
-msgstr "Nastavte {0} až {1} snímků, pod 0 je Auto. 0 nepřidává zpoždění a vyžaduje stabilní nízký ping."
+msgstr "Nastavte {0} až {1} snímků, pod {0} je Auto. Čím menší zpoždění zvolíte, tím víc rollbacku má soupeř."
 
 msgid "room.selected_delay.locked"
 msgstr "Zvolené zpoždění je pro tento zápas uzamčeno."
+
+msgid "room.opponent_delay"
+msgstr "Zpoždění soupeře"
+
+msgid "room.opponent_delay.safe"
+msgstr "Bezpečné, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "Nejmenší zpoždění vstupu, se kterým hraje soupeř. Čím menší zpoždění má, tím víc rollbacku máte vy. Bezpečné žádá {0}, nebo {1}, když máte oba zapnuté Menší zpoždění vstupu."
+
+msgid "room.opponent_delay.range"
+msgstr "Nastavte {0} až {1} snímků, pod {0} je Bezpečné. Výběr vrátí Bezpečné."
 
 msgid "room.match_delay.at_least"
 msgstr "Min. zpoždění: {0} sn."
@@ -4308,6 +4832,21 @@ msgstr "Sledujete dění v místnosti · Stůl {0}"
 
 msgid "room.follow.locked_in"
 msgstr "Nejdřív zrušte zamčení: sledování dění vás přesouvá mezi stoly."
+
+msgid "room.stream_lock"
+msgstr "Zamknout stream na stole {0}"
+
+msgid "room.stream_lock.detail"
+msgstr "Stream ukazuje tento stůl. Když tu nikdo nesedí, ukáže hru jiného stolu od začátku a vrátí se, jakmile si sem sedne dvojice."
+
+msgid "room.stream_unlock"
+msgstr "Odemknout stream od stolu {0}"
+
+msgid "room.stream_unlock.detail"
+msgstr "Po odemčení stream znovu sleduje hry v místnosti."
+
+msgid "room.stream_lock.showing"
+msgstr "Zamčeno na stole {0} · Stůl {1}"
 
 msgid "room.lock_in_ended.stopped"
 msgstr "Zamčení zrušeno: přestali jste sledovat."
@@ -5803,13 +6342,25 @@ msgid "postmatch.rematch"
 msgstr "Odveta"
 
 msgid "postmatch.next_game"
-msgstr "Další hra"
+msgstr "Další hra (hra {0}, do {1} výher)"
+
+msgid "postmatch.new_set"
+msgstr "Odveta: nová série (do {0} výher)"
+
+msgid "postmatch.next_match"
+msgstr "Další zápas"
 
 msgid "postmatch.again.detail"
 msgstr "Stejní bojovníci a pravidla. Další hra začne, jakmile ji zvolíte oba, bez návratu do místnosti."
 
+msgid "postmatch.again.in_place"
+msgstr "Stejní bojovníci, pravidla i strany. Další set začne za stavu 0-0, jakmile ho oba zvolíte, bez návratu do místnosti."
+
 msgid "postmatch.queue_waiting"
 msgstr "Žádná odveta, dokud někdo čeká ve frontě."
+
+msgid "postmatch.queue_next"
+msgstr "Další hraje {0}. Místnost vystřídá místa."
 
 msgid "postmatch.not_seated"
 msgstr "U tohoto stolu už nesedíš."
@@ -5840,6 +6391,9 @@ msgstr "Připraven"
 
 msgid "postmatch.state.left"
 msgstr "Místo uvolněno"
+
+msgid "postmatch.state.queued"
+msgstr "Ve frontě"
 
 msgid "postmatch.ultra.detail"
 msgstr "Šipky vlevo a vpravo mění vaši Ultru pro další hru. S novou Ultrou se další hra nejprve načte."
@@ -6501,23 +7055,14 @@ msgstr "Hudba Ultra"
 msgid "training.data.ultra_music.detail"
 msgstr "Hudba se přepne na skladbu Ultra, když jsou obě Ultra připravená. Vypnuto ponechá hudbu stage. Trénink a zápasy v tréninkových místnostech."
 
-msgid "training.color_key"
-msgstr "Význam barev"
-
 msgid "training.dummy"
 msgstr "Tréninkový soupeř"
-
-msgid "training.position"
-msgstr "Pozice"
 
 msgid "training.start_frames"
 msgstr "Náběh {0} sn."
 
 msgid "training.start_unknown"
 msgstr "Náběh --"
-
-msgid "settings.training_replays"
-msgstr "Trénink a záznamy"
 
 msgid "speech.setting"
 msgstr "Hlas"
@@ -6768,9 +7313,6 @@ msgstr "Přehrát"
 msgid "replays.controls.pause"
 msgstr "Pozastavit"
 
-msgid "replays.controls.step"
-msgstr "Krok"
-
 msgid "replays.controls.speed"
 msgstr "Rychlost"
 
@@ -6783,17 +7325,17 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "Vstupy"
-
-msgid "replays.controls.meter"
-msgstr "Měřič"
-
 msgid "replays.controls.round"
 msgstr "Kolo {0}"
 
 msgid "replays.controls.frame"
 msgstr "Snímek {0}"
+
+msgid "replays.controls.previous_round"
+msgstr "Předchozí kolo"
+
+msgid "replays.controls.next_round"
+msgstr "Další kolo"
 
 msgid "replays.takeover.take"
 msgstr "Převzít"
@@ -6827,6 +7369,93 @@ msgstr "Konec kola"
 
 msgid "replays.controls.unavailable"
 msgstr "Ovládání funguje během boje"
+
+msgid "replays.hint.take"
+msgstr "Převzít H1 / H2"
+
+msgid "replays.hint.options"
+msgstr "Možnosti záznamu"
+
+msgid "replays.options.tab"
+msgstr "Záznam"
+
+msgid "replays.options.lanes"
+msgstr "Stopy vstupů"
+
+msgid "replays.options.meter"
+msgstr "Měřič snímků"
+
+msgid "replays.options.other"
+msgstr "Druhý bojovník při převzetí"
+
+msgid "replays.options.follow"
+msgstr "Podle záznamu"
+
+msgid "replays.options.stand"
+msgstr "Stojí"
+
+msgid "replays.options.block"
+msgstr "Blokuje"
+
+msgid "replays.options.low"
+msgstr "Blok dole"
+
+msgid "replays.options.countdown"
+msgstr "Odpočet před převzetím"
+
+msgid "replays.options.seconds"
+msgstr "{0} s"
+
+msgid "replays.options.bar"
+msgstr "Lišta záznamu"
+
+msgid "replays.options.shown"
+msgstr "Zobrazena"
+
+msgid "replays.options.hidden"
+msgstr "Skryta"
+
+msgid "replays.options.keys"
+msgstr "{0} mění, {1} upravuje, {2} zavírá. Myš a šipky fungují také."
+
+msgid "replays.options.takeover"
+msgstr "Při převzetí ovládají ovladač a klávesy tvého bojovníka: tady použij myš."
+
+msgid "camera.bar.start"
+msgstr "Na začátek"
+
+msgid "camera.bar.previous"
+msgstr "Předchozí značka"
+
+msgid "camera.bar.back"
+msgstr "Snímek zpět"
+
+msgid "camera.bar.forward"
+msgstr "Snímek vpřed"
+
+msgid "camera.bar.next"
+msgstr "Další značka"
+
+msgid "camera.bar.end"
+msgstr "Na konec"
+
+msgid "camera.bar.hide"
+msgstr "Skrýt"
+
+msgid "camera.bar.show"
+msgstr "Zobrazit editor videa"
+
+msgid "camera.pad.add_key"
+msgstr "Přidat klíč"
+
+msgid "camera.pad.delete_key"
+msgstr "Smazat klíč"
+
+msgid "camera.pad.undo_delete"
+msgstr "Vrátit smazání"
+
+msgid "camera.pad.free_camera"
+msgstr "Volná kamera"
 
 msgid "room.training"
 msgstr "Čekat v tréninku"
@@ -7134,11 +7763,11 @@ msgstr "Hra spadla. Pošlete prosím týmu SF4 Ember Netplay soubory ze složky 
 msgid "launcher.game_crashed_sending"
 msgstr "Hra spadla. Odesílání hlášení problémů je zapnuté, proto se odesílá hlášení s malým výpisem, pokud ho pád zapsal. Soubory jsou také ve složce %APPDATA%\\sf4e\\logs."
 
+msgid "launcher.costume_files_crashed"
+msgstr "Hra spadla při načítání fyziky vlasů a oblečení bojovníka. Soubory tohoto kostýmu k sobě nepasují, což obvykle způsobí mód kostýmu. Odeberte nebo znovu nainstalujte módy kostýmů, nebo ověřte soubory hry ve Steamu."
+
 msgid "launcher.start_failed_sending"
 msgstr "Spuštění hry nebo injekce selhala. Odesílání hlášení problémů je zapnuté, proto se odesílá hlášení. Protokol spouštěče je v %APPDATA%\\sf4e\\logs."
-
-msgid "reports.settings_title"
-msgstr "Hlášení problémů"
 
 msgid "reports.sent_list"
 msgstr "Odeslaná hlášení"
@@ -7159,7 +7788,7 @@ msgid "reports.send_always"
 msgstr "Odesílat vždy"
 
 msgid "reports.send_always_detail"
-msgstr "Odešle toto hlášení a od teď i hlášení každého dalšího pádu bez ptaní, s malým výpisem, pokud ho pád zapsal. Výpis obsahuje surovou paměť vláken hry a může obsahovat soukromé údaje, které se z něj na rozdíl od logů neodstraňují. Bez ptaní jich za 24 hodin odejde nejvýše {0} a počítá se každé odeslané hlášení. Vypnete to v: Nastavení, Hlášení problémů."
+msgstr "Odešle toto hlášení a od teď i hlášení každého dalšího pádu bez ptaní, s malým výpisem, pokud ho pád zapsal. Výpis obsahuje surovou paměť vláken hry a může obsahovat soukromé údaje, které se z něj na rozdíl od logů neodstraňují. Bez ptaní jich za 24 hodin odejde nejvýše {0} a počítá se každé odeslané hlášení. Vypnete to v: Nastavení, Účet > Soukromí."
 
 msgid "reports.dump_included"
 msgstr "Výpis pádu: přiložen."
@@ -7255,7 +7884,7 @@ msgid "controller.connected"
 msgstr "{0} je připojen."
 
 msgid "controller.connected_keyboard"
-msgstr "{0} je připojen. Hrajete s klávesnicí; pro změnu použijte Změnit ovladač v Nastavení > Hráč a ovladač."
+msgstr "{0} je připojen. Hrajete s klávesnicí; pro změnu použijte Změnit ovladač v Nastavení > Ovládání."
 
 msgid "controller.connected_unmapped"
 msgstr "{0} je připojen. Otevřete Ember a nastavte jeho tlačítka."
@@ -7306,7 +7935,7 @@ msgid "controllers.game_reads"
 msgstr "Hra čte ovladače"
 
 msgid "controllers.game_reads_detail"
-msgstr "Nechat hru číst ovladače je zapnuto, takže Ember ovladače nenastavuje ani netestuje. Vypněte tuto volbu v Hráč a ovladač a restartujte hru."
+msgstr "Nechat hru číst ovladače je zapnuto, takže Ember ovladače nenastavuje ani netestuje. Vypněte tuto volbu v Ovládání a restartujte hru."
 
 msgid "controllers.none"
 msgstr "Žádné připojené ovladače"
@@ -7665,11 +8294,152 @@ msgstr "Změnit jedno tlačítko"
 msgid "button_layout.edit_button_detail"
 msgstr "Vyberte a stiskněte tlačítko pro přesnou volbu jeho útoků. Lze kombinovat libovolné útoky nebo tlačítko vypnout."
 
-msgid "button_layout.preset"
-msgstr "Předvolba"
+msgid "button_layout.view_fight"
+msgstr "{0} v zápasech"
 
-msgid "button_layout.preset_detail"
-msgstr "Vyberte připravené rozložení. Výchozí je rozložení samotné hry."
+msgid "button_layout.view_fight_detail"
+msgstr "Vyberte útok výše a stiskněte {0}, aby ho {0} v zápasech dělal, například 3P pro všechny tři údery. Menu hry i Ember si {0} ponechají a podržení {0} se stiskem Start dál otevírá ovládání tréninku."
+
+msgid "button_layout.start_fight_detail"
+msgstr "Vyberte útok výše a stiskněte {0}, aby ho {0} v zápasech dělal. Menu hry si {0} ponechají. V zápase offline podržte {1} a stiskněte {0}, hra se pozastaví; v zápase místnosti {0} Ember neotevře, otevře ho F10. V tréninku neotevře ani pauzu hry: k tomu {0} hře vraťte."
+
+msgid "button_layout.view_game"
+msgstr "Podle hry"
+
+msgid "button_layout.view_give_back"
+msgstr "Vrátit {0}"
+
+msgid "button_layout.view_give_back_detail"
+msgstr "{0} bude zase dělat to, co mu dává vlastní obrazovka tlačítek hry, i v zápasech."
+
+msgid "button_layout.view_given_back"
+msgstr "{0} zase patří hře."
+
+msgid "button_layout.system_game_screen"
+msgstr "Select a Start"
+
+msgid "button_layout.system_game_screen_detail"
+msgstr "Tento ovladač čte hra sama, takže Select a Start dělají to, co jim dává vlastní obrazovka tlačítek hry."
+
+msgid "button_layout.layout"
+msgstr "Rozložení"
+
+msgid "button_layout.layout_detail"
+msgstr "Vyberte připravené rozložení nebo jeden ze svých profilů, nebo toto rozložení uložte do slotu profilu."
+
+msgid "button_layout.list_title"
+msgstr "ROZLOŽENÍ"
+
+msgid "button_layout.save_profile"
+msgstr "Uložit jako profil"
+
+msgid "button_layout.save_profile_detail"
+msgstr "Uloží toto rozložení do prvního volného slotu, {0} ({1}). Jiný slot vyberte v seznamu Rozložení."
+
+msgid "button_layout.save_profile_saved"
+msgstr "Už je uloženo jako {0}. Změňte tlačítko, chcete-li uložit jiné rozložení."
+
+msgid "button_layout.save_profile_full"
+msgstr "Všech 8 slotů je obsazeno. Výběr otevře seznam Rozložení: vyberte slot a zvolte Přepsat."
+
+msgid "button_layout.choose_slot"
+msgstr "Vyberte slot"
+
+msgid "button_layout.ready_made"
+msgstr "Připravená"
+
+msgid "button_layout.profiles"
+msgstr "Profily: {0} z {1} obsazeno"
+
+msgid "button_layout.profile"
+msgstr "Profil {0}"
+
+msgid "button_layout.empty"
+msgstr "Prázdný"
+
+msgid "button_layout.in_use"
+msgstr "Používá se"
+
+msgid "button_layout.missing_count"
+msgstr "Chybí: {0}"
+
+msgid "button_layout.not_on_pad"
+msgstr "Tento ovladač nemá: {0}."
+
+msgid "button_layout.not_on_pad_short"
+msgstr "{0}, tento ovladač nemá"
+
+msgid "button_layout.applied_missing"
+msgstr "Použito. Tento ovladač nemá: {0}."
+
+msgid "button_layout.combined"
+msgstr "{0} na {1}"
+
+msgid "button_layout.no_combined"
+msgstr "Žádná kombinovaná tlačítka"
+
+msgid "button_layout.each_button"
+msgstr "Co dělá které tlačítko"
+
+msgid "button_layout.saving_stores"
+msgstr "Co se sem uloží"
+
+msgid "button_layout.use_preset_detail"
+msgstr "Výběr ho použije. Připravená rozložení nelze změnit ani smazat."
+
+msgid "button_layout.use_profile_detail"
+msgstr "Výběr použije {0}. Přepsat ho nahradí vaším současným rozložením. Smazat slot vyprázdní."
+
+msgid "button_layout.use_current_detail"
+msgstr "{0} obsahuje vaše současné rozložení. Smazat slot vyprázdní."
+
+msgid "button_layout.empty_detail"
+msgstr "Výběr sem uloží vaše současné rozložení ({0}) i s tlačítky Tréninku a kopiemi dalších tlačítek."
+
+msgid "button_layout.use"
+msgstr "Použít"
+
+msgid "button_layout.save_here"
+msgstr "Uložit sem"
+
+msgid "button_layout.saved_as"
+msgstr "Uloženo jako {0}."
+
+msgid "button_layout.overwrite"
+msgstr "Přepsat"
+
+msgid "button_layout.delete"
+msgstr "Smazat"
+
+msgid "button_layout.keep_it"
+msgstr "Ponechat"
+
+msgid "button_layout.overwrite_heading"
+msgstr "Přepsat {0}?"
+
+msgid "button_layout.overwrite_text"
+msgstr "{0} bude obsahovat vaše současné rozložení ({1}). Jeho staré rozložení ({2}) se ztratí. Vaše současné rozložení zůstane, jak je."
+
+msgid "button_layout.delete_heading"
+msgstr "Smazat {0}?"
+
+msgid "button_layout.delete_text"
+msgstr "{0} ({1}) se vyprázdní a nepůjde vrátit. Vaše současné rozložení zůstane, jak je."
+
+msgid "button_layout.delete_in_use_text"
+msgstr "{0} ({1}) se vyprázdní a nepůjde vrátit. Vaše současné rozložení zůstane, jak je, ale už nebude uložené."
+
+msgid "button_layout.overwritten"
+msgstr "{0} teď obsahuje vaše současné rozložení."
+
+msgid "button_layout.deleted"
+msgstr "{0} smazán. Slot je prázdný. Vaše rozložení zůstane, jak je."
+
+msgid "button_layout.refused_game"
+msgstr "Probíhá hra. Dohraj ji nebo ji opusť, pak můžeš změnit rozložení."
+
+msgid "button_layout.refused_menu"
+msgstr "Rozložení změníš, když toto otevřeš z hlavní nabídky."
 
 msgid "button_layout.custom"
 msgstr "Vlastní"
@@ -7717,7 +8487,7 @@ msgid "button_layout.waiting"
 msgstr "Stiskněte tlačítko..."
 
 msgid "button_layout.press_cancel"
-msgstr "Pohněte páčkou nebo stiskněte Start pro zrušení."
+msgstr "Pohněte páčkou nebo stiskněte Esc pro zrušení."
 
 msgid "button_layout.assigned"
 msgstr "{0} je nyní na {1}."
@@ -9127,32 +9897,26 @@ msgstr "Velikost obrazu"
 msgid "settings.picture_size_detail"
 msgstr "Jak velký je obraz sledované hry. Myší můžete táhnout i za jeho úchyt."
 
-msgid "settings.tab.player"
-msgstr "Hráč"
+msgid "settings.training_width"
+msgstr "Šířka ovládání tréninku"
 
-msgid "settings.tab.matches"
-msgstr "Zápasy"
+msgid "settings.training_width_detail"
+msgstr "Jak široké se otevře ovládání tréninku (F6). Auto na velké obrazovce ukáže všechny karty a malou obrazovku nechá jako dřív."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
 
 msgid "settings.tab.interface"
 msgstr "Rozhraní"
 
+msgid "settings.tab.audio"
+msgstr "Zvuk"
+
 msgid "settings.tab.accessibility"
 msgstr "Přístupnost"
 
-msgid "settings.tab.online"
-msgstr "Online"
-
-msgid "settings.tab.about"
-msgstr "O aplikaci"
-
-msgid "settings.group.look"
-msgstr "Vzhled"
-
 msgid "settings.group.sounds"
 msgstr "Zvuky"
-
-msgid "settings.group.text"
-msgstr "Text a jazyk"
 
 msgid "settings.group.help"
 msgstr "Nápověda na obrazovce"
@@ -9168,6 +9932,45 @@ msgstr "Otevřít panel"
 
 msgid "settings.panel.close_action"
 msgstr "Zavřít panel"
+
+msgid "settings.tab.controls"
+msgstr "Ovládání"
+
+msgid "settings.tab.gameplay"
+msgstr "Hra"
+
+msgid "settings.tab.system"
+msgstr "Systém"
+
+msgid "settings.tab.account"
+msgstr "Účet"
+
+msgid "settings.group.controller"
+msgstr "Ovladač"
+
+msgid "settings.group.buttons"
+msgstr "Tlačítka"
+
+msgid "settings.group.advanced"
+msgstr "Pokročilé"
+
+msgid "settings.group.screen"
+msgstr "Obrazovka a text"
+
+msgid "settings.group.watched"
+msgstr "Sledovaná hra"
+
+msgid "settings.group.privacy"
+msgstr "Soukromí"
+
+msgid "settings.group.connections"
+msgstr "Propojení"
+
+msgid "settings.group.support"
+msgstr "Podpora"
+
+msgid "settings.link_detail"
+msgstr "Toto nastavení je v {0} · {1}. Výběr tam přejde."
 
 msgid "class.developer"
 msgstr "Dev"
@@ -9219,9 +10022,6 @@ msgstr "Otevřeno přátelům"
 
 msgid "room.v2.listed"
 msgstr "Uvedeno ve Veřejných místnostech"
-
-msgid "room.v2.type_message"
-msgstr "Napište zprávu"
 
 msgid "room.v2.more"
 msgstr "Další…"
@@ -9315,6 +10115,12 @@ msgstr "Filtr chatu"
 
 msgid "settings.chat_filter_detail"
 msgstr "Skryje v chatu místnosti nadávky a urážky za hvězdičky, jen na vaší obrazovce. Zprávy se dál odesílají tak, jak byly napsány."
+
+msgid "settings.chat_results"
+msgstr "Výsledky v chatu"
+
+msgid "settings.chat_results_detail"
+msgstr "Zobrazí v chatu místnosti řádky o vyhraných hrách a setech. Vypnutí je skryje jen na vaší obrazovce a zapnutí je vrátí."
 
 msgid "settings.fight_chat"
 msgstr "Chat v zápasech"
@@ -10261,38 +11067,35 @@ msgstr "Automaty {0} a {1}"
 msgid "training.combo_check"
 msgstr "Kontrola komba"
 
-msgid "training.combo_check.detail"
-msgstr "Přehraje tvé kombo proti dalším bojovníkům jako figuríně, ve stoje i v podřepu, a ukáže, kolik zásahů na každém dopadlo."
-
 msgid "training.combo_check.record"
 msgstr "Tvé kombo"
 
 msgid "training.combo_check.record.detail"
-msgstr "Vyber a pak proveď kombo jako hráč 1. Nahrávání skončí sekundu po posledním stisku a spočítá zásahy, které dopadly."
+msgstr "Vyber a pak proveď kombo jako hráč 1 a na dvě sekundy pusť všechno, aby se uložilo. Bez uložené pozice Ember nejdřív uloží, kde stojíš."
 
 msgid "training.combo_check.recording"
 msgstr "Nahrávání"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "Kontrola komba: proveď kombo jako hráč 1"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "Pak na {0} s pusť všechno, aby se uložilo"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "Nahrávání: {0} zásahů"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "Drž neutrál pro uložení: {0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "Kombo uloženo: {0} zásahů"
 
 msgid "training.combo_check.none"
 msgstr "Zatím žádné"
 
 msgid "training.combo_check.hits"
 msgstr "{0} zásahů"
-
-msgid "training.combo_check.start_from"
-msgstr "Začít od"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "Kde oba bojovníci stojí na začátku pokusu. Vzdálenost mezi nimi zůstane jako v nahrávce."
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "Kde jsi stál"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "Střed"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "Roh"
 
 msgid "training.combo_check.fighters"
 msgstr "Bojovníci figuríny"
@@ -10340,7 +11143,7 @@ msgid "training.combo_check.start"
 msgstr "Spustit kontrolu"
 
 msgid "training.combo_check.start.detail"
-msgstr "Načte postupně každého bojovníka jako figurínu a přehraje na něm tvé kombo. Nastavení figuríny se po kontrole vrátí."
+msgstr "Načte postupně každého bojovníka jako figurínu a přehraje na něm tvé kombo z uložené pozice. Pro kontrolu z rohu ulož pozici v rohu. Nastavení figuríny se po kontrole vrátí."
 
 msgid "training.combo_check.stop"
 msgstr "Zastavit kontrolu"
@@ -10574,7 +11377,7 @@ msgid "public.failure.sanctioned"
 msgstr "Případ od moderátora vás drží mimo veřejné místnosti. Otevřete Veřejné místnosti a zjistěte proč."
 
 msgid "public.failure.discord_required"
-msgstr "Veřejné místnosti vyžadují připojený účet Discord. Nejprve Připojit Discord v Nastavení > Online > Discord."
+msgstr "Veřejné místnosti vyžadují připojený účet Discord. Nejprve Připojit Discord v Nastavení > Účet > Propojení."
 
 msgid "public.failure.discord_too_new"
 msgstr "Váš účet Discord je pro veřejné místnosti příliš nový. Zkuste to za pár dní znovu."
@@ -10583,7 +11386,7 @@ msgid "public.failure.steam_required"
 msgstr "Veřejné místnosti vyžadují váš účet Steam. Spusťte hru přes Steam."
 
 msgid "public.failure.account_required"
-msgstr "Veřejné místnosti vyžadují váš účet Steam nebo připojený účet Discord. Spusťte hru přes Steam, nebo připojte Discord v Nastavení > Online > Discord."
+msgstr "Veřejné místnosti vyžadují váš účet Steam nebo připojený účet Discord. Spusťte hru přes Steam, nebo připojte Discord v Nastavení > Účet > Propojení."
 
 msgid "public.failure.name_refused"
 msgstr "Ten název místnosti není povolen. Zvolte jiný."

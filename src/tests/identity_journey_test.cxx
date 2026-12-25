@@ -312,26 +312,26 @@ void TournamentRoom(){
   const auto offers=[&](const char* id){return member&&std::any_of(member->choices.begin(),member->choices.end(),[&](const MenuChoice& c){return c.id==id;});};
   Check(offers("mute")&&!offers("kick"),"A tournament room offers Kick");}
 }
-// Settings > Discord leads with the Discord account linked to the Ember ID: the one on
+// Settings > Account > Connections leads with the Discord account linked to the Ember ID: the one on
 // the selected service, read again each time the screen opens ("Linked · name"), or Not
-// linked without an Ember ID or a service; the community server is its last row. Left and Right leave it alone; Select
-// opens Connect Discord for that service, and Back returns to Settings > Discord.
+// linked without an Ember ID or a service; the community server is its last row. Right leaves it alone and Left steps out to the rail; Select
+// opens Connect Discord for that service, and Back returns to Settings > Account > Connections.
 void DiscordAccount(){
  using namespace sf4e;using netplay::IdentityOp;
  const std::string ember=SF4E_EMBER_SERVICE,other="https://tournaments.example";
  Journey h;auto& id=h.view.identity;id.known=true;id.state="disabled";
  const auto account=[&]{return h.row("discord-account");};
- const auto open=[&]{h.Screen("tab-online/discord");};
+ const auto open=[&]{h.Screen("tab-account/connections");};
  open();
- Check(account()&&h.index("discord-account")<h.index("presence")&&h.index("link-discord")==h.index("invites")+1,"Settings > Discord has no Discord account row before its settings, or no server row after them");
+ Check(account()&&h.index("discord-account")<h.index("presence")&&h.index("link-discord")==h.index("invites")+1,"Settings > Account > Connections has no Discord account row before its settings, or no server row after them");
  Check(account()->value==loc::T("discord.account_none")&&!account()->adjustable&&!account()->info,"Without an Ember ID the Discord account is not Not linked");
  const auto before=h.actions.size();
- h.FocusOn("discord-account");h.Press(MenuInput::Right);h.Press(MenuInput::Left);
- Check(h.actions.size()==before&&account()->value==loc::T("discord.account_none"),"Left or Right changed the Discord account");
+ h.FocusOn("discord-account");h.Press(MenuInput::Right);
+ Check(h.actions.size()==before&&account()&&account()->value==loc::T("discord.account_none"),"Right changed the Discord account");
  h.Press(MenuInput::Select);
- Check(h.trail()=="home>tab-online/discord>discord-connect"&&h.row("dc-go"),"The Discord account did not open Connect Discord");
+ Check(h.trail()=="home>tab-account/connections>discord-connect"&&h.row("dc-go"),"The Discord account did not open Connect Discord");
  h.Press(MenuInput::Back);
- Check(h.shell.Navigation().Screen()=="tab-online/discord","Back from Connect Discord did not return to Settings > Discord");
+ Check(h.shell.Navigation().Screen()=="tab-account/connections","Back from Connect Discord did not return to Settings > Connections");
  // With an ID and Ember's service: the account on it.
  h.ready();id.bridges={{"brg_1",ember,"Ember"},{"brg_2",other,"Other"}};
  open();

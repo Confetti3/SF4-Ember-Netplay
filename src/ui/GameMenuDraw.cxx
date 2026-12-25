@@ -111,6 +111,7 @@ void DrawCardContent(ImDrawList* d, const MenuEntry& e, v2::Box c, const MenuRow
     const float labelHeight = DrawRowLabel(d, e, at.labelLines, ImVec2(label.min.x, labelY), labelRoom, labelSize, labelFont, text);
     if (second) {
         NoteDetailText(e.detail, e.detailText);
+        if (MenuProbesActive()) ReportMenuCardText(e.id + "/detail", FirstLine(e.detail));
         // A card's detail may shorten: the detail pane and speech give it whole.
         d->AddText(ImGui::GetFont(), detailSize, ImVec2(label.min.x, labelY + labelHeight + 4 * s), v2::Colors().muted, Fit(FirstLine(e.detail), labelRoom, detailSize, ImGui::GetFont(), false).c_str());
     }
@@ -130,7 +131,7 @@ void DrawCardContent(ImDrawList* d, const MenuEntry& e, v2::Box c, const MenuRow
 }
 }
 
-bool MenuValueIsToggle(const MenuEntry& e) { return e.adjustable && (e.value == loc::T("common.on") || e.value == loc::T("common.off")); }
+bool MenuValueIsToggle(const MenuEntry& e) { return e.adjustable && e.toggle != MenuSwitch::None; }
 std::string MenuAdjustHint(const MenuEntry& e) {
     if (!MenuSteps(e) || !e.enabled || MenuValueIsToggle(e)) return {};
     return e.adjustHint.empty() ? std::string(loc::T("menu.adjust")) : e.adjustHint;
@@ -150,7 +151,7 @@ void DrawMenuValue(ImDrawList* d, const MenuEntry& e, v2::Box box, bool enabled,
         return;
     }
     if (MenuValueIsToggle(e)) {
-        const bool on = e.value == loc::T("common.on");
+        const bool on = e.toggle == MenuSwitch::On;
         const float tw = 36 * s, th = 20 * s, ty = box.min.y + (h - th) * .5f, tx = box.max.x - tw;
         d->AddRectFilled(ImVec2(tx, ty), ImVec2(tx + tw, ty + th), on ? col.accent : col.button, th * .5f);
         // An off track needs an outline that reads against any row: muted, 2 px.
@@ -190,7 +191,7 @@ int StepAtPointer(const MenuEntry& e, const MenuRowLayout& at) {
         }
         return under < 0 ? 0 : under - lit;
     }
-    const int toggle = MenuValueIsToggle(e) ? (e.value == loc::T("common.on") ? -1 : 1) : 0;
+    const int toggle = MenuValueIsToggle(e) ? (e.toggle == MenuSwitch::On ? -1 : 1) : 0;
     return MenuValueStep(e, at, mouse.x, mouse.y, toggle, 36 * Scale(), 24 * Scale());
 }
 }
@@ -199,6 +200,7 @@ float MenuValueWidth(const MenuEntry& e) {
     if (MenuValueIsToggle(e)) return 36 * Scale();
     float words = ImGui::CalcTextSize(ValueWord(e)).x;
     for (const auto& c : e.choices) words = (std::max)(words, ImGui::CalcTextSize(c.label.c_str()).x);
+    if (e.widthWith) for (const auto& word : *e.widthWith) words = (std::max)(words, ImGui::CalcTextSize(word.c_str()).x);
     return words + ValueFrame(e);
 }
 v2::Share FitMenuRow(const MenuEntry& e, float room, float gap, bool grows) {
@@ -297,7 +299,7 @@ MenuAction GameMenu::Draw(const char* title, const std::vector<MenuEntry>& entri
     ImGui::PushStyleColor(ImGuiCol_Border, col(c.border));
     struct PopColors { ~PopColors() { ImGui::PopStyleColor(6); } } popColors;
     const bool narrow = v2::Narrow(size.x, s);
-    const float side = flyout ? 16 * s : v2::SideMargin(size.x, s), pad = flyout ? 12 * s : v2::Pad(size.x, s);
+    const float side = flyout ? v2::FlyoutSide * s : v2::SideMargin(size.x, s), pad = flyout ? 12 * s : v2::Pad(size.x, s);
     // A flyout (the training controls) sits over the fight: no art behind it.
     if (backdrop && !flyout) DrawMenuBackdrop();
     v2::Box screen{win, ImVec2(win.x + size.x, win.y + size.y)};
@@ -305,13 +307,18 @@ MenuAction GameMenu::Draw(const char* title, const std::vector<MenuEntry>& entri
     v2::Box content{ImVec2(screen.min.x + side, screen.min.y + pad), ImVec2(screen.max.x - side, screen.max.y)};
     const v2::Box detailLine = oneLine ? v2::CutBottom(content, 22 * s, 4 * s) : v2::Box{};
     // The list and its pane stand side by side (Home's card, a screen's detail): worked out once, here.
-    f.split = v2::SideBySide(size.x, side, s);
-    DrawHeader(f, content, narrow);
-    if (body && !navigation.Reading()) DrawBody(f, content);
-    else if (navigation.Reading()) {
-        ImGui::SetCursorScreenPos(content.min);
-        DrawReader(entries, detail, content.H(), f.held);
-    } else DrawCards(f, content);
+    // A flyout (the training controls) keeps one column at any width, so a wider one widens its rows.
+    f.split = !flyout && v2::SideBySide(size.x, side, s);
+    const bool whole = fullWindow && body && !navigation.Reading();
+    if (whole) DrawFullWindow(f);
+    else {
+        DrawHeader(f, content, narrow);
+        if (body && !navigation.Reading()) DrawBody(f, content);
+        else if (navigation.Reading()) {
+            ImGui::SetCursorScreenPos(content.min);
+            DrawReader(entries, detail, content.H(), f.held);
+        } else DrawCards(f, content);
+    }
     if (f.action.kind == MenuAction::Back) { f.backRequested = true; f.action = {}; }
     // The right mouse button is Back, as B and Escape: it closes an open value
     // panel or question first, and answers a focused toast as B does.
@@ -320,9 +327,22 @@ MenuAction GameMenu::Draw(const char* title, const std::vector<MenuEntry>& entri
         else if (navigation.Asking()) navigation.Cancel();
         else if (!backInert) f.backRequested = true;
     }
-    if (oneLine) DrawDetailLine(f, detailLine);
-    DrawHintBar(f, hintBar);
+    if (!whole) {
+        if (oneLine) DrawDetailLine(f, detailLine);
+        DrawHintBar(f, hintBar);
+    }
     return Finish(f);
+}
+
+void GameMenu::DrawFullWindow(Frame& f) {
+    // As DrawBody: a question or the editor open over it leaves it inert.
+    const bool inert = (f.modalAtStart && !f.choosingAtStart) || navigation.Editing() || navigation.Confirming();
+    ImGui::BeginDisabled(inert);
+    bodyChoices = {};
+    f.body(f.entries, navigation, f.action, ImGui::GetWindowSize().y, feedback_);
+    ImGui::EndDisabled();
+    if (bodyChoices.inPlace) { f.valuePanel = HoldChoicesInPlace(*bodyChoices.inPlace); return; }
+    f.valuePanel = DrawValuePanel(f, bodyChoices.card, bodyChoices.column);
 }
 
 float GameMenu::ChromeHeight(float windowWidth, bool eyebrow) {
@@ -357,7 +377,7 @@ void GameMenu::DrawHeader(Frame& f, v2::Box& content, bool narrow) {
         for (const auto& t : tabs) labels.push_back(t.second);
         const ImVec2 strip = ImGui::GetCursorScreenPos();
         const float stripWidth = ImGui::GetContentRegionAvail().x;
-        const int hit = v2::Tabs(labels, tab);
+        const int hit = v2::Tabs(labels, tab, navigation.TabsFocused());
         // The strip as the probes find it, its step marks at its ends.
         ReportMenuCard("tabs", strip, ImVec2(strip.x + stripWidth, ImGui::GetCursorScreenPos().y));
         if (hit >= 0 && hit != tab && !f.modalAtStart) f.action = {MenuAction::Shortcut, tabs[hit].first};
@@ -463,7 +483,7 @@ void GameMenu::DrawCards(Frame& f, v2::Box content) {
     }
     const v2::Box focusCard = DrawCardList(f, list, split);
     if (split && f.home) DrawHomePane(f, pane);
-    else if (split && FocusedIn(f.entries, navigation.Focus())) DrawDetailPane(f, pane);
+    else if (split && FocusedIn(f.entries, navigation.Row())) DrawDetailPane(f, pane);
     f.valuePanel = DrawValuePanel(f, focusCard, list);
     if (listCard.draw) DrawListCard(list.min, list.max, focusCard.min, focusCard.max, s);
 }
@@ -472,15 +492,16 @@ v2::Box GameMenu::DrawCardList(Frame& f, v2::Box list, bool split) {
     const float s = Scale();
     const auto& entries = f.entries;
     const bool home = f.home, changed = lastScreen_ != navigation.Screen(), pointerMoved = PointerMoved();
-    // Home's rows share the list's height, from two lines (64 px) down to
-    // one (52), so all of them show without a scroll where they can.
+    // Home's rows share the list's height, 64 px down to 52, so all of them
+    // show without a scroll where they can.
     float homeRow = 64 * s;
     if (home) {
         const float rows = static_cast<float>(std::count_if(entries.begin(), entries.end(), [&](const MenuEntry& e) { return !(split && navigation.IsAside(e.id)); }));
         if (rows > 0) homeRow = (std::max)(52 * s, (std::min)(64 * s, (list.H() - 8 * s * (rows - 1)) / rows));
     }
     // A flyout keeps to one line a card past its first page, so more of its settings show at once.
-    const bool twoLines = !oneLine && (home ? homeRow >= 60 * s : listWidth > 0 || (!split && (!f.flyout || navigation.Screen() == navigation.Root())));
+    // Home's cards are their labels alone; speech still reads each row's detail.
+    const bool twoLines = !oneLine && !home && (listWidth > 0 || (!split && (!f.flyout || navigation.Screen() == navigation.Root())));
     const bool grid = f.columns > 1 && f.card;
     const std::size_t cells = grid ? MenuGridCells(entries) : 0;
     const float gap = 8 * s;
@@ -610,7 +631,7 @@ void GameMenu::DrawHomePane(Frame& f, v2::Box pane) {
 
 void GameMenu::DrawDetailPane(Frame& f, v2::Box pane) {
     const float s = Scale();
-    const MenuEntry& e = *FocusedIn(f.entries, navigation.Focus());
+    const MenuEntry& e = *FocusedIn(f.entries, navigation.Row());
     ImGui::SetCursorScreenPos(pane.min);
     ImGui::PushStyleColor(ImGuiCol_ChildBg, paneLeft ? ImVec4(0, 0, 0, 0) : ImGui::ColorConvertU32ToFloat4(v2::PanelGround()));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16 * s, 16 * s));
@@ -662,7 +683,7 @@ bool GameMenu::DrawValuePanel(Frame& f, v2::Box focusCard, v2::Box list) {
     if (!choices.open || !focused || focusCard.W() <= 0) { valuesOpen_ = false; return false; }
     const auto& e = *focused;
     // Select on a switch flips it: no popup for two words.
-    if (MenuValueIsToggle(e)) { navigation.Cancel(); valuesOpen_ = false; f.action = {MenuAction::Adjust, e.id, {}, e.value == loc::T("common.on") ? -1 : 1}; return false; }
+    if (MenuValueIsToggle(e)) { navigation.Cancel(); valuesOpen_ = false; f.action = {MenuAction::Adjust, e.id, {}, e.toggle == MenuSwitch::On ? -1 : 1}; return false; }
     // As many across as fit inside the column, less the panel's padding and its edge's.
     const auto grid = MenuChoiceLayout(e.choices, list.W() - 24 * s);
     // The click that opened it is not a click outside it.
@@ -797,9 +818,13 @@ void GameMenu::DrawHintBar(Frame& f, v2::Box bar) {
     } else if (listEnabled) {
         MenuEntry shown;
         if (focused) { shown = *focused; shown.enabled = feedback_.Enabled(*focused); }
-        if (const char* primary = MenuPrimaryHint(focused ? &shown : nullptr)) hint(MenuSelectGlyph(), primary, MenuInput::Select);
+        // The bar names what Select and Left/Right do now: on the tab strip, nothing of a row's (Focus).
+        const char* primary = MenuPrimaryHint(focused ? &shown : nullptr);
+        const std::string adjust = MenuAdjustHint(shown);
+        if (MenuProbesActive()) { ReportMenuCardText("hint-select", primary ? primary : ""); ReportMenuCardText("hint-adjust", adjust); }
+        if (primary) hint(MenuSelectGlyph(), primary, MenuInput::Select);
         if (!backInert) hint(MenuBackGlyph(), backHint.empty() ? loc::T("common.back") : backHint, MenuInput::Back);
-        if (const std::string adjust = MenuAdjustHint(shown); !adjust.empty()) hint(KeyboardPrompts() ? "keys-horizontal" : "horizontal", adjust, MenuInput::Right);
+        if (!adjust.empty()) hint(KeyboardPrompts() ? "keys-horizontal" : "horizontal", adjust, MenuInput::Right);
     }
     if (!dialog) {
         for (const auto& h : shortcutHints) hint(h.glyph, h.label, h.press);
@@ -807,6 +832,8 @@ void GameMenu::DrawHintBar(Frame& f, v2::Box bar) {
         if (!tabs.empty()) {
             const char* previous = MenuShortcutGlyph(MenuInput::PrevTab);
             const char* next = MenuShortcutGlyph(MenuInput::NextTab);
+            // On the tab strip Left and Right step them too, under the same name.
+            if (listEnabled && navigation.TabsFocused()) hint(KeyboardPrompts() ? "keys-horizontal" : "horizontal", previous || next ? "" : loc::T("menu.pages"), MenuInput::Right);
             if (previous) hint(previous, next ? "" : loc::T("menu.pages"), MenuInput::PrevTab);
             if (next) hint(next, loc::T("menu.pages"), MenuInput::NextTab);
         }

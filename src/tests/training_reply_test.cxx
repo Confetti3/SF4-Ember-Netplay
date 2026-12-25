@@ -95,6 +95,27 @@ int main() {
         watch.Observe(sample(23, 310, 0, 10), 100); watch.Observe(sample(24, 0, 0), 100);
         Require(watch.Observe(sample(16, 700, 0), 0).freed == 1, "A launch did not reach its end across a sequence");
         {
+            // Blocks in a row: each block in one blockstun counts, the free
+            // frames after the last keep the count, and a hit, or a free
+            // frame between two blocks, begins it again.
+            watch.Reset();
+            const auto first = watch.Observe(sample(22, 501, 0), 100);
+            const auto second = (watch.Observe(sample(22, 501, 1), 100), watch.Observe(sample(22, 501, 0), 100));
+            const auto third = watch.Observe(sample(22, 502, 0), 100);
+            const auto out = watch.Observe(sample(14, 600, 0), 100);
+            Require(first.blocks == 1 && second.blocks == 2 && third.blocks == 3 && out.freed == 2 && out.blocks == 3 && watch.Observe(sample(0, 0, 0), 0).blocks == 3,
+                "Blocks in a row were miscounted");
+            Require(StunTriggers(BlockCountReply, 3, third) && StunTriggers(BlockCountReply, 3, out) && !StunTriggers(BlockCountReply, 3, second) &&
+                !StunTriggers(BlockCountReply, 4, out) && StunTriggers(2, 0, first), "A reply to a block count misjudged the count");
+            const auto anew = watch.Observe(sample(22, 501, 0), 100);
+            const auto hit = watch.Observe(sample(21, 300, 0, 10), 100);
+            const auto after = watch.Observe(sample(22, 501, 0), 100);
+            Require(anew.blocks == 1 && !hit.blocks && after.blocks == 1 && !StunTriggers(BlockCountReply, 1, hit),
+                "A free frame or a hit between blocks did not begin the count again");
+            watch.Reset();
+            Require(watch.Observe(sample(22, 501, 0), 100).blocks == 1, "A gap in the frames kept the count");
+        }
+        {
             // Where a reply's button met the dummy: each reply traced once, from the frame
             // it is decided in, in frames the trace counts itself.
             Session replies; replies.Enter(); replies.SetReady(true);
@@ -164,12 +185,9 @@ int main() {
             Require(frame(stun(0, 0, 1), true) && reports == 4 && timing.freed == -2 && timing.sent == 1 && timing.move == 2 &&
                 FramesBetween(timing.freed, timing.move) == "4", "A reply decided past the free frame lost it");
         }
-        DummyPlan plan;
-        Require(!DummyReplies(plan, 1, 0), "A dummy with no plan replied");
-        plan.when = 1; plan.chance = 50;
-        Require(DummyReplies(plan, 1, 49) && !DummyReplies(plan, 1, 50) && !DummyReplies(plan, 2, 0) && !DummyReplies(plan, 0, 0), "Reply chance or cause misjudged");
-        plan.when = 4;
-        Require(DummyReplies(plan, 3, 0) && ValidDummyPlan(plan), "A reply to anything missed a knockdown");
+        // The stun a reply answers: its own kind, or any for "any of them"; none answers no stun.
+        Require(!Answers(0, 1) && Answers(1, 1) && !Answers(1, 2) && !Answers(1, 0), "A reply's cause was misjudged");
+        Require(Answers(4, 3) && Answers(4, 1) && !Answers(4, 0), "A reply to anything missed a knockdown");
         {
             // A reply to getting up lets its move go only in a knockdown, whatever a hit's known length says.
             ReplySchedule wake, any; wake.when = 3;
@@ -181,9 +199,6 @@ int main() {
                 "A reply to getting up was due in a hit, or not in a knockdown");
             Require(ReplyFirstMoveDue(any, hit) && ReplyFirstMoveDue(any, standing), "A reply to any stun was not due in a hit");
         }
-        plan.timing = MaxReplyTiming + 1;
-        Require(!ValidDummyPlan(plan), "A reply timing beyond its range was accepted");
-        plan.timing = 0;
         // A recorded reply names no slot: it may play any slot that is on and
         // presses something (RecordingBank::Replyable), which the bank decides.
         RecordingBank bank;

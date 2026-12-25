@@ -53,14 +53,11 @@ public:
             Row("identity", loc::T("screen.identity"), s.identity_.EntryDetail(v)),
             Row("rankings", loc::T("screen.rankings"), loc::T("rankings.entry_detail"))};
         rows.back().value = RankingsPanel::EntryValue(v, s.identity_.UsableBridge(v));
-        // Where this PC connects and how its network treats a direct path, for information only.
-        auto relay = Row("relay", loc::T("network.relay"), loc::T("network.relay_detail"));
-        relay.info = true;
-        relay.value = DescribeRelay(v.netReport);
+        // How this PC's network treats a direct path, for information only. One
+        // row: its pane also names the relay, which the header chip shows too.
         auto network = Row("network", loc::T("network.status"), DescribeNatDetail(v.netReport));
         network.info = true;
         network.value = DescribeNat(v.netReport.nat);
-        rows.push_back(std::move(relay));
         rows.push_back(std::move(network));
         return rows;
     }
@@ -89,7 +86,7 @@ public:
             if (id == "create") {
                 v2::Fact(loc::T("public.visibility"), loc::T(s->preferences_.roomPublic ? "public.visibility.public" : "public.visibility.private"));
                 v2::Fact(loc::T("room.capacity"), std::to_string(s->preferences_.roomCapacity));
-            } else if (id == "relay" || id == "network") {
+            } else if (id == "network") {
                 v2::Fact(loc::T("network.relay"), DescribeRelay(v->netReport));
                 v2::Fact(loc::T("network.status"), DescribeNat(v->netReport.nat));
             }

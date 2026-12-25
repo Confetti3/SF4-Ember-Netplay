@@ -70,6 +70,8 @@ static void TestValidation() {
 	CHECK(!SteamId().Present() && SteamId().Value() == 0);
 	CHECK(SteamId::Parsed("76561200000000000").Present() && !SteamId::Parsed("76561190000000000").Present());
 	CHECK(SteamId::Parsed("76561200000000000") == kept && SteamId() != kept);
+	// The account number is the low 32 bits: the userdata folder's name.
+	CHECK(SteamId::Parsed("76561197960266728").AccountNumber() == 1000 && SteamId().AccountNumber() == 0);
 	CHECK(sf4e::SteamProfileUrl(kept) == "https://steamcommunity.com/profiles/76561200000000000");
 }
 

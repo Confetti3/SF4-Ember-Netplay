@@ -215,12 +215,23 @@ void PaneWatchJourney() {
  Check(h.actions.size()==sent&&!h.shell.Navigation().Choosing(),"A disabled Watch now button sent something or opened the choices");
 }
 }
+// Replays says its Save watched chip with its title when it opens, in words a voice can read.
+void HeaderChipsAreSpoken() {
+ using namespace sf4e;Harness h;h.Frame();
+ std::string said;SetMenuSpeechProbe([&](const std::vector<std::string>& parts){said+=speech::Line(parts)+" | ";});
+ h.view.preferences.recordWatched=true;
+ h.Screen("replays");h.Frame(0,3);
+ const std::string chip=std::string(loc::T("replays.save_watched"))+", "+loc::T("common.on");
+ Check(said.find(chip)!=std::string::npos,(std::string("Replays did not say its Save watched chip: ")+said).c_str());
+ SetMenuSpeechProbe({});
+}
 void ReplayJourneys() {
  using namespace sf4e;
  ExportChoicesJourney();
  SetWatchJourney();
  SetViewJourney();
  PaneWatchJourney();
+ HeaderChipsAreSpoken();
  Harness h;h.Frame();
  // A replay's row is its file: Watch now asks for that path. A link's question opens the screen and is answered with Watch or a dismissal.
  {
@@ -317,7 +328,7 @@ void ReplayJourneys() {
   h.Choose("replay-link");h.Press(MenuInput::Select);
   Check(Is<commands::Replay>(h.actions.back(),[&](const commands::Replay& r){return r.replay.mode==sf4e::replay::Mode::Watch&&r.replay.path==h.view.replays.link;}),"Play it did not ask for the link's file");
   // The game's battle log came back to the main menu: Replays again, from Home.
-  h.Screen("tab-player");h.shell.ShowReplays();h.Frame();
+  h.Screen("tab-controls");h.shell.ShowReplays();h.Frame();
   Check(h.shell.Navigation().Screen()=="replays"&&h.shell.Navigation().Parent()=="home","Returning from the battle log did not show Replays over Home");
   h.Press(MenuInput::Back);Check(h.shell.Navigation().Screen()=="home","Back from Replays did not reach Home");h.Screen("replays");
   // A notice from the last request shows on Replays only, as an error when it failed.

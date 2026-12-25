@@ -21,7 +21,7 @@ struct View {
 	// The service the commands name: the one the state is from, empty before one is known.
 	std::string bridge;
 	// The friends, as the bridge last answered: `state->kind` says whether
-	// there are any (Listed), none can be (NoAccount: Settings, Online,
+	// there are any (Listed), none can be (NoAccount: Settings, Account,
 	// Discord), the player turned friends off (Off: Turn on asks again), or
 	// the service has no friends (Unavailable). `loading` is a
 	// request in flight, `error` the helper's code when the last failed (the

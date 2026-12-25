@@ -5,12 +5,12 @@ The arcade version runs fullscreen at a fixed 60 frames a second. The Steam vers
 ## Ember settings
 
 - **VSync is forced off.** The game's own frame limiter keeps it at 60 frames a second, so no queue of finished frames adds delay.
-- **Faster display (1 frame less)**, under Settings > PLAYER & CONTROLLER, is on by default and turns off the game's rendering thread, which shows each frame a frame late. Turn it off only if the game drops below 60 fps. Changes apply the next time the game starts.
+- **Faster display (1 frame less)**, under Settings > Interface > Screen and text, is on by default and turns off the game's rendering thread, which shows each frame a frame late. Turn it off only if the game drops below 60 fps. Changes apply the next time the game starts.
 
   ![Player and controller settings](../images/guides/user_netplay/player-controller.webp)
 
-- **Lower input lag** and **Less keyboard lag**, on the same page, are experimental and start off. Their in-game descriptions say what each removes.
-- **Input delay** in a room adds the most delay online. Auto picks it from the ping; a lower manual value means more rollback.
+- **Lower input lag** and **Less keyboard lag**, under Settings > Controls > Advanced, are experimental and start off. Their in-game descriptions say what each removes.
+- **Input delay** in a room adds the most delay online. Auto picks it from the ping; a lower manual value means more rollback, mostly for your opponent. Opponent's delay sets the least your opponent plays at, Safe (one frame, two with Lower input lag on) unless you choose 1 to 5 (2 to 5 with Lower input lag on). 0 is not offered: it makes every opponent stutter.
 
 ## Game and PC settings
 

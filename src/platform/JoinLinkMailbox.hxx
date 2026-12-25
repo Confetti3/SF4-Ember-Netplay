@@ -4,7 +4,7 @@
 // ember: link) to the game that is already running: a room link
 // (ember://join/...), a tournament match link (ember://tournament/open), a
 // public room link (ember://room/open) or a Discord connect link
-// (ember://discord/connect).
+// (ember://discord/connect), and a stream PC's table (StreamTableSlot).
 // The game holds, for each, a small named section, an auto-reset event and a
 // mutex in this session's Local namespace; the launcher writes the slot and
 // signals. All are created with the default security of the player's own
@@ -34,6 +34,8 @@ inline const wchar_t* ConnectLinkSectionName() { return L"Local\\SF4EmberConnect
 inline const wchar_t* ReplayLinkSectionName() { return L"Local\\SF4EmberReplayLink"; }
 inline const wchar_t* ReplayLinkEventName() { return L"Local\\SF4EmberReplayLinkReady"; }
 inline const wchar_t* ConnectLinkEventName() { return L"Local\\SF4EmberConnectLinkReady"; }
+inline const wchar_t* StreamTableSectionName() { return L"Local\\SF4EmberStreamTable"; }
+inline const wchar_t* StreamTableEventName() { return L"Local\\SF4EmberStreamTableReady"; }
 inline std::wstring JoinLinkLockName(const wchar_t* section) { return std::wstring(section) + L"Lock"; }
 inline bool JoinLinkLocked(DWORD wait) { return wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED; }
 
@@ -58,6 +60,12 @@ struct ConnectLinkSlot {
 // Replay links: the file's path, UTF-8 (common/ReplayLink.hxx).
 struct ReplayLinkSlot {
 	char file[1024];
+};
+
+// Launcher --stream-table, from a stream PC's control panel: the table to
+// show by choice, or 0 to follow the room (PlayerPreferences::streamTable).
+struct StreamTableSlot {
+	unsigned char table;
 };
 
 // The game's end of one slot. Open once; Take on the game thread, as often as wanted.

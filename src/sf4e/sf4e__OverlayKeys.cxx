@@ -19,14 +19,10 @@ void SendReplayKeys(std::uint32_t session) {
     using replaytransport::Command;
     const auto send = [session](Command command) { replayplayback::Submit(command, replaytransport::Device::Keyboard, session); };
     if (ImGui::IsKeyPressed(ImGuiKey_F1, false)) send(Command::TogglePause);
-    // Held, F2 steps again after 300 ms, ten times a second.
-    for (int steps = ImGui::GetKeyPressedAmount(ImGuiKey_F2, .3f, .1f); steps > 0; --steps) send(Command::Step);
-    if (ImGui::IsKeyPressed(ImGuiKey_F3, false)) send(Command::Slower);
-    if (ImGui::IsKeyPressed(ImGuiKey_F4, false)) send(Command::Faster);
-    if (ImGui::IsKeyPressed(ImGuiKey_F5, false)) send(Command::Meter);
-    if (ImGui::IsKeyPressed(ImGuiKey_F9, false)) send(Command::Inputs);
+    // Held, F2 steps again after 300 ms, ten times a second; with Shift it steps back.
+    const Command step = ImGui::GetIO().KeyShift ? Command::StepBack : Command::Step;
+    for (int steps = ImGui::GetKeyPressedAmount(ImGuiKey_F2, .3f, .1f); steps > 0; --steps) send(step);
     if (ImGui::IsKeyPressed(ImGuiKey_F6, false)) send(Command::TakeoverPrimary);
     if (ImGui::IsKeyPressed(ImGuiKey_F7, false)) send(Command::TakeoverSecondary);
-    if (ImGui::IsKeyPressed(ImGuiKey_F8, false)) send(Command::TakeoverOther);
 }
 } }

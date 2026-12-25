@@ -332,8 +332,7 @@ void RoomAuthority::NormalizeTableMembers(const Table& table) {
 }
 
 bool RoomAuthority::MaySit(MemberId member) const {
-	const Member* item = Find(member);
-	return !item || LinkMaySit(snapshot_, item->link);
+	return MemberMaySit(snapshot_, member);
 }
 
 RejectReason RoomAuthority::SeatRefusal(MemberId member, const Action& action) const {
@@ -349,16 +348,12 @@ void RoomAuthority::FillVacancy(Table& table, int seat) {
 	// refuses them now. They leave the queue as an Unqueue between games does,
 	// and whoever is next sits. So an open seat still means an empty queue
 	// (SeatOpenNow), and rotation goes on in the order everyone else queued.
-	while (!table.queue.empty() && !MaySit(table.queue.front())) {
-		const MemberId passed = table.queue.front();
-		table.queue.erase(table.queue.begin());
-		table.spectators.erase(std::remove(table.spectators.begin(), table.spectators.end(), passed), table.spectators.end());
-		NormalizeMemberStatus(passed);
+	for (const auto member : SeatFromQueue(snapshot_, table, seat)) {
+		table.spectators.erase(std::remove(table.spectators.begin(), table.spectators.end(), member), table.spectators.end());
+		NormalizeMemberStatus(member);
 	}
-	if (table.queue.empty()) return;
-	const MemberId member = table.queue.front();
-	table.queue.erase(table.queue.begin());
-	if (seat == 0) table.p1 = member; else table.p2 = member;
+	const MemberId member = seat == 0 ? table.p1 : table.p2;
+	if (!member) return;
 	for (auto& other : snapshot_.tables) {
 		other.spectators.erase(std::remove(other.spectators.begin(), other.spectators.end(), member), other.spectators.end());
 		other.watchingNext.erase(std::remove(other.watchingNext.begin(), other.watchingNext.end(), member), other.watchingNext.end());
@@ -374,8 +369,22 @@ void RoomAuthority::SeatQueued(Table& table) {
 	if (table.p1 != 0 && table.p2 != 0 && table.phase == TablePhase::Idle) table.phase = TablePhase::Waiting;
 }
 
-void RoomAuthority::CompleteSet(Table& table, int winnerSeat) {
+// With no set length the same pair stays seated until one leaves. A
+// first-to-N table ends the set when a win reaches N (EndsSet), and EndMatch
+// rotates its seats. Draw/cancel/abort preserve prior wins and never award a point.
+// ponytail: an Arcade room with no set length plays sets of one game, so its pairs still change.
+bool RoomAuthority::CountGame(std::uint8_t tableId, Table& table, MatchResult result, std::uint32_t game) {
+	RecordWonGame(tableId, table, result, game);
+	const bool endsSet = EndsSet(snapshot_, table, result);
+	if (result == MatchResult::P1Win) ++table.score[0];
+	else if (result == MatchResult::P2Win) ++table.score[1];
+	if (endsSet) RecordSet(table, result == MatchResult::P1Win ? 0 : 1, game);
+	return endsSet;
+}
+
+void RoomAuthority::RecordSet(Table& table, int winnerSeat, std::uint32_t game) {
 	table.lastSet.generation = table.matchGeneration;
+	table.lastSet.game = game;
 	table.lastSet.p1 = table.p1;
 	table.lastSet.p2 = table.p2;
 	table.lastSet.score[0] = table.score[0];
@@ -399,6 +408,11 @@ void RoomAuthority::CompleteSet(Table& table, int winnerSeat) {
 		table.streak = 1;
 	}
 	table.score[0] = table.score[1] = 0;
+}
+
+void RoomAuthority::RotateAfterSet(Table& table) {
+	const MemberId winner = table.lastSet.Winner();
+	const MemberId loser = table.lastSet.Loser();
 	if (RulesOf(snapshot_).cabinets) { ArcadeSetEnded(table, winner, loser); return; }
 	// A tournament set has no queue to rotate: the bridge decides what comes
 	// next, and the same two fighters stay seated by slot.
@@ -406,14 +420,7 @@ void RoomAuthority::CompleteSet(Table& table, int winnerSeat) {
 	// The rotated fighters join the back of the queue, so an empty queue seats
 	// them again for a new set. Only members who queued themselves are ahead of
 	// them: nobody else is ever put in the queue.
-	std::vector<MemberId> leaving;
-	if (!RotationKeeps(table.rules.rotation, true)) leaving.push_back(winner);
-	if (!RotationKeeps(table.rules.rotation, false)) leaving.push_back(loser);
-	for (const auto member : leaving) {
-		if (table.p1 == member) table.p1 = 0;
-		if (table.p2 == member) table.p2 = 0;
-		if (std::find(table.queue.begin(), table.queue.end(), member) == table.queue.end()) table.queue.push_back(member);
-	}
+	QueueSetLeavers(table, winner, loser);
 }
 
 void RoomAuthority::KeepStreak(Table& table) {
@@ -426,6 +433,7 @@ void RoomAuthority::KeepStreak(Table& table) {
 void RoomAuthority::ClearSeatReadiness(Table& table, int seat) {
 	table.ready[seat] = false;
 	table.lowerLag[seat] = false;
+	table.opponentDelay[seat] = SafeOpponentDelayChoice;
 	if (auto* fighter = Find(seat == 0 ? table.p1 : table.p2)) fighter->delayLocked = false;
 }
 
@@ -660,23 +668,15 @@ Result RoomAuthority::EndMatch(std::uint8_t tableId, std::uint64_t generation, M
 	// ledger is backpressure, so a failed EndMatch must leave the live table
 	// untouched and retryable.
 	if (!StoreTerminalReceipt(tableId, *table, result)) return Reject(RejectReason::TerminalLedgerFull);
-	RecordWonGame(tableId, *table, result, game);
-	if (result == MatchResult::P1Win) ++table->score[0];
-	else if (result == MatchResult::P2Win) ++table->score[1];
+	const bool setEnded = CountGame(tableId, *table, result, game);
 	const auto generationValue = table->matchGeneration;
 	CloseLiveGeneration(*table);
 	// A game that ends, started or not, needs no permit timer.
 	NativeStarted(tableId, generationValue);
-	// With no set length the same pair stays seated until one leaves. A
-	// first-to-N table ends the set when a win reaches N and rotates its seats.
-	// Draw/cancel/abort preserve prior wins and never award a point.
-	// ponytail: an Arcade room with no set length plays sets of one game, so its pairs still change.
-	const auto goal = SetGoal(snapshot_, *table);
-	const int winnerSeat = result == MatchResult::P1Win ? 0 : result == MatchResult::P2Win ? 1 : -1;
 	// Clear readiness while the fighters who readied are still seated: it also
 	// unlocks their delays.
 	ClearReadiness(*table);
-	if (goal != 0 && winnerSeat >= 0 && table->score[winnerSeat] >= goal) CompleteSet(*table, winnerSeat);
+	if (setEnded) RotateAfterSet(*table);
 	table->phase = table->p1 != 0 && table->p2 != 0 ? TablePhase::Waiting : TablePhase::Idle;
 	table->resultPending = false;
 	resultReporter_[tableId] = 0;

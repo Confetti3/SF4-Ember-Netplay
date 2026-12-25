@@ -406,7 +406,7 @@ void RankingsPanel::DrawBoard(const ShellView& v, const std::string& screen, Gam
     // unless the pad already stands on a class or a player.
     if (shown && landOnClass_) {
         landOnClass_ = false;
-        if (!ClassOfRow(nav.Focus()) && !ListFocused(screen, nav.Focus())) nav.Focus(ClassRow(shown), rows);
+        if (!ClassOfRow(nav.Row()) && !ListFocused(screen, nav.Row())) nav.Prefer(ClassRow(shown));
     }
     const bool changed = nav.Focus() != focus_;
     focus_ = nav.Focus();

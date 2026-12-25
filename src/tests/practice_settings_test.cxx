@@ -52,7 +52,6 @@ int main() {
     const char* notation[] = {"MP+MK", "MP+MK", "LP+MP+MK", "LP+MP+MK", "MP+MK", "[MP+MK]", "[MP+MK]",
         "MP+MK", "[MP+MK]", "[MP+MK]", "LP+MP+MK", "[LP+MP+MK]", "[LP+MP+MK]",
         "LP+MP+MK", "[LP+MP+MK]", "[LP+MP+MK]", "LP+LK", "4LP+LK", "HP+HK", "66", "44", "8", "9", "7"};
-    DummyPlan settings; settings.when = 4; settings.chance = 75;
     std::string error;
     for (std::size_t i = 0; i < sizeof(names) / sizeof(*names); ++i) {
         sf4e::combo::Step step;
@@ -140,16 +139,17 @@ int main() {
         CHECK((mallet == std::vector<std::string>{"Mallet Smash LP 63214LP", "Mallet Smash MP 63214MP", "Mallet Smash HP 63214HP", "EX Mallet Smash 63214PP"}));
     }
     {
-        // The slots that are on make the plan's choices, with their weights and the settings' order.
+        // The slots that are on make the choices, with their weights.
         ReplySlots slots;
         slots[0] = {"]HP[", true, 3}; slots[1] = {"623P", true, 2}; slots[2] = {"44", false, 5}; slots[3] = {"", true, 1};
-        DummyPlan plan; error.clear(); settings.order = Order::InOrder;
-        CHECK(BuildSlotPlan(slots, settings, plan, error) && plan.choices.size() == 2 && plan.choices[0].weight == 3 && plan.choices[1].weight == 2 && plan.order == Order::InOrder && ValidDummyPlan(plan));
+        std::vector<ReplyChoice> choices; error.clear();
+        CHECK(BuildSlotChoices(slots, choices, error) && choices.size() == 2 && choices[0].weight == 3 && choices[1].weight == 2);
+        for (const auto& choice : choices) CHECK(ValidChoice(choice));
         slots[0].on = slots[1].on = false;
-        CHECK(BuildSlotPlan(slots, settings, plan, error) && plan.choices.empty());
+        CHECK(BuildSlotChoices(slots, choices, error) && choices.empty());
         slots[2] = {"not a move", true, 1};
-        plan.choices.clear(); plan.when = 7;
-        CHECK(!BuildSlotPlan(slots, settings, plan, error) && plan.when == 7);
+        choices.resize(3);
+        CHECK(!BuildSlotChoices(slots, choices, error) && choices.size() == 3);
     }
     CHECK(MigrateReplyMoves("throw") == "5LP+LK" && MigrateReplyMoves("dash") == "66");
 
@@ -250,6 +250,136 @@ int main() {
     for (int size = 0; size < HudSizes; ++size) {
         MeterOptions options; options.size = size;
         CHECK(ReadMeterOptions(json::parse(MeterOptionsJson(options).dump())).size == size);
+    }
+    // The three reversals in training.json's reply object.
+    {
+        const auto same = [](const ReplyPlans& a, const ReplyPlans& b) {
+            if (a.blocks != b.blocks || a.order != b.order) return false;
+            for (int i = 0; i < ReversalCount; ++i)
+            {
+                const ReversalPlan& x = a.by[i], & y = b.by[i];
+                if (x.on != y.on || x.chance != y.chance || x.timing != y.timing || x.varyStance != y.varyStance || x.choices.size() != y.choices.size() || x.source != y.source)
+                    return false;
+            }
+            return true;
+        };
+        const auto reread = [](const ReplyPlans& plans) { return ReadReplyPlans(json::parse(ReplyPlansJson(plans).dump())); };
+        // An old file's single plan migrates, and goes through a write and a
+        // read unchanged; the old single plan's fields are no longer written.
+        for (int when = 0; when < ReplyTriggers; ++when) {
+            const json old{{"when", when}, {"blocks", 3}, {"chance", 75}, {"timing", -4}, {"vary_stance", true}, {"order", 1}};
+            DummyPlan plan; plan.when = when; plan.blocks = 3; plan.chance = 75; plan.timing = -4; plan.varyStance = true; plan.order = Order::InOrder;
+            const ReplyPlans plans = ReadReplyPlans(old);
+            CHECK(same(plans, MigratePlan(plan)));
+            CHECK(same(reread(plans), plans));
+            const json written = ReplyPlansJson(plans);
+            CHECK(written["order"] == 1);
+            for (const char* legacy : {"when", "blocks", "chance", "timing", "vary_stance"}) CHECK(!written.contains(legacy));
+            CHECK(written["wake"].is_object() && written["block"].is_object() && written["hit"].is_object());
+        }
+        // A newer file: each reversal read on its own, the old fields ignored.
+        const ReplyPlans split = ReadReplyPlans(json::parse(R"({"when":1,"chance":25,"order":1,
+            "wake":{"on":true,"with":3,"chance":50,"timing":-5,"vary_stance":true},"block":{"on":true,"blocks":4},"hit":{"on":false,"chance":75}})"));
+        CHECK(split[Reversal::WakeUp].on && split.by[0].source == 3 && split[Reversal::WakeUp].chance == 50 && split[Reversal::WakeUp].timing == -5 && split[Reversal::WakeUp].varyStance);
+        CHECK(split[Reversal::OnBlock].on && split.blocks == 4 && split[Reversal::OnBlock].chance == 100 && split.by[1].source == AnySlotSource);
+        CHECK(!split[Reversal::OnHit].on && split[Reversal::OnHit].chance == 75 && split.order == Order::InOrder);
+        CHECK(same(reread(split), split) && ValidReplyPlans(split));
+        // Wrong types, out of range, strings for numbers and huge numbers fall to defaults.
+        const ReplyPlans wrong = ReadReplyPlans(json::parse(R"({"wake":{"on":1,"with":9,"chance":"50","timing":61,"vary_stance":"yes"},
+            "block":{"on":true,"blocks":18446744073709551615,"chance":-9223372036854775808,"timing":1.5},"hit":"on"})"));
+        CHECK(!wrong[Reversal::WakeUp].on && wrong.by[0].source == AnySlotSource && wrong[Reversal::WakeUp].chance == 100 &&
+            wrong[Reversal::WakeUp].timing == 0 && !wrong[Reversal::WakeUp].varyStance);
+        CHECK(wrong[Reversal::OnBlock].on && wrong.blocks == 1 && wrong[Reversal::OnBlock].chance == 100 && wrong[Reversal::OnBlock].timing == 0);
+        CHECK(!wrong[Reversal::OnHit].on && ValidReplyPlans(wrong));
+        CHECK(ReadReplyPlans(json::parse(R"({"when":18446744073709551615,"blocks":-1,"chance":101})")).blocks == 1);
+        CHECK(ReadReplyPlans(json::parse(R"({"when":5})")).blocks == 2);
+        for (const json& bad : {json(), json(5), json("reply"), json::array(), json::object()}) CHECK(same(ReadReplyPlans(bad), ReplyPlans{}));
+        // A file with only the slots keeps them, the reversals off.
+        const json slotsOnly = json::parse(R"({"slots":[{"moves":"5LP","on":true,"weight":3},{"moves":"","on":true},"bad",{"moves":"2MK","weight":99},{"moves":"5HP","on":"yes","weight":-4}]})");
+        const ReplySlots slots = ReadReplySlots(slotsOnly);
+        CHECK(slots[0].moves == "5LP" && slots[0].on && slots[0].weight == 3);
+        CHECK(!slots[1].on && slots[2].moves.empty() && slots[3].moves == "2MK" && !slots[3].on && slots[3].weight == MaxReplyWeight);
+        CHECK(!slots[4].on && slots[4].weight == 1);
+        for (const auto& reversal : ReadReplyPlans(slotsOnly).by) CHECK(!reversal.on);
+        CHECK(ReplySlotsJson(slots).size() == static_cast<std::size_t>(SlotCount) && ReadReplySlots(json{{"slots", ReplySlotsJson(slots)}})[3].moves == "2MK");
+        CHECK(ReadReplySlots(json{{"moves", "focus"}})[0].on && ReadReplySlots(json{{"moves", "focus"}})[0].moves == MigrateReplyMoves("focus"));
+        CHECK(ReadReplySlots(json(5))[0].moves.empty());
+        // A field of another type reads as missing and never throws: moves not a string, on not a bool, slots not a list, the old moves not a string.
+        const ReplySlots oddFields = ReadReplySlots(json::parse(R"({"slots":[{"moves":5,"on":true},{"moves":"5LP","on":1},{"moves":["5LP"],"on":"true"},{"moves":null,"on":null}]})"));
+        for (int i = 0; i < 4; ++i) CHECK(oddFields[i].moves.empty() == (i != 1) && !oddFields[i].on);
+        for (const json& bad : {json::parse(R"({"slots":5,"moves":"focus"})"), json::parse(R"({"slots":"x"})"), json::parse(R"({"slots":null})")})
+            CHECK(ReadReplySlots(bad)[1].moves.empty() && !ReadReplySlots(bad)[1].on);
+        CHECK(ReadReplySlots(json::parse(R"({"slots":5,"moves":"focus"})"))[0].moves.empty() == false);
+        CHECK(ReadReplySlots(json::parse(R"({"moves":5})"))[0].moves.empty() && ReadReplySlots(json::parse(R"({"moves":["focus"]})"))[0].moves.empty());
+        // A weight of another type, a float or a number too big for an int is not read (the default 1); a negative one is held to 1.
+        const ReplySlots oddWeights = ReadReplySlots(json::parse(R"({"slots":[{"moves":"5LP","weight":"3"},{"moves":"5LP","weight":2.5},{"moves":"5LP","weight":true},
+            {"moves":"5LP","weight":-9223372036854775808},{"moves":"5LP","weight":7}]})"));
+        for (int i = 0; i < 4; ++i) CHECK(oddWeights[i].weight == 1);
+        CHECK(oddWeights[4].weight == 7);
+        // Each reversal's choices from the slots: any slot takes those on,
+        // one slot that one alone, recordings none, off none.
+        ReplySlots typed; typed[0] = {"5LP", true, 2}; typed[1] = {"2MK", false, 1}; typed[2] = {"", false, 1};
+        ReplyPlans settings; for (auto& reversal : settings.by) reversal.on = true;
+        settings.by[1].source = 1; settings.by[2].source = RecordingsSource;
+        ReplyPlans built; std::string error;
+        CHECK(BuildReplyPlans(typed, settings, built, error) && ValidReplyPlans(built));
+        CHECK(built.by[0].choices.size() == 1 && built.by[0].choices[0].weight == 2);
+        CHECK(built.by[1].choices.size() == 1 && built.by[1].choices[0].weight == 1 && built.by[2].choices.empty());
+        settings.by[1].source = 2;
+        CHECK(BuildReplyPlans(typed, settings, built, error) && built.by[1].choices.empty());
+        // Text that cannot be read stops a reversal that uses it, not one that is off.
+        typed[0].moves = "2MK > nonsense";
+        CHECK(!BuildReplyPlans(typed, settings, built, error) && !error.empty() && built.by[1].choices.empty());
+        ReplyPlans off; ReplyPlans none;
+        CHECK(BuildReplyPlans(typed, off, none, error) && none.by[0].choices.empty());
+    }
+    // How a recording starts: after standby with no countdown unless saved,
+    // a countdown only of a choice, and a round trip keeps both.
+    {
+        for (const json& bad : {json(), json(5), json::parse(R"({"start":1.0,"countdown":3.5})"), json::parse(R"({"start":null,"countdown":[3]})"),
+                 json::parse(R"({"start":2,"countdown":2})"), json::parse(R"({"start":true,"countdown":"3"})"),
+                 json::parse(R"({"start":18446744073709551615,"countdown":-1})")}) {
+            const RecordingStart start = ReadRecordingStart(bad);
+            CHECK(!start.onFirstInput && start.countdown == 0);
+        }
+        for (const bool first : {false, true})
+            for (const int seconds : CountdownChoices) {
+                RecordingStart start; start.onFirstInput = first; start.countdown = seconds;
+                const RecordingStart read = ReadRecordingStart(json::parse(RecordingStartJson(start).dump()));
+                CHECK(read.onFirstInput == first && read.countdown == seconds && ValidRecordingStart(read));
+            }
+    }
+    // The Takeover countdown: a whole number of the offered seconds, else the default.
+    {
+        const auto read = [](const char* text) { return ReadTakeoverCountdown(json::parse(text)); };
+        CHECK(read(R"({"replay":{"takeover_countdown":0}})") == 0 && read(R"({"replay":{"takeover_countdown":5}})") == 5);
+        const int fallback = sf4e::takeover::kCountInDefault;
+        for (const char* bad : {R"({"replay":{"takeover_countdown":2}})", R"({"replay":{"takeover_countdown":61}})", R"({"replay":{"takeover_countdown":-1}})",
+                 R"({"replay":{"takeover_countdown":3.0}})", R"({"replay":{"takeover_countdown":"3"}})", R"({"replay":{"takeover_countdown":true}})",
+                 R"({"replay":{"takeover_countdown":18446744073709551615}})", R"({"replay":{"takeover_countdown":-9223372036854775808}})",
+                 R"({"replay":5})", R"({"replay":{}})", R"({})", "5", "[]"})
+            CHECK(read(bad) == fallback);
+    }
+    // Shortcut Settings: everything On unless a boolean says Off; the old pad_back
+    // false is both pad shortcuts Off; a round trip keeps each flag.
+    {
+        for (const json& bad : {json(), json(5), json::parse(R"({"menu_tap":"no","hud":0,"record":null})")}) {
+            const sf4e::input::ShortcutFlags flags = ReadShortcutFlags(bad, json());
+            CHECK(flags == sf4e::input::ShortcutFlags{});
+        }
+        // Wrong-typed members, and a shortcuts that is not an object, leave every flag On.
+        for (const json& bad : {json::parse(R"({"pad_back":1,"game_menu":"false","corner_dummy":[],"corner_you":{},"play":2.5})"), json::array({false})})
+            CHECK(ReadShortcutFlags(bad, json::parse(R"({"pad_back":"no"})")) == sf4e::input::ShortcutFlags{});
+        const sf4e::input::ShortcutFlags old = ReadShortcutFlags(json(), json::parse(R"({"pad_back":false})"));
+        CHECK(!old.padBack && old.menuTap && old.gameMenu);
+        // The new place wins over the old one.
+        CHECK(ReadShortcutFlags(json::parse(R"({"pad_back":true})"), json::parse(R"({"pad_back":false})")).padBack);
+        for (int bits = 0; bits < 256; ++bits) {
+            sf4e::input::ShortcutFlags flags = sf4e::input::ShortcutFlags::FromBits(static_cast<std::uint32_t>(bits));
+            CHECK(flags.Bits() == static_cast<std::uint32_t>(bits));
+            const sf4e::input::ShortcutFlags read = ReadShortcutFlags(ShortcutFlagsJson(flags), json());
+            CHECK(read == flags);
+        }
     }
     return 0;
 }

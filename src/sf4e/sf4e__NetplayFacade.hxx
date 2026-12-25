@@ -111,6 +111,8 @@ namespace sf4e {
             bool padHeld = false;
             // The gameplay pad's Training actions' buttons (sf4e__Pad.cxx).
             input::TrainingButtons trainingButtons;
+            // Each XInput slot whose Start carries an attack in Ember's layout (gamepads::StartFights).
+            std::array<bool, 4> startFights{};
             // Retain the detected brand to preview Automatic before autosave.
             gamepads::PromptBrand gameplayBrand, promptBrand;
             gamepads::SetupSnapshot padSetup;
@@ -205,8 +207,6 @@ namespace sf4e {
 			bool settingsPending = false;
             int selectedDelay=2, recommendedDelay=-1;
             bool autoDelayMeasured=false;
-            // The opponent's Ready delay, or -1 until they Ready.
-            int opponentDelay=-1;
             bool delayLocked=false, canProbe=false, canApplyDelay=false;
             std::string probeStatus;
             RouteKind probeRoute=RouteKind::Unknown;
@@ -235,6 +235,9 @@ namespace sf4e {
 			int localSlot = -1;
 			bool offlineRequested = false;
 			bool hostPublicRoom = false;
+			// Its control panel's newest table ask (ShellView::streamTableAsked).
+			int streamTableAsked = 0;
+			std::uint64_t streamTableSequence = 0;
 			std::string displayName;
 			std::string invitation;
 			// The room's short link once the helper has one; see IrohRoom.
@@ -419,6 +422,9 @@ namespace sf4e {
 		// The WIN this result brings up may restart the battle in place: the
 		// table offers instant rematches and the result leaves its set open.
 		bool RematchInPlaceOffered(room::MatchResult result);
+		// The game this PC plays or watches now: the entered battle and the
+		// games played in place before it.
+		room::GameRef CurrentGame();
 		// The room has committed the end of the current match (any result).
 		// Notices about losing that match's stream or peer are moot then.
 		bool IsRuntimeMatchEndCommitted();

@@ -3,8 +3,8 @@
 #include "../netplay/SettingsStore.hxx"
 #include "../netplay/SettingsWriter.hxx"
 #include "../netplay/RoomPreferences.hxx"
-#include "../netplay/InputDelayPreference.hxx"
 #include "../netplay/MatchHudPreference.hxx"
+#include "../netplay/PlayerPreferencesLoad.hxx"
 #include "../netplay/JsonFileStore.hxx"
 #include "../platform/DurableFile.hxx"
 #include "../netplay/BoolPreferenceJson.hxx"
@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <functional>
 #include <iterator>
+#include <thread>
 
 #include "test_support.hxx"
 #include "temp_root.hxx"
@@ -41,85 +42,6 @@ static std::string Read(const Path& path) {
     std::ifstream file(path, std::ios::binary);
     CHECK(file.good());
     return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
-}
-
-// A profile's input delay as the launcher and the game both load it from a
-// fresh settings folder holding `saved` (InputDelayPreference.hxx).
-static sf4e::netplay::PlayerPreferences LoadDelay(const Path& root, const std::wstring& name, const Json& saved) {
-    const auto folder = root / name;
-    CHECK(std::filesystem::create_directory(folder));
-    SettingsStore store(folder.wstring());
-    std::string error;
-    CHECK(store.SaveLauncher(saved, error));
-    Json loaded;
-    CHECK(store.LoadLauncher(loaded, error));
-    sf4e::netplay::PlayerPreferences value;
-    sf4e::netplay::ReadInputDelayPreference(loaded, value);
-    return value;
-}
-
-// Auto is kept apart from the number, so a saved 0 and Auto never stand for
-// one another. Each case is a settings folder as that version left it.
-static void InputDelayMigrations(const Path& root) {
-    using sf4e::netplay::PlayerPreferences;
-    // 1.0.x saved 0 with no Auto flag: Auto, as it has loaded since 1.1.0,
-    // never a chosen 0. Auto never readies with the number beside it.
-    const auto zero = LoadDelay(root, L"delay-zero", {{"inputDelay", 0}});
-    CHECK(zero.autoInputDelay && zero.Valid());
-    // 1.0.x saved a number: Auto until a number is chosen again; the number is kept.
-    const auto four = LoadDelay(root, L"delay-four", {{"inputDelay", 4}});
-    CHECK(four.autoInputDelay && four.inputDelay == 4 && four.Valid());
-    // Auto chosen, or a new profile saved: Auto, whatever number sits beside it.
-    const auto automatic = LoadDelay(root, L"delay-auto", {{"inputDelay", 1}, {"autoInputDelay", true}});
-    CHECK(automatic.autoInputDelay && automatic.inputDelay == 1);
-    // A number chosen after Auto existed stays that number, 0 included: the
-    // flag tells a chosen 0 from a 1.0.x one.
-    for (int chosen : {0, 1, 2, 3, sf4e::MaximumInputDelay}) {
-        const auto manual = LoadDelay(root, L"delay-chosen-" + std::to_wstring(chosen), {{"inputDelay", chosen}, {"autoInputDelay", false}});
-        CHECK(!manual.autoInputDelay && manual.inputDelay == chosen && manual.Valid());
-    }
-    // An earlier build let a fighter choose up to the wire ceiling: those
-    // load as the choice limit, in the game and in the launcher.
-    for (int saved = sf4e::MaximumInputDelay + 1; saved <= sf4e::InputDelayWireCeiling; ++saved) {
-        const auto clamped = LoadDelay(root, L"delay-saved-" + std::to_wstring(saved), {{"inputDelay", saved}, {"autoInputDelay", false}});
-        CHECK(!clamped.autoInputDelay && clamped.inputDelay == sf4e::MaximumInputDelay && clamped.Valid());
-        CHECK(sf4e::netplay::ReadSavedInputDelay({{"inputDelay", saved}}) == sf4e::MaximumInputDelay);
-    }
-    // A value the game never writes under autoInputDelay is Auto.
-    const auto odd = LoadDelay(root, L"delay-odd", {{"inputDelay", 3}, {"autoInputDelay", 0}});
-    CHECK(odd.autoInputDelay && odd.inputDelay == 3);
-    // Out of range, a fraction or the wrong type is the default number, never
-    // 0, even where a careless conversion would truncate or wrap to 0.
-    for (const Json& malformed : {Json(99), Json(-1), Json(11), Json(256), Json(4294967296LL), Json(-4294967296LL),
-             Json(18446744073709551615ULL), Json(0.0), Json(0.7), Json(1.5), Json("0"), Json("3"), Json(false), Json(nullptr), Json::array({0})}) {
-        PlayerPreferences fallback;
-        fallback.inputDelay = 7;
-        sf4e::netplay::ReadInputDelayPreference({{"inputDelay", malformed}, {"autoInputDelay", false}}, fallback);
-        CHECK(fallback.inputDelay == sf4e::DefaultInputDelay && !fallback.autoInputDelay);
-        CHECK(sf4e::netplay::ReadSavedInputDelay({{"inputDelay", malformed}}) == sf4e::DefaultInputDelay);
-    }
-    // The launcher's reader: a chosen 0 is 0, and a settings file that is not an object is the default.
-    CHECK(sf4e::netplay::ReadSavedInputDelay({{"inputDelay", 0}, {"autoInputDelay", false}}) == 0);
-    CHECK(sf4e::netplay::ReadSavedInputDelay(Json::array()) == sf4e::DefaultInputDelay);
-    PlayerPreferences missing;
-    missing.inputDelay = 7;
-    sf4e::netplay::ReadInputDelayPreference({{"autoInputDelay", false}}, missing);
-    CHECK(missing.inputDelay == sf4e::DefaultInputDelay && !missing.autoInputDelay);
-    // Auto's style loads only as a style this build knows; anything else is Balanced.
-    for (const Json style : {Json(1), Json(2)}) {
-        PlayerPreferences styled; sf4e::netplay::ReadInputDelayPreference({{"autoDelayStyle", style}}, styled);
-        CHECK(styled.autoDelayStyle == style.get<int>());
-    }
-    for (const Json style : {Json(3), Json(-1), Json(1.5), Json("2"), Json(18446744073709551615ull)}) {
-        PlayerPreferences styled; styled.autoDelayStyle = 2; sf4e::netplay::ReadInputDelayPreference({{"autoDelayStyle", style}}, styled);
-        CHECK(styled.autoDelayStyle == 0);
-    }
-    // Saving and loading keeps each choice as it was: the game writes both keys.
-    for (const bool on : {true, false}) for (int number : {0, 1, 3}) {
-        const auto again = LoadDelay(root, L"delay-round-" + std::to_wstring(on) + L"-" + std::to_wstring(number),
-            {{"inputDelay", number}, {"autoInputDelay", on}});
-        CHECK(again.autoInputDelay == on && again.inputDelay == number);
-    }
 }
 
 static std::size_t Entries(const Path& folder) {
@@ -217,7 +139,7 @@ static void BoolPreferenceRoundTrips(const Path& root) {
         {"welcomed", &PlayerPreferences::welcomed, true},
         {"roomShowMembers", &PlayerPreferences::roomShowMembers, true}, {"roomShowChat", &PlayerPreferences::roomShowChat, true},
         {"roomTableGrid", &PlayerPreferences::roomTableGrid, false}, {"roomCharacterPictures", &PlayerPreferences::roomCharacterPictures, true},
-        {"chatFilter", &PlayerPreferences::chatFilter, true},
+        {"chatFilter", &PlayerPreferences::chatFilter, true}, {"chatResults", &PlayerPreferences::chatResults, true},
         {"matchFrameMeter", &PlayerPreferences::matchFrameMeter, false}, {"backgroundPlay", &PlayerPreferences::backgroundPlay, false},
         {"lowerInputLag", &PlayerPreferences::lowerInputLag, false}, {"lowerKeyboardLag", &PlayerPreferences::lowerKeyboardLag, false},
         {"fasterDisplay", &PlayerPreferences::fasterDisplay, true}, {"borderless", &PlayerPreferences::borderless, false},
@@ -301,6 +223,9 @@ static void ButtonPromptRoundTrips(const Path& root) {
             Json(1.5),Json("Xbox"),Json(false),Json(nullptr),Json::array({1})})
         CHECK(netplay::ReadButtonPrompts({{"buttonPrompts",bad}})==gamepads::ButtonPrompts::Automatic);
     netplay::PlayerPreferences invalid; invalid.buttonPrompts=static_cast<gamepads::ButtonPrompts>(4); CHECK(!invalid.Valid());
+    // A pad's stored View or Start holding a bit outside the fight functions is as invalid as a profile's.
+    netplay::PlayerPreferences badSystem; badSystem.buttonLayouts.emplace_back(); CHECK(badSystem.Valid());
+    badSystem.buttonLayouts[0].system[gamepads::StartButton]=0x1000u; CHECK(!badSystem.Valid());
 }
 
 // The country is kept in the netplay section as "auto", "hidden" or a code;
@@ -463,11 +388,16 @@ static void ControllerLayerRoundTrip(const Path& root) {
     CHECK(store.LoadLauncher(saved, error) && saved["controllerMappings"]["guid"] == "mapping");
     CHECK(sf4e::netplay::ReadControllerMappings(saved).at("guid") == "mapping");
     CHECK(sf4e::netplay::ReadControllerMappings({{"deviceType", 0}, {"deviceIdx", 2}}).empty());
-    const std::vector<sf4e::gamepads::StoredLayout> layouts = {{{"guid", "serial", "path", "Pad"}, sf4e::gamepads::DefaultLayout, 1234}};
+    const std::vector<sf4e::gamepads::StoredLayout> layouts = {{{sf4e::gamepads::DefaultLayout}, {"guid", "serial", "path", "Pad"}, 1234}};
     CHECK(store.SaveLauncher({{"buttonLayouts", sf4e::gamepads::LayoutsToJson(layouts)}}, error));
     CHECK(store.LoadLauncher(saved, error));
     CHECK(sf4e::gamepads::ReadLayouts(saved, [](unsigned, sf4e::gamepads::LayoutLoadError) {}) == layouts);
     CHECK(store.LoadOverlay(saved, error) && !saved.contains("buttonLayouts"));
+    sf4e::gamepads::LayoutProfiles profiles; profiles[4] = sf4e::gamepads::LayoutProfile{sf4e::gamepads::LayoutPresets[1].buttons};
+    CHECK(store.SaveLauncher({{"layoutProfiles", sf4e::gamepads::ProfilesToJson(profiles)}}, error));
+    CHECK(store.LoadLauncher(saved, error) && sf4e::gamepads::ReadProfiles(saved) == profiles);
+    CHECK(Json::parse(Read(root / L"controller-layer" / L"settings.json"))["netplay"].contains("layoutProfiles"));
+    CHECK(store.LoadOverlay(saved, error) && !saved.contains("layoutProfiles"));
     CHECK(store.SaveLauncher({{"controllerLayer", false}, {"controllerMappings", Json::object()}}, error));
     CHECK(store.LoadOverlay(saved, error) && saved["controllerLayer"] == false);
     CHECK(store.LoadLauncher(saved, error) && saved["controllerMappings"].empty());
@@ -518,7 +448,7 @@ int main() {
     const Json launcher = {{"displayName", "Saved player"}, {"inputDelay", 3}, {"roundCount", 7},
         {"roundTimeIntegral", 300}, {"editionSelect", 1}, {"sessionPort", 23456},
         {"relayHostSecret", "old-test-secret"}, {"relayRoomCode", "OLD1"}, {"relaySessionPort", 30001},
-        {"unknownPreference", "retain"}, {"buttonLayouts", sf4e::gamepads::LayoutsToJson({{{"migration-guid", "", "migration-path", "Pad"}, sf4e::gamepads::DefaultLayout, 12}})}};
+        {"unknownPreference", "retain"}, {"buttonLayouts", sf4e::gamepads::LayoutsToJson({{{sf4e::gamepads::DefaultLayout}, {"migration-guid", "", "migration-path", "Pad"}, 12}})}};
     const Json overlay = {{"diagnostics", {{"heapCheckInterval", 1}}}, {"stageID", 12}, {"lobby", {{"charaID", 23}, {"color", 7}}},
         {"mainMenu", {{"p2", {{"charaID", 9}}}}}, {"device", {{"idx", 2}, {"type", 1}}}};
     Write(path / L"config.json", launcher.dump(4));
@@ -575,6 +505,16 @@ int main() {
     CHECK(ReadMatchHudNameOffset({{"matchHudNameOffset",60}})==60&&ReadMatchHudNameOffset({{"matchHudNameOffset",-60}})==-60);
     CHECK(ReadMatchHudNameOffset({{"matchHudNameOffset",4294967298ull}})==0&&ReadMatchHudNameOffset({{"matchHudNameOffset",-4294967294ll}})==0);
     CHECK(ReadMatchHudNameOffset({{"matchHudNameOffset",18446744073709551615ull}})==0&&ReadMatchHudNameOffset({{"matchHudNameOffset",2.0}})==0);
+    // Training controls width: Auto by default; a saved share loads as saved, anything else as Auto.
+    CHECK(discordDefaults.trainingWidth==sf4e::netplay::TrainingWidthAuto);
+    discordDefaults.trainingWidth=42;CHECK(!discordDefaults.Valid());
+    discordDefaults.trainingWidth=85;CHECK(!discordDefaults.Valid());
+    discordDefaults.trainingWidth=60;CHECK(discordDefaults.Valid());
+    discordDefaults.trainingWidth=sf4e::netplay::TrainingWidthAuto;
+    for(const auto& [saved,loaded]:std::vector<std::pair<Json,int>>{{60,60},{80,80},{0,0},{42,0},{35,0},{90,0},{"60",0}}){
+        sf4e::netplay::PlayerPreferences read;
+        CHECK(sf4e::netplay::LoadPlayerPreferences(Json{{"trainingWidth",saved}},read)&&read.trainingWidth==loaded);
+    }
     discordDefaults.matchHudAnchor=-1;CHECK(!discordDefaults.Valid());
     discordDefaults.matchHudAnchor=sf4e::netplay::MaxMatchHudAnchor+1;CHECK(!discordDefaults.Valid());
     discordDefaults.matchHudAnchor=4;CHECK(discordDefaults.Valid());
@@ -629,7 +569,7 @@ int main() {
     CHECK(discordDefaults.discordPresence && discordDefaults.discordInvites);
     CHECK(!discordDefaults.sendProblemReports && !result.value("sendProblemReportsWithDump",false));
     CHECK(discordDefaults.inputDelay == 2);
-    discordDefaults.inputDelay = 0; CHECK(discordDefaults.Valid());
+    discordDefaults.inputDelay = 0; CHECK(!discordDefaults.Valid());
     discordDefaults.inputDelay = 1; CHECK(discordDefaults.Valid());
     discordDefaults.inputDelay = sf4e::MaximumInputDelay; CHECK(discordDefaults.Valid());
     discordDefaults.inputDelay = sf4e::MaximumInputDelay + 1; CHECK(!discordDefaults.Valid());
@@ -722,6 +662,21 @@ int main() {
     CHECK(fresh.LoadLauncher(result, error) && result.empty());
     CHECK(fresh.LoadOverlay(result, error) && result.empty());
     CHECK(!SettingsStore(L"").LoadLauncher(result, error));
+
+    // A read that meets the lock for a moment waits it out: the game's start
+    // read of the saved settings gave up, left the pads and preferences on
+    // defaults for the session, and the next save wrote those over the file.
+    {
+        const auto briefPath = root / L"brief-lock";
+        SettingsStore briefStore(briefPath.wstring());
+        CHECK(briefStore.SaveLauncher({{"displayName", "Held"}}, error));
+        HANDLE held = CreateFileW((briefPath / L"settings.lock").c_str(), GENERIC_READ | GENERIC_WRITE,
+            0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        CHECK(held != INVALID_HANDLE_VALUE);
+        std::thread release([&] { Sleep(200); CloseHandle(held); });
+        CHECK(briefStore.LoadLauncher(result, error) && result["displayName"] == "Held");
+        release.join();
+    }
 
     // Hold the cross-process lock while the UI submits many edits. They remain
     // bounded in one pending slot; releasing the lock lets the latest one save.
@@ -939,18 +894,25 @@ int main() {
             CHECK(!sf4e::netplay::ReadRoomPreferences(bad, read));
         }
     }
-    // The last public room's type and template, for a stream PC: written only
-    // when not Classic or none, and a type past King is refused.
+    // The last public room's type and template, and the table a stream PC is
+    // locked to: written only when not Classic, none or 0, and a type past
+    // King or a table past the last is refused.
     {
         CHECK(!result["roomDefaults"].contains("publicType") && !result["roomDefaults"].contains("publicTemplate"));
         auto last = defaults;
-        last.publicRoomType = sf4e::room::RoomType::King; last.publicRoomTemplate = "Stream"; last.publicArcadeTables = 1;
+        last.publicRoomType = sf4e::room::RoomType::King; last.publicRoomTemplate = "Stream"; last.publicArcadeTables = 1; last.streamTable = 3;
         const Json document{{"roomDefaults", sf4e::netplay::RoomPreferences(last)}};
         sf4e::netplay::PlayerPreferences read;
-        CHECK(sf4e::netplay::ReadRoomPreferences(document, read) && read.publicRoomType == sf4e::room::RoomType::King && read.publicRoomTemplate == "Stream" && read.publicArcadeTables == 1);
+        CHECK(sf4e::netplay::ReadRoomPreferences(document, read) && read.publicRoomType == sf4e::room::RoomType::King && read.publicRoomTemplate == "Stream" && read.publicArcadeTables == 1 && read.streamTable == 3);
+        CHECK(!result["roomDefaults"].contains("streamTable"));
         auto bad = document;
         bad["roomDefaults"]["publicType"] = 3;
         CHECK(!sf4e::netplay::ReadRoomPreferences(bad, read));
+        for (const Json& invalid : {Json(9), Json(-1), Json("3")}) {
+            bad = document;
+            bad["roomDefaults"]["streamTable"] = invalid;
+            CHECK(!sf4e::netplay::ReadRoomPreferences(bad, read));
+        }
     }
     for (const Json& invalid : {Json{{"capacity", 17}}, Json{{"capacity", 258}}, Json{{"capacity", 2.5}},
         Json{{"format", 257}}, Json{{"format", 11}}, Json{{"rotation", -1}}, Json{{"rotation", 3}}, Json{{"name", std::string(65, 'x')}}, Json{{"public", "yes"}},
@@ -960,7 +922,6 @@ int main() {
         CHECK(restored.roomName == "Friday room" && restored.roomCapacity == 12);
     }
     CHECK(restored.Valid());
-    InputDelayMigrations(root);
     DurableFiles(root);
     BoolPreferenceRoundTrips(root);
     ButtonPromptRoundTrips(root);

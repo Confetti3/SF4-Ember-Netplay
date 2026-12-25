@@ -1,4 +1,5 @@
 #include "../netplay/PlayerPreferencesLoad.hxx"
+#include "../netplay/InputDelayPreference.hxx"
 #include "test_support.hxx"
 #include <iterator>
 
@@ -19,10 +20,13 @@ static void EveryPreferenceCompared() {
         {"inputDelay", [](PlayerPreferences& p) { p.inputDelay += 1; }},
         {"autoInputDelay", [](PlayerPreferences& p) { p.autoInputDelay = false; }},
         {"autoDelayStyle", [](PlayerPreferences& p) { p.autoDelayStyle = 1; }},
+        {"opponentDelay", [](PlayerPreferences& p) { p.opponentDelay = 4; }},
         {"buttonPrompts", [](PlayerPreferences& p) { p.buttonPrompts = decltype(p.buttonPrompts)::Nintendo; }},
         {"controllerMappings", [](PlayerPreferences& p) { p.controllerMappings["guid"] = "mapping"; }},
         {"buttonLayouts", [](PlayerPreferences& p) { sf4e::gamepads::StoredLayout layout; layout.identity.guid = "guid"; p.buttonLayouts.push_back(layout); }},
+        {"layoutProfiles", [](PlayerPreferences& p) { p.layoutProfiles[2] = sf4e::gamepads::LayoutProfile{}; }},
         {"matchHudSize", [](PlayerPreferences& p) { p.matchHudSize = 2; }},
+        {"panelKey", [](PlayerPreferences& p) { p.panelKey = 3; }},
         {"matchHudAnchor", [](PlayerPreferences& p) { p.matchHudAnchor = 1; }},
         {"pictureSpot", [](PlayerPreferences& p) { p.pictureSpot = 1; }},
         {"pictureMode", [](PlayerPreferences& p) { p.pictureMode = PictureOff; }},
@@ -34,7 +38,10 @@ static void EveryPreferenceCompared() {
         {"matchHudNameOffset", [](PlayerPreferences& p) { p.matchHudNameOffset = 10; }},
         {"readySoundVolume", [](PlayerPreferences& p) { p.readySoundVolume = 50; }},
         {"interfaceScale", [](PlayerPreferences& p) { p.interfaceScale = MaxInterfaceScale; }},
+        {"trainingWidth", [](PlayerPreferences& p) { p.trainingWidth = 60; }},
         {"speech", [](PlayerPreferences& p) { p.speech.enabled = !p.speech.enabled; }},
+        {"dxvk enabled", [](PlayerPreferences& p) { p.dxvk.enabled = !p.dxvk.enabled; }},
+        {"dxvk option", [](PlayerPreferences& p) { p.dxvk.maxFrameLatency = 1; }},
         {"country", [](PlayerPreferences& p) { p.country = decltype(p.country)::Hidden(); }},
         {"area", [](PlayerPreferences& p) { p.area = decltype(p.area)::Hidden(); }},
         {"fightChat scope", [](PlayerPreferences& p) { p.fightChat.scope = FightChatPreferences::Scope::Everyone; }},
@@ -58,6 +65,7 @@ static void EveryPreferenceCompared() {
         {"publicRoomType", [](PlayerPreferences& p) { p.publicRoomType = decltype(p.publicRoomType)::King; }},
         {"publicArcadeTables", [](PlayerPreferences& p) { p.publicArcadeTables = 1; }},
         {"publicRoomTemplate", [](PlayerPreferences& p) { p.publicRoomTemplate = "Stream"; }},
+        {"streamTable", [](PlayerPreferences& p) { p.streamTable = 3; }},
     };
     const PlayerPreferences base;
     CHECK(SamePreferences(base, base));
@@ -85,13 +93,67 @@ static void EveryPreferenceCompared() {
     CHECK(SamePreferences(unedited, base) && SamePreferences(base, unedited));
 }
 
+// Every room field survives Create -> template -> Create, so a new room rule cannot be saved but not applied.
+static void RoomTemplateRoundTrip() {
+    using namespace sf4e::netplay;
+    for (const bool isPublic : {false, true}) {
+        PlayerPreferences p;
+        p.roomName = "Casuals"; p.roomCapacity = 9; p.roomPublic = isPublic; p.roomDelayPolicy = sf4e::room::DelayPolicy::Shared;
+        p.roomTableCount = 3; p.roomWiredOnly = true; p.roomMaxPingMs = 80; p.roomFriendsHidden = true;
+        (isPublic ? p.publicTableRules : p.tableRules).format = sf4e::room::SetFormat::Ft5;
+        const auto saved = RoomTemplate::FromCreate(p, true, TableSetup::Same(isPublic ? p.publicTableRules : p.tableRules), "T");
+        CHECK_MSG(saved.Valid() && saved.practice == !isPublic && saved.friendsHidden, "%s", "Create's rows did not make a valid template");
+        PlayerPreferences q;
+        q.roomFriendsHidden = false;
+        saved.ApplyTo(q);
+        CHECK_MSG(q.roomName == p.roomName && q.roomCapacity == p.roomCapacity && q.roomPublic == isPublic && q.roomDelayPolicy == p.roomDelayPolicy &&
+            q.roomTableCount == 3 && q.roomWiredOnly && q.roomMaxPingMs == 80 && (isPublic ? q.publicTableRules : q.tableRules) == (isPublic ? p.publicTableRules : p.tableRules), "%s", "A room field did not survive the template");
+        CHECK_MSG(q.roomFriendsHidden == !isPublic, "%s", "Hidden was not kept for a private template only");
+    }
+    PlayerPreferences keeps;
+    keeps.roomFriendsHidden = true;
+    RoomTemplate pub;
+    pub.isPublic = true;
+    pub.ApplyTo(keeps);
+    CHECK_MSG(keeps.roomFriendsHidden, "%s", "A public template reset the player's Hidden default");
+}
 int main() {
+RoomTemplateRoundTrip();
     EveryPreferenceCompared();
+    // The opponent's least delay is saved and read back as chosen (the game
+    // reads the delays apart, NetplayRuntime: ReadInputDelayPreference).
+    for (const int asked : {sf4e::SafeOpponentDelayChoice, 1, 3, sf4e::MaximumInputDelay}) {
+        PlayerPreferences saved; saved.opponentDelay = asked;
+        PlayerPreferences again; again.opponentDelay = 3;
+        sf4e::netplay::ReadInputDelayPreference(sf4e::netplay::PlayerPreferencesJson(saved), again);
+        CHECK(again.opponentDelay == asked);
+    }
     // A profile of readable settings loads without complaint.
     {
         PlayerPreferences value;
         CHECK(LoadPlayerPreferences({{"readySound", false}, {"matchHudSize", 2}, {"readySoundVolume", 50}, {"mainFighter", 5}, {"interfaceScale", 1.5}}, value));
         CHECK(!value.readySound && value.matchHudSize == 2 && value.readySoundVolume == 50 && value.mainFighter == 5 && value.interfaceScale == 1.5f);
+    }
+    // The panel key: Home when nothing is saved (a profile from before the setting), the saved key when it is one of the
+    // list, Home again for a value outside it or of the wrong type, and it survives a save and a load.
+    {
+        PlayerPreferences value;
+        CHECK(LoadPlayerPreferences(Json::object(), value) && value.panelKey == 0 && std::string(sf4e::netplay::PanelKeyName(value.panelKey)) == "Home");
+        PlayerPreferences earlier;
+        CHECK(LoadPlayerPreferences({{"matchHudSize", 1}}, earlier) && std::string(sf4e::netplay::PanelKeyName(earlier.panelKey)) == "Home");
+        CHECK(LoadPlayerPreferences({{"panelKey", 3}}, value) && value.panelKey == 3);
+        for (const Json bad : {Json(-1), Json(sf4e::netplay::PanelKeyCount), Json(99), Json("End"), Json(1.5)}) {
+            PlayerPreferences other;
+            LoadPlayerPreferences({{"panelKey", bad}}, other);
+            CHECK_MSG(other.panelKey == 0, "%s", bad.dump().c_str());
+        }
+        PlayerPreferences chosen;
+        chosen.panelKey = 2;
+        PlayerPreferences back;
+        CHECK(LoadPlayerPreferences(PlayerPreferencesJson(chosen), back) && back.panelKey == 2);
+        CHECK(chosen.InvalidPart().empty());
+        chosen.panelKey = sf4e::netplay::PanelKeyCount;
+        CHECK(!chosen.InvalidPart().empty());
     }
     // A setting of the wrong type keeps its own default; every setting after it still loads.
     {

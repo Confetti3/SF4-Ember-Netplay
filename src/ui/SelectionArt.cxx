@@ -3,6 +3,7 @@
 #include "../common/FighterCatalog.hxx"
 #include "../common/Inflate.hxx"
 #include "../common/StageCatalog.hxx"
+#include "../platform/BgraImage.hxx"
 #include "../platform/GameThemes.hxx"
 #include "../platform/Utf8.hxx"
 #include <windows.h>
@@ -168,8 +169,6 @@ Pixels Decode(IWICImagingFactory* factory, const std::string& key, const std::ve
         ComPtr<IWICStream> stream;
         ComPtr<IWICBitmapDecoder> decoder;
         ComPtr<IWICBitmapFrameDecode> frame;
-        ComPtr<IWICBitmapScaler> scaler;
-        ComPtr<IWICFormatConverter> converter;
         UINT width = 0, height = 0;
         ComPtr<IWICBitmapSource> image = PlainDds(factory, bytes);
         if (!image && SUCCEEDED(hr = factory->CreateStream(&stream)) &&
@@ -184,27 +183,10 @@ Pixels Decode(IWICImagingFactory* factory, const std::string& key, const std::ve
         }
         // NativeSide: an atlas, whose cells are addressed in its own pixels, is
         // converted at its own size and never goes through the scaler.
-        if (side != NativeSide) {
-            const double ratio = (std::min)(1.0, double(side) / (std::max)(width, height));
-            width = (std::max)(1u, static_cast<UINT>(width * ratio));
-            height = (std::max)(1u, static_cast<UINT>(height * ratio));
-            if (FAILED(hr = factory->CreateBitmapScaler(&scaler)) ||
-                FAILED(hr = scaler->Initialize(image.Get(), width, height, WICBitmapInterpolationModeFant))) {
-                pixels.Fail(path, "scale " + Hex(hr));
-                continue;
-            }
-        }
-        IWICBitmapSource* source = side == NativeSide ? image.Get() : scaler.Get();
-        if (FAILED(hr = factory->CreateFormatConverter(&converter)) ||
-            FAILED(hr = converter->Initialize(source, GUID_WICPixelFormat32bppBGRA,
-                WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom))) {
-            pixels.Fail(path, "convert " + Hex(hr));
+        const char* step = "";
+        if (FAILED(hr = platform::FitBgra(factory, image.Get(), side, width, height, pixels.bgra, step))) {
+            pixels.Fail(path, std::string(step) + " " + Hex(hr));
             continue;
-        }
-        pixels.bgra.resize(width * height * 4);
-        if (FAILED(hr = converter->CopyPixels(nullptr, width * 4, static_cast<UINT>(pixels.bgra.size()), pixels.bgra.data()))) {
-            pixels.Fail(path, "copy " + Hex(hr));
-            pixels.bgra.clear(); continue;
         }
         pixels.width = width; pixels.height = height;
         pixels.outcome = Outcome::Decoded;
@@ -484,21 +466,15 @@ void SelectionArt::Pump() {
         }
         entry.measured = std::move(pixels.measured);
         ComPtr<IDirect3DTexture9> texture;
-        HRESULT hr = state.device->CreateTexture(pixels.width, pixels.height, 1, 0, D3DFMT_A8R8G8B8,
-            D3DPOOL_MANAGED, &texture, nullptr);
-        if (FAILED(hr)) { state.Failed(entry, pixels.key, Outcome::Failed, "CreateTexture " + Hex(hr)); continue; }
-        D3DLOCKED_RECT locked{};
-        if (FAILED(hr = texture->LockRect(0, &locked, nullptr, 0))) {
-            state.Failed(entry, pixels.key, Outcome::Failed, "LockRect " + Hex(hr)); continue;
+        const char* step = "";
+        const HRESULT hr = platform::BgraTexture(state.device.Get(), pixels.width, pixels.height, pixels.bgra.data(), &texture, step);
+        if (FAILED(hr)) {
+            state.Failed(entry, pixels.key, Outcome::Failed, std::string(step) + " " + Hex(hr)); continue;
         }
         entry.state = Impl::State::Ready;
         // A later candidate stood in for one that exists but failed, such as
         // the packaged cutout for an unreadable game portrait. Say so once.
         if (!pixels.failure.empty() && state.log) state.log("Selection art " + pixels.key + " uses a fallback: " + pixels.failure);
-        for (UINT row = 0; row < pixels.height; ++row)
-            std::memcpy(static_cast<unsigned char*>(locked.pBits) + row * locked.Pitch,
-                        pixels.bgra.data() + row * pixels.width * 4, pixels.width * 4);
-        texture->UnlockRect(0);
         entry.texture = std::move(texture); entry.width = pixels.width; entry.height = pixels.height;
         // Fit the painted portrait, rather than its large transparent canvas.
         // The source pixels stay unchanged; only the UI's texture coordinates differ.

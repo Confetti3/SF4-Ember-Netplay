@@ -46,6 +46,19 @@ struct Bench {
     }
     bool OldKept() const { return SameRaws(session.Slot(0), {0x10, 0x20}) && session.Bank().On(0); }
     bool Answered(std::uint64_t id, bool expected) const { bool accepted = !expected; return acks.Find(id, accepted) && accepted == expected; }
+    // An update with the controls open: commands run, no frame is read, as in a pause.
+    void UpdateMenu() {
+        std::deque<Command> taken; std::vector<std::uint64_t> replaced;
+        queue.Take(taken, replaced);
+        RunBatch(PrepareBatch(taken, replaced, view().generation), acks, [&](const Command& command) { return session.Apply(command); });
+        if (PlanInput(view(), true).read) Require(false, "The open controls read the pad");
+    }
+    // How a recording starts from now on.
+    bool Start(bool onFirstInput, int countdown) {
+        Command command; command.action = Action::RecordingStart; command.generation = view().generation;
+        command.start.onFirstInput = onFirstInput; command.start.countdown = countdown;
+        return session.Apply(command);
+    }
     // Standby, then a recording of the pad's presses, one per update.
     void Record(std::initializer_list<unsigned> presses) {
         Send(Action::AdvanceRecording); Update();
@@ -199,6 +212,69 @@ int main() {
             Require(bench.session.Slot(0).empty(), "The closed battle kept its slots in the session");
             bench.session.Enter(banks.Attach(7)); bench.session.SetReady(true);
             Require(bench.view().lengths[0] == 3 && bench.view().on[0], "A recording under way at the close was not kept for the next battle");
+        }
+        {
+            // On first input: the standby press arms the recording, neutral
+            // frames record nothing, and it begins with the first input.
+            Bench bench;
+            Require(bench.Start(true, 0), "On first input was refused");
+            bench.Send(Action::AdvanceRecording); bench.Update();
+            Require(bench.view().mode == Mode::Standby && bench.view().armed && bench.view().countdown == 0, "The standby press did not arm the recording");
+            for (int i = 0; i < 5; ++i) bench.Update();
+            Require(bench.view().mode == Mode::Standby && bench.view().cursor == 0, "Neutral frames began the recording");
+            bench.Update(0x40);
+            Require(bench.view().mode == Mode::Recording && bench.view().cursor == 1 && !bench.view().armed, "The first input did not begin the recording with it");
+            bench.Update(0); bench.Update(0x20);
+            bench.Send(Action::AdvanceRecording); bench.Update();
+            Require(bench.view().mode == Mode::Idle && SameRaws(bench.session.Slot(0), {0x40, 0, 0x20}), "The recording did not keep the first input on");
+            // A press while armed begins it at once.
+            bench.Send(Action::AdvanceRecording); bench.Update();
+            bench.Send(Action::AdvanceRecording); bench.Update();
+            Require(bench.view().mode == Mode::Recording, "A press while armed did not begin the recording");
+        }
+        {
+            // A countdown is counted in simulated frames: 3 s is 180 of them,
+            // held while none is simulated, and the recording begins as it ends.
+            Bench bench;
+            Require(!bench.Start(false, 2) && !bench.Start(false, -1) && bench.Start(false, 3), "A countdown that is no choice was taken, or 3 s refused");
+            bench.Send(Action::AdvanceRecording); bench.Update();
+            Require(bench.view().mode == Mode::Standby && bench.view().countdown == 0 && !bench.view().armed, "The first press of After standby was not plain standby");
+            bench.Send(Action::AdvanceRecording); bench.Update();
+            Require(bench.view().countdown == 179, "The countdown did not count the frame it began on");
+            for (int i = 0; i < 10; ++i) bench.UpdateMenu();
+            Require(bench.view().countdown == 179 && bench.view().mode == Mode::Standby, "The countdown ran with no frame simulated");
+            for (int i = 0; i < 178; ++i) bench.Update(i == 100 ? 0x40 : 0);
+            Require(bench.view().mode == Mode::Standby && bench.view().countdown == 1, "The recording began before 180 frames");
+            bench.Update(0); bench.Update(0); bench.Update(0x80);
+            Require(bench.view().mode == Mode::Recording && bench.view().countdown == 0, "The recording did not begin as the countdown ended");
+            // The idle lead-in is still trimmed.
+            bench.Send(Action::AdvanceRecording); bench.Update();
+            Require(SameRaws(bench.session.Slot(0), {0x80}), "The idle lead-in after a countdown was kept");
+        }
+        {
+            // Record again, an interruption (the controls opening) or a reset cancel a countdown.
+            for (const Action cancel : {Action::AdvanceRecording, Action::Interrupt, Action::Restore}) {
+                Bench bench; bench.session.SetCheckpoint(true);
+                Require(bench.Start(false, 1), "1 s was refused");
+                bench.Send(Action::AdvanceRecording); bench.Update();
+                bench.Send(Action::AdvanceRecording); bench.Update();
+                Require(bench.view().countdown == 59, "The countdown did not start");
+                bench.Send(cancel); bench.Update();
+                Require(bench.view().mode == Mode::Idle && bench.view().countdown == 0 && bench.OldKept(), "A countdown was not cancelled");
+            }
+            // On first input with a countdown: the standby press starts it, and its end arms the recording.
+            Bench bench;
+            Require(bench.Start(true, 1), "On first input with a countdown was refused");
+            bench.Send(Action::AdvanceRecording); bench.Update();
+            Require(bench.view().mode == Mode::Standby && bench.view().countdown == 59 && !bench.view().armed, "The standby press did not start the countdown");
+            for (int i = 0; i < 59; ++i) bench.Update();
+            Require(bench.view().mode == Mode::Standby && bench.view().armed, "The countdown's end did not arm the recording");
+            bench.Update(0x40);
+            Require(bench.view().mode == Mode::Recording, "The first input after the countdown did not begin the recording");
+            // The setting outlives the battle.
+            bench.session.Reset(); bench.session.Enter(); bench.session.SetReady(true);
+            bench.Send(Action::AdvanceRecording); bench.Update();
+            Require(bench.view().countdown == 59, "A new battle forgot how a recording starts");
         }
         std::puts("Training recording checks passed.");
         return 0;

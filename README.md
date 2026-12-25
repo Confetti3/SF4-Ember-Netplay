@@ -47,11 +47,11 @@ You don't need the other files:
 - **`.sha256` files** are checksums, for checking a download.
 - **Source code (zip / tar.gz)**, which GitHub adds to every release, is the code. It is not something you can play.
 
-**Everyone in a room needs the same Ember version, spectators included.** 1.7.3 and 1.7.4 cannot share a room. If a friend can't join you, check that you both show 1.7.4 under **Settings > About**.
+**Everyone in a room needs the same Ember version, spectators included.** 1.7.3 and 1.7.4 cannot share a room. If a friend can't join you, check that you both show 1.7.4 under **Settings > System > Updates**.
 
 ### Stable and Nightly
 
-This repository publishes **Stable** releases, the ones linked above. **Nightly** builds, with the newest features before they're finished, come from the separate [Nightly repository](https://github.com/Confetti3/SF4-Ember-Netplay-Nightly/releases). Nightly players can only play rooms with other Nightly players. To switch, choose **Update channel** under **Settings > About** in Ember. Stable is the right choice unless you want to test new features.
+This repository publishes **Stable** releases, the ones linked above. **Nightly** builds, with the newest features before they're finished, come from the separate [Nightly repository](https://github.com/Confetti3/SF4-Ember-Netplay-Nightly/releases). Nightly players can only play rooms with other Nightly players. To switch, choose **Update channel** under **Settings > System > Updates** in Ember. Stable is the right choice unless you want to test new features.
 
 ## Get started
 
@@ -118,7 +118,7 @@ The right mouse button also goes back. You can choose other menu buttons for a s
 
 ## Settings and updates
 
-Ember keeps your settings in `%APPDATA%\sf4e`, so they stay through updates. **Settings > About** shows your version and has **Check for updates**, the update channel, attribution and diagnostics. Each update is checked against its SHA-256 before it installs.
+Ember keeps your settings in `%APPDATA%\sf4e`, so they stay through updates. **Settings > System > Updates** shows your version and has **Check for updates** and the update channel; **Support** beside it exports diagnostics, and **Help & about** holds the attribution. Each update is checked against its SHA-256 before it installs.
 
 **`release` is Ember's current branch.** [Legacy `main`](https://github.com/Confetti3/SF4-Ember-Netplay/tree/c6f2f1907f396c40a8542cc056e3bafa2adb3bde) keeps the old SF4 Netplay Launcher, with its [archived README](docs/archive/README-pre-ember.md). The [branch archive](docs/archive/README.md) keeps retired development branches as tagged snapshots.
 

@@ -1,4 +1,5 @@
 #pragma once
+#include "PadKind.hxx"
 #include "StallPresses.hxx"
 #include <cstdint>
 #include <cstdio>
@@ -65,6 +66,15 @@ inline unsigned NativeMenuHeld(const void* system) {
     return held;
 }
 constexpr unsigned NativeStart = 0x200;
+// Start as the game's five caches of each side hold it (+0x18 held, +0x1c
+// rising, +0x20 falling, +0x24 repeat from the menu table, +0x28 from the
+// fight table): 0x1000 in both tables, the bit whose rising edge opens the
+// native pause (StartFight.hxx). NativeStart is the pad's physical bit, which
+// the caches never hold.
+constexpr unsigned NativeCacheStart = 0x1000;
+// The cache bits kept from the game for the physical buttons a gesture owns:
+// Training's Start (TrainingPad.hxx: TrainingPadEvents::owned).
+inline unsigned GestureWithheld(std::uint32_t owned) { return (owned & PhysicalStart) ? NativeCacheStart : 0u; }
 // Start on the pad the game polls (sf4e__Pad), where it may open Ember now
 // (connected, owning the menu, nothing being captured, ControllerOpensMenu):
 // the one detector of Start's press. A press counts once, after every button

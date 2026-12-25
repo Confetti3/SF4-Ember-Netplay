@@ -15,6 +15,7 @@
 #include <nlohmann/json_fwd.hpp>
 #include "../common/QuickChat.hxx"
 
+#include "../common/GameRef.hxx"
 #include "../common/InputDelay.hxx"
 #include "../common/NetworkLink.hxx"
 #include "../common/NetworkNat.hxx"
@@ -40,7 +41,11 @@ using ActionId = std::uint64_t;
 // 3: a room can be bound to a tournament match; its table 0 then seats only
 // the bound fighters and waits for the bridge's permit before each game.
 // 4: a room has eight tables (TableCount).
-constexpr std::uint32_t ProtocolVersion = 4;
+// 5: a set's last game can go on in place to the next set (SetRecord::game),
+// and each fighter's Ready says the least delay the opponent plays at; an
+// older authority ignores that delay, and an older client refuses a table
+// holding either. Both changes were unreleased and share one number.
+constexpr std::uint32_t ProtocolVersion = 5;
 constexpr std::size_t MaximumMembers = MaxMembers;
 constexpr std::size_t MaximumRoomNameBytes = 64;
 constexpr std::size_t MaximumChatMessages = 100;
@@ -349,7 +354,7 @@ struct Member {
     // recipient like idleSeconds; zero when they are not typing.
     std::uint32_t typingMs = 0;
     // The sets this member has won and lost in the room since joining, kept
-    // by the authority as each set ends (CompleteSet). Written only when not
+    // by the authority as each set ends (RecordSet). Written only when not
     // zero, so a state without them reads as before.
     std::uint16_t setsWon = 0;
     std::uint16_t setsLost = 0;
@@ -410,8 +415,14 @@ struct SetRecord {
 	MemberId p2 = 0;
 	std::uint32_t score[2] = { 0, 0 };
 	std::uint8_t winnerSeat = 0;
+	// The game of the battle that ended the set: one battle can play several
+	// sets in place (RematchLeads).
+	std::uint32_t game = 0;
 	MemberId Winner() const { return winnerSeat == 0 ? p1 : p2; }
 	MemberId Loser() const { return winnerSeat == 0 ? p2 : p1; }
+	// The game that ended the set; none (generation 0) before any set ended.
+	GameRef Ended() const { return {generation, game}; }
+	bool EndedBy(const GameRef& ref) const { return generation && Ended() == ref; }
 };
 
 struct Table {
@@ -436,6 +447,10 @@ struct Table {
 	std::uint8_t inputDelay[2] = { 2, 2 };
 	// Each fighter's Lower input lag at Ready; off until they ready with it.
 	bool lowerLag[2] = { false, false };
+	// The least delay each fighter asked the other to play at, at Ready
+	// (room::GrantedDelay): 0 to MaximumInputDelay, or SafeOpponentDelayChoice,
+	// which it is until they ready with a number.
+	std::int8_t opponentDelay[2] = { SafeOpponentDelayChoice, SafeOpponentDelayChoice };
 	std::uint32_t score[2] = { 0, 0 };
 	// First-to-N tables: the last finished set, and how many sets in a row
 	// streakHolder has won here. The streak ends when its holder loses a set
@@ -648,6 +663,9 @@ struct Action {
 	std::uint8_t inputDelay = 2;
 	// Ready: the fighter has Lower input lag on. Written only when set.
 	bool lowerLag = false;
+	// Ready: the least delay the fighter asks the opponent to play at, or
+	// SafeOpponentDelayChoice. Written only when a number.
+	std::int8_t opponentDelay = SafeOpponentDelayChoice;
 	std::string text;
 	// Chat: the quick line sent, whose English words must be the text. Written only when set.
 	QuickLine quick = QuickLine::None;

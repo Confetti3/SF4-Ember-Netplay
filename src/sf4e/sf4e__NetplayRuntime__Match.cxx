@@ -298,7 +298,7 @@ void NotifyRuntimeMatchResult(room::MatchResult result, std::uint64_t captureFra
 void NotifyRuntimeWatchedGame(room::MatchResult result) {
 	if (!UserApp::netplay || !LocalIsSpectator() || !UserApp::netplay->watchedScoreKnown) return;
 	const int winner = result == room::MatchResult::P1Win ? 0 : result == room::MatchResult::P2Win ? 1 : -1;
-	CountWatchedGame(winner, UserApp::netplay->watchedScore);
+	CountWatchedGame(winner, UserApp::netplay->watchedGoal, UserApp::netplay->watchedScore);
 	spdlog::info("Spectator: game ended in place (outcome={}), HUD score {}-{}", static_cast<int>(result),
 		UserApp::netplay->watchedScore[0], UserApp::netplay->watchedScore[1]);
 }

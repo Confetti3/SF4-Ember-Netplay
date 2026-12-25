@@ -78,6 +78,9 @@ msgstr "游戏异常退出。请查看启动器日志（%APPDATA%\\sf4e\\logs\\l
 msgid "launcher.steam_runs_as_admin"
 msgstr "Steam 正以管理员身份运行，因此游戏无法连接到 Steam。请关闭 Steam，以普通方式重新启动后重试。以管理员身份启动 Ember 也可以，但这样不会安装更新。"
 
+msgid "launcher.start_blocked"
+msgstr "Windows 或你的杀毒软件阻止了游戏启动。请在杀毒软件中允许 Ember 文件夹和游戏文件夹，然后重试。错误编号在启动器日志 %APPDATA%\\sf4e\\logs\\launcher.log 中。"
+
 msgid "launcher.game_crashed"
 msgstr "游戏崩溃了。如愿协助修复，请选择下方的“发送此报告”。也可以自己发送 %APPDATA%\\sf4e\\logs 中的文件。"
 
@@ -522,9 +525,6 @@ msgstr "选择主角"
 msgid "screen.about"
 msgstr "帮助与关于"
 
-msgid "screen.discord"
-msgstr "Discord"
-
 msgid "screen.room_invitation"
 msgstr "房间邀请"
 
@@ -548,12 +548,6 @@ msgstr "聊天"
 
 msgid "screen.room_settings"
 msgstr "房间设置"
-
-msgid "screen.dummy_recording"
-msgstr "假想对手录制"
-
-msgid "screen.input_history"
-msgstr "输入记录"
 
 msgid "room.wait.leaving"
 msgstr "正在离开房间，等待连接关闭..."
@@ -629,9 +623,6 @@ msgstr "中继"
 
 msgid "network.relay_chip"
 msgstr "中继：{0}"
-
-msgid "network.relay_detail"
-msgstr "帮助游戏找到其他玩家的中继服务器。只有无法直连时，对战流量才会经过它。"
 
 msgid "network.relay_connected"
 msgstr "{0} · 已连接"
@@ -877,7 +868,7 @@ msgid "replays.share"
 msgstr "分享我的回放"
 
 msgid "replays.share_detail"
-msgstr "将你从现在起进行的对局连同你的名字和国家，发送到你的 bridge 的公开回放存档；对手的名字仅在对方也分享时才会显示。赛事对局始终会被分享，并显示双方玩家的名字。双方玩家都有署名的存档对局也可能在 Ember 的 YouTube 频道上展示。仅在你已登录 Discord 时分享（设置 > 在线 > Discord）。"
+msgstr "将你从现在起进行的对局连同你的名字和国家，发送到你的 bridge 的公开回放存档；对手的名字仅在对方也分享时才会显示。赛事对局始终会被分享，并显示双方玩家的名字。双方玩家都有署名的存档对局也可能在 Ember 的 YouTube 频道上展示。仅在你已登录 Discord 时分享（设置 > 账号 > 关联）。"
 
 msgid "replays.link"
 msgstr "播放链接中的录像"
@@ -1942,7 +1933,7 @@ msgid "settings.auto_delay_style"
 msgstr "Auto 风格"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Auto 如何使用连接检测。均衡：1 到 3 帧。灵敏：少一帧，0 到 2，回滚更多。流畅：多一帧，1 到 4，回滚更少。"
+msgstr "Auto 如何使用连接检测。均衡：{0} 到 {1} 帧。灵敏：少一帧，{2} 到 {3}，回滚更多。流畅：多一帧，{4} 到 {5}，回滚更少。"
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "均衡"
@@ -2036,6 +2027,195 @@ msgstr "无边框"
 
 msgid "player.borderless_detail"
 msgstr "游戏以无边框窗口填满屏幕，按屏幕原生分辨率以 16:9 绘制，在更宽或更高的屏幕上显示黑边。开启时，Alt+Enter 以及游戏自带的分辨率和全屏选项都不起作用；你在那里的选择会保留到关闭时使用。只影响这台电脑。更改将在下次启动游戏时生效。"
+
+msgid "player.vulkan"
+msgstr "Vulkan（实验性）"
+
+msgid "player.vulkan_detail"
+msgstr "DXVK 是另一种绘制游戏的方式：它把游戏的 Direct3D 9 图形转换为 Vulkan。在部分电脑上可能更流畅，与游戏在 Linux 和 Steam Deck 上的运行方式一致，还会加入性能 HUD。不影响在线对战。如果 Vulkan 无法启动，游戏会照常绘制。下次启动游戏时生效。"
+
+msgid "settings.group.vulkan"
+msgstr "Vulkan"
+
+msgid "settings.group.vulkan_options"
+msgstr "Vulkan 选项"
+
+msgid "vulkan.auto"
+msgstr "自动"
+
+msgid "vulkan.game"
+msgstr "游戏"
+
+msgid "vulkan.strict"
+msgstr "严格"
+
+msgid "vulkan.found"
+msgstr "已找到"
+
+msgid "vulkan.fps"
+msgstr "{0} fps"
+
+msgid "vulkan.hz"
+msgstr "{0} Hz"
+
+msgid "vulkan.ms"
+msgstr "{0} ms"
+
+msgid "vulkan.times"
+msgstr "{0}x"
+
+msgid "vulkan.needs_on"
+msgstr "开启 Vulkan（实验性）后才能使用。"
+
+msgid "vulkan.needs_sleep"
+msgstr "仅在 Latency sleep 为开时使用。"
+
+msgid "vulkan.in_use"
+msgstr "当前使用：{0}。"
+
+msgid "vulkan.not_in_use"
+msgstr "本次启动未使用：{0}。"
+
+msgid "vulkan.hud"
+msgstr "性能 HUD"
+
+msgid "vulkan.hud_detail"
+msgstr "性能 HUD（角落里的小浮层）：FPS 显示帧率，完整显示 DXVK 测量的全部数据。除非想查看游戏运行是否流畅，否则保持关闭。"
+
+msgid "vulkan.hud_fps"
+msgstr "FPS"
+
+msgid "vulkan.hud_full"
+msgstr "完整"
+
+msgid "vulkan.shader_cache"
+msgstr "着色器缓存"
+
+msgid "vulkan.shader_cache_detail"
+msgstr "着色器缓存（DXVK 把准备好的图形保存到磁盘），下次游玩时特效不会再卡顿。除非磁盘空间不足，否则保持开启。"
+
+msgid "vulkan.user_conf"
+msgstr "额外的 dxvk.conf 行"
+
+msgid "vulkan.user_conf_detail"
+msgstr "额外的 dxvk.conf 行（DXVK 自己的设置文件）：写在 {0} 中的任何选项都会加在 Ember 的选项之后，并优先于这里的各项。除非指南告诉你需要某个选项，否则让该文件保持为空。下次启动游戏时生效。"
+
+msgid "vulkan.game_conf_ignored"
+msgstr "{0}（其他 MOD 的 dxvk.conf）在这里开启 Vulkan 时不会被使用。若要保留，请把其中的行复制到上面的文件中。"
+
+msgid "vulkan.vsync"
+msgstr "VSync"
+
+msgid "vulkan.vsync_detail"
+msgstr "VSync（等屏幕画完再显示下一幅画面，因此没有撕裂线）保持关闭：它会增加输入延迟，并让 Ember 无法使双方的帧保持同步。想去掉撕裂线，请开启 Tear-free。"
+
+msgid "vulkan.tear_free"
+msgstr "Tear-free"
+
+msgid "vulkan.tear_free_detail"
+msgstr "Tear-free（消除画面撕裂：两帧交接处横穿画面的线），在显卡驱动允许时不会增加输入延迟。看到撕裂线时请开启；关闭时允许撕裂。"
+
+msgid "vulkan.frames_queued"
+msgstr "Max frame latency"
+
+msgid "vulkan.frames_queued_detail"
+msgstr "Max frame latency（显卡可提前准备的帧数）。1 的输入延迟最小。仅当慢速电脑上画面卡顿时才调高。"
+
+msgid "vulkan.frame_cap"
+msgstr "最大帧率"
+
+msgid "vulkan.frame_cap_detail"
+msgstr "最大帧率（DXVK 的帧数上限）。游戏始终以每秒 60 帧运行，所以对战中不会有任何变化。保持关闭；低于 120 的上限会打乱 Ember 的时序，因此不提供。"
+
+msgid "vulkan.refresh"
+msgstr "强制刷新率"
+
+msgid "vulkan.refresh_detail"
+msgstr "强制刷新率（屏幕每秒重绘的次数），用于全屏。游戏仍以每秒 60 帧运行。除非你的高刷屏幕在全屏下以错误的刷新率运行，否则保持关闭。"
+
+msgid "vulkan.fullscreen"
+msgstr "独占全屏（FSE）"
+
+msgid "vulkan.fullscreen_detail"
+msgstr "FSE，独占全屏（游戏独占整个屏幕），部分屏幕需要它才能使用 G-Sync、FreeSync 或 HDR。仅在使用这些功能时开启：Alt+Tab 可能会失效。"
+
+msgid "vulkan.latency_sleep"
+msgstr "Latency sleep"
+
+msgid "vulkan.latency_sleep_detail"
+msgstr "Latency sleep（让每帧稍晚开始以减少输入延迟）。在此 DXVK 版本中它在 SF4 里不起作用，因为游戏会自己控制帧节奏。保持自动。"
+
+msgid "vulkan.latency_tolerance"
+msgstr "Latency tolerance"
+
+msgid "vulkan.latency_tolerance_detail"
+msgstr "Latency tolerance（Latency sleep 对每帧计时的严格程度；越高越平稳，但会增加输入延迟）。仅在 Latency sleep 开启时有意义；保持 1 ms。"
+
+msgid "vulkan.gpu"
+msgstr "GPU"
+
+msgid "vulkan.gpu_detail"
+msgstr "GPU（绘制游戏的显卡芯片），用于电脑有多个时。除非游戏运行在较弱的那个上，否则保持自动。"
+
+msgid "vulkan.hide_igpu"
+msgstr "隐藏集成 GPU"
+
+msgid "vulkan.hide_igpu_detail"
+msgstr "集成 GPU（部分处理器内置的较弱显卡芯片，笔记本电脑上常见）：隐藏它可让游戏使用你真正的显卡。如果游戏在笔记本电脑上运行缓慢，请开启。"
+
+msgid "vulkan.descriptor_buffer"
+msgstr "Descriptor buffer"
+
+msgid "vulkan.descriptor_buffer_detail"
+msgstr "Descriptor buffer（DXVK 向驱动传递图形数据的较新方式）。除非开启 Vulkan 后游戏画面出错或崩溃，否则保持自动。"
+
+msgid "vulkan.auto_safe"
+msgstr "自动（安全）"
+
+msgid "vulkan.descriptor_heap"
+msgstr "Descriptor heap"
+
+msgid "vulkan.descriptor_heap_detail"
+msgstr "Descriptor heap（DXVK 把图形数据交给驱动的一种较新方式）。自动会让它保持关闭，因为在 RTX 50 和 AMD 显卡上它可能让游戏卡死。除非你显卡的指南让你打开它，否则请保持自动。"
+
+msgid "vulkan.gpl"
+msgstr "Graphics Pipeline Library"
+
+msgid "vulkan.gpl_detail"
+msgstr "Graphics Pipeline Library，GPL（把图形分成小块准备），这样首次看到的招式或特效不会卡顿。保持自动。"
+
+msgid "vulkan.anisotropy"
+msgstr "各向异性过滤"
+
+msgid "vulkan.anisotropy_detail"
+msgstr "各向异性过滤（让斜看的地面和墙壁保持清晰）。选择“游戏”时沿用游戏自身的设置。如果场景看起来模糊就调高；部分特效可能显得更柔和。"
+
+msgid "vulkan.float_emulation"
+msgstr "浮点模拟"
+
+msgid "vulkan.float_emulation_detail"
+msgstr "浮点模拟（模仿 Direct3D 9 图形的计算方式，让颜色和特效显示正确）。除非开启 Vulkan 后有东西显示不对，否则保持自动。"
+
+msgid "vulkan.reason_missing"
+msgstr "无法加载 DXVK 库"
+
+msgid "vulkan.reason_no_vulkan"
+msgstr "这台电脑没有 Vulkan 驱动"
+
+msgid "vulkan.reason_no_gpu"
+msgstr "DXVK 没有找到可用的 GPU"
+
+msgid "vulkan.reason_device"
+msgstr "DXVK 无法设置 GPU"
+
+msgid "vulkan.reason_foreign"
+msgstr "游戏文件夹里有自己的 d3d9.dll，游戏会改用它"
+
+msgid "vulkan.fallback_notice"
+msgstr "Vulkan 无法启动，因此本次游戏使用 Direct3D 9 绘制：{0}。你可以在 设置、系统 中关闭 Vulkan。"
+
+msgid "vulkan.foreign_notice"
+msgstr "Vulkan 已开启，但游戏文件夹里有自己的 d3d9.dll（其他 MOD 或 DXVK），游戏会使用它。要使用 Ember 的 Vulkan，请把它从游戏文件夹中删除。"
 
 msgid "player.actual_size"
 msgstr "实际大小"
@@ -2141,6 +2321,69 @@ msgstr "试听播报"
 
 msgid "settings.ready_sound_test_detail"
 msgstr "以此音量播放一次。"
+
+msgid "music.source"
+msgstr "音乐来源"
+
+msgid "music.source.game"
+msgstr "游戏和你的曲目"
+
+msgid "music.source.system"
+msgstr "其他应用（系统媒体）"
+
+msgid "music.source.detail"
+msgstr "系统媒体会显示这台电脑上其他应用（如音乐应用或浏览器）正在播放的内容，这些按钮可控制它。在此期间游戏音乐会暂停。Ember 从不播放或录制该应用的声音，也不会把任何内容发给其他玩家。"
+
+msgid "music.play"
+msgstr "播放"
+
+msgid "music.system.starting"
+msgstr "正在查找其他应用中的音乐"
+
+msgid "music.system.nothing"
+msgstr "其他应用中没有在播放的内容"
+
+msgid "music.system.nothing.detail"
+msgstr "在这台电脑上的其他应用（如音乐应用或浏览器）中播放音乐，它就会显示在这里。"
+
+msgid "music.system.unavailable"
+msgstr "系统媒体不可用"
+
+msgid "music.system.unavailable.wine"
+msgstr "Wine 和 Proton（Steam Deck）没有 Windows 媒体控件，因此这里无法使用系统媒体。"
+
+msgid "music.system.unavailable.windows"
+msgstr "此 Windows 没有供其他应用使用的媒体控件（Windows 10 1809 起提供），因此这里无法使用系统媒体。"
+
+msgid "music.system.untitled"
+msgstr "无标题"
+
+msgid "music.system.now.detail"
+msgstr "它在其他应用中播放，这些按钮控制该应用。仅限这台电脑。"
+
+msgid "music.system.from"
+msgstr "来自 {0}"
+
+msgid "music.system.another_app"
+msgstr "来自其他应用"
+
+msgid "music.system.playing"
+msgstr "正在播放"
+
+msgid "music.system.paused"
+msgstr "已暂停"
+
+msgid "music.system.changing"
+msgstr "正在切换曲目"
+
+msgid "music.system.stopped"
+msgstr "已停止"
+
+msgid "music.system.button.detail"
+msgstr "控制其他应用的音乐。"
+
+msgid "music.system.button.off"
+msgstr "其他应用现在不接受此按钮。"
 
 msgid "music.title"
 msgstr "音乐"
@@ -2340,6 +2583,12 @@ msgstr "菜单快捷键提示"
 msgid "settings.shortcut_hint_detail"
 msgstr "关闭 Ember 菜单时显示 F10 或 Start 几秒钟，提示如何再次打开。"
 
+msgid "settings.panel_key"
+msgstr "视频、镜头和音乐按键"
+
+msgid "settings.panel_key_detail"
+msgstr "打开和关闭视频、镜头和音乐面板的按键。默认是 Home，因为 Steam 使用 F12 截图。"
+
 msgid "settings.interface_size"
 msgstr "界面大小"
 
@@ -2533,7 +2782,7 @@ msgid "room.table_closed"
 msgstr "对战席已关闭"
 
 msgid "controller.disconnected"
-msgstr "控制器已断开。重新连接，或在设置 > 玩家与控制器中选择另一个。"
+msgstr "控制器已断开。重新连接，或在设置 > 操作中选择另一个。"
 
 msgid "controller.none"
 msgstr "请选择对战设备"
@@ -2649,6 +2898,9 @@ msgstr "重置"
 msgid "training.hint.save"
 msgstr "保存"
 
+msgid "training.hint.hold_game_menu"
+msgstr "长按打开游戏菜单"
+
 msgid "training.save_recording"
 msgstr "录制另存为"
 
@@ -2678,9 +2930,6 @@ msgstr "没有已保存的录制。"
 
 msgid "training.dummy_recording"
 msgstr "假想对手录制"
-
-msgid "training.dummy_recording.detail"
-msgstr "将 P1 的操作录制到 P2 并回放。无需更改游戏设置：录制或回放时，Ember 会让假想对手接受 P2 的输入。"
 
 msgid "training.input_history"
 msgstr "输入记录"
@@ -2712,6 +2961,261 @@ msgstr "重置位置"
 msgid "training.position.reset.detail"
 msgstr "把双方角色放回保存时的位置。"
 
+msgid "training.menu.why.not_in_fight"
+msgstr "对战开始后可用。"
+
+msgid "training.menu.why.no_position"
+msgstr "请先保存位置。"
+
+msgid "training.menu.tab.basic"
+msgstr "基本设置"
+
+msgid "training.menu.tab.dummy"
+msgstr "木桩设置"
+
+msgid "training.menu.tab.recording"
+msgstr "录制设置"
+
+msgid "training.menu.tab.reversal"
+msgstr "反击设置"
+
+msgid "training.menu.tab.display"
+msgstr "画面显示"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "木桩逼角"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "左右选择墙边。确认后把木桩放到该角落、你站在它前面，然后回到对战。"
+
+msgid "training.menu.basic.corner_you"
+msgstr "自己背角"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "左右选择墙边。确认后把你放到该角落、木桩站在你前面，然后回到对战。"
+
+msgid "training.menu.basic.wall.left"
+msgstr "左墙"
+
+msgid "training.menu.basic.wall.right"
+msgstr "右墙"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "快捷键设置"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "对战中可用的按键，以及重置和保存位置的按键。"
+
+msgid "training.menu.disp.count"
+msgstr "{0}/{1}"
+
+msgid "training.menu.disp.live"
+msgstr "实时查看"
+
+msgid "training.menu.disp.live.value"
+msgstr "按住{0}"
+
+msgid "training.menu.disp.live.detail"
+msgstr "按住{0}可隐藏此菜单并查看战斗，松开后返回。"
+
+msgid "training.menu.preview"
+msgstr "预览"
+
+msgid "training.menu.preview.meter"
+msgstr "帧数表绘制出来的样子。"
+
+msgid "training.menu.preview.boxes"
+msgstr "战斗中会显示的判定框。"
+
+msgid "training.menu.preview.inputs"
+msgstr "输入的显示方式。"
+
+msgid "training.menu.preview.data"
+msgstr "包含各部分的数据面板。"
+
+msgid "training.menu.preview.hud"
+msgstr "此大小下的HUD数字。"
+
+msgid "training.menu.preview.live"
+msgstr "按住{0}：实时查看"
+
+msgid "training.menu.disp.meter"
+msgstr "帧数表"
+
+msgid "training.menu.dummy.controls"
+msgstr "操作"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "由谁操作木桩：木桩自己、CPU，或使用2P手柄的第二位玩家。"
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "木桩"
+
+msgid "training.menu.dummy.action"
+msgstr "动作"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "操作为木桩时木桩的动作。"
+
+msgid "training.menu.rec.carousel"
+msgstr "模式"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "左右切换录制和回放。"
+
+msgid "training.menu.rec.playback"
+msgstr "回放"
+
+msgid "training.menu.rec.slot.target"
+msgstr "录制到此"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "已录制{0}帧。左右切换是否用于回放和反击。"
+
+msgid "training.menu.rec.slot.empty"
+msgstr "此栏位还没有录制内容。"
+
+msgid "training.menu.rec.slot.choose"
+msgstr "确认后把此栏位设为录制目标。"
+
+msgid "training.menu.rec.slot.play"
+msgstr "确认后回放此栏位。"
+
+msgid "training.menu.rec.start.detail"
+msgstr "待机后从下一次按键开始录制；首次输入则从待机后的第一个按键或方向开始。"
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "录制开始前在屏幕上倒数的秒数。"
+
+msgid "training.menu.rec.mode.detail"
+msgstr "回放栏位一次，或循环直到停止。"
+
+msgid "training.menu.rev.carousel"
+msgstr "反击"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "左右切换起身、防御时、被击中时。三者可同时开启。"
+
+msgid "training.menu.rev.on.detail"
+msgstr "发生此情况时木桩会用招式反击。"
+
+msgid "training.menu.rev.with.detail"
+msgstr "木桩用什么反击：任一开启的栏位、某一个栏位，或开启的录像。"
+
+msgid "training.menu.rev.slots"
+msgstr "反击栏位"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "反击可使用的8个已输入招式栏位。"
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0}/{1} 开启"
+
+msgid "training.menu.rev.order.detail"
+msgstr "已输入栏位的顺序。录像按回放顺序。"
+
+msgid "training.menu.sc.func"
+msgstr "功能键"
+
+msgid "training.menu.sc.func.detail"
+msgstr "点按重置位置；按住后松开即保存。"
+
+msgid "training.menu.sc.menu"
+msgstr "打开训练菜单"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "点按Start或按F6打开和关闭此菜单。"
+
+msgid "training.menu.sc.game_menu"
+msgstr "游戏菜单"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "按住Start半秒打开游戏自带的暂停菜单。"
+
+msgid "training.menu.sc.corner"
+msgstr "角落"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "按住功能键再按左或右：木桩到该角落。再加下则是你过去。"
+
+msgid "training.menu.sc.corner_you"
+msgstr "你的角落"
+
+msgid "training.menu.sc.menu.why"
+msgstr "手柄没有其他菜单按钮时，请保持开启。"
+
+msgid "training.menu.sc.record.detail"
+msgstr "录制到所选栏位，或停止录制。"
+
+msgid "training.menu.sc.play.detail"
+msgstr "回放所选录像，或停止。"
+
+msgid "training.menu.sc.hud"
+msgstr "隐藏HUD"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "隐藏和显示训练HUD。"
+
+msgid "training.menu.why.not_reported"
+msgstr "游戏尚未报告。"
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "操作不是木桩。"
+
+msgid "training.menu.why.needs_block"
+msgstr "需要开启防御时反击。"
+
+msgid "training.menu.why.music_hook"
+msgstr "音乐钩子已关闭。"
+
+msgid "training.menu.why.slot_empty"
+msgstr "所选栏位为空。"
+
+msgid "training.menu.why.no_files"
+msgstr "没有已保存的录像。"
+
+msgid "training.menu.why.reversal_off"
+msgstr "请先开启{0}反击。"
+
+msgid "training.menu.why.slots_empty"
+msgstr "所有栏位已为空。"
+
+msgid "training.menu.why.meter_off"
+msgstr "帧数表已关闭。"
+
+msgid "training.menu.why.needs_classic"
+msgstr "需要经典帧数表。"
+
+msgid "training.menu.why.check_running"
+msgstr "检查进行中时不可用。"
+
+msgid "training.menu.why.record_combo"
+msgstr "请先录制连段。"
+
+msgid "training.countdown"
+msgstr "即将开始录制"
+
+msgid "training.menu.restore"
+msgstr "恢复默认设置"
+
+msgid "training.menu.restore.detail"
+msgstr "此页的所有设置恢复为初始状态。槽位、录制和保存的位置保持不变。"
+
+msgid "training.menu.restored"
+msgstr "已恢复默认设置"
+
+msgid "training.menu.rev.shared"
+msgstr "三者共用"
+
+msgid "training.menu.hint.game_menu"
+msgstr "长按：游戏菜单"
+
+msgid "training.menu.hint.flip"
+msgstr "开 / 关"
+
+msgid "training.menu.live"
+msgstr "长按：实时查看"
+
 msgid "training.position.saved"
 msgstr "已保存位置。"
 
@@ -2724,20 +3228,11 @@ msgstr "左右切换；立即在游戏中生效。"
 msgid "training.reply"
 msgstr "木桩反击"
 
-msgid "training.reply.detail"
-msgstr "木桩在重新获得自由后自行做出的动作，用来惩罚掉落的连段或不安全的收尾：它使用已开启的某个反击槽位；没有槽位开启时，则播放已开启的录像。"
+msgid "training.reply.blocks"
+msgstr "反击前的防御次数"
 
-msgid "training.reply.hit"
-msgstr "连招断掉后"
-
-msgid "training.reply.block"
-msgstr "防御后"
-
-msgid "training.reply.rise"
-msgstr "起身时"
-
-msgid "training.reply.any"
-msgstr "每次恢复时"
+msgid "training.reply.blocks.detail"
+msgstr "木桩反击前连续防御的攻击次数。即使攻击仍在继续，只要能行动就会立即反击。攻击命中，或两次防御之间木桩恢复自由，都会重新计数。"
 
 msgid "training.reply.no_recordings_on"
 msgstr "没有可用作反击的已开启录制"
@@ -2769,8 +3264,32 @@ msgstr "反击按键落在木桩第一个可行动帧之后的帧数。硬直的
 msgid "training.reply.order"
 msgstr "反击顺序"
 
-msgid "training.reply.order.detail"
-msgstr "木桩如何在已开启的槽位中选择：随机（按各槽位的权重），或按顺序（一个接一个）。"
+msgid "training.menu.rev.mode.wake"
+msgstr "起身"
+
+msgid "training.menu.rev.mode.block"
+msgstr "防御时"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "被击中时"
+
+msgid "training.menu.rev.wake.on"
+msgstr "起身反击"
+
+msgid "training.menu.rev.block.on"
+msgstr "防御反击"
+
+msgid "training.menu.rev.hit.on"
+msgstr "被击反击"
+
+msgid "training.menu.rev.with"
+msgstr "反击内容"
+
+msgid "training.menu.rev.with.any"
+msgstr "任意槽位"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "录制"
 
 msgid "training.reply.slot"
 msgstr "反击槽位 {0}"
@@ -2824,7 +3343,10 @@ msgid "training.key.pad_back"
 msgstr "手柄上的 View"
 
 msgid "training.key.pad_back.detail"
-msgstr "轻按 View (Share, Create, Minus, Select) 重置位置，长按保存位置。关闭后 View 交给对战，可用同时发送 View 的按键进行 plink；上面的按键仍然有效。"
+msgstr "轻按 View (Share, Create, Minus, Select) 重置位置，长按保存位置。关闭后 View 交给对战，可用同时发送 View 的按键进行 plink；上面的按键仍然有效。 关闭后，房间召回时的立即前往也只能用 Enter。"
+
+msgid "training.key.pad_back.layout"
+msgstr "按钮布局给 View 指定了攻击，所以这里 View 既不重置也不保存。要更改，请打开按钮布局并使用 {0}。"
 
 msgid "training.dummy.action"
 msgstr "木桩"
@@ -2919,9 +3441,6 @@ msgstr "自动回复"
 msgid "training.close_controls"
 msgstr "关闭训练操作"
 
-msgid "training.close_controls.detail"
-msgstr "关闭 Ember。如 SF4 暂停菜单仍打开，请将其关闭以继续。"
-
 msgid "training.back_to_room"
 msgstr "返回房间"
 
@@ -2931,17 +3450,8 @@ msgstr "离开训练并返回 {0}。您在房间中的座位会保留。"
 msgid "training.slot"
 msgstr "槽位 {0}"
 
-msgid "training.slot_selected"
-msgstr "槽位 {0}／已选"
-
-msgid "training.slot.detail"
-msgstr "已录制 {0} 帧。选择可开启或关闭此槽位：播放和木桩反击使用已开启的槽位。槽位会为此木桩角色保留，直到关闭游戏。"
-
 msgid "training.slot.empty"
 msgstr "空"
-
-msgid "training.slot.empty_detail"
-msgstr "尚未录制。选择即可将此槽位用于录制。"
 
 msgid "training.record"
 msgstr "录制"
@@ -2949,17 +3459,11 @@ msgstr "录制"
 msgid "training.record.overwrite"
 msgstr "覆盖此槽位并返回练习。"
 
-msgid "training.record.choose"
-msgstr "左右键选择要录制的槽位，下方各项也使用此槽位。"
-
 msgid "training.record.standby_detail"
 msgstr "待机：P1 操控木桩并返回练习。按 {0} 或 {1} 开始录制，再按一次停止。"
 
 msgid "training.play"
 msgstr "播放"
-
-msgid "training.play.on_detail"
-msgstr "按播放顺序选择一个已开启的槽位播放，并返回练习。录制会按木桩面向的一侧播放。左右键选择是否重复；每次重复都会重新选择。"
 
 msgid "training.order"
 msgstr "播放顺序"
@@ -2975,9 +3479,6 @@ msgstr "播放和木桩反击如何在已开启的槽位中选择。"
 
 msgid "training.play.once"
 msgstr "单次"
-
-msgid "training.no_recordings_on"
-msgstr "没有已开启的录制"
 
 msgid "training.stop"
 msgstr "停止"
@@ -3014,6 +3515,18 @@ msgstr "待机：P1 正在操控木桩。按 {0} 或 {1} 开始录制。"
 
 msgid "training.standby"
 msgstr "待机"
+
+msgid "training.menu.rec.start"
+msgstr "开始录制"
+
+msgid "training.menu.rec.start.standby"
+msgstr "待机后"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "首次输入时"
+
+msgid "training.menu.rec.countdown"
+msgstr "倒计时"
 
 msgid "training.recording_suspended"
 msgstr "打开操作界面时暂停录制"
@@ -3203,12 +3716,6 @@ msgstr "HUD 大小"
 
 msgid "training.meter.hud_size.detail"
 msgstr "设置训练 HUD 文字和条的大小。界面大小也会放大它。"
-
-msgid "training.meter.settings"
-msgstr "计量表设置"
-
-msgid "training.meter.settings.detail"
-msgstr "计量表的位置、保留的历史长度以及暂停后的处理。"
 
 msgid "training.meter.classic"
 msgstr "经典计量表"
@@ -3821,6 +4328,8 @@ msgstr "输入需要键盘。按 Enter 发送；上下方向键滚动聊天。"
 
 msgid "chat.hint"
 msgstr "输入消息"
+msgid "chat.say.detail"
+msgstr "无需离开此界面即可在房间发言。接受即发送；返回会保留已写内容。"
 
 msgid "chat.send"
 msgstr "发送"
@@ -4029,6 +4538,9 @@ msgstr "另存为模板"
 msgid "room.save_template.detail"
 msgstr "将此房间的设置以及每张桌子的规则和名称保存在这台电脑上，供“创建房间 > 模板”使用。同名会覆盖。"
 
+msgid "room.save_template.create_detail"
+msgstr "不含房间类型，把房间设置和牌桌规则保存在这台电脑上，供“创建房间 > 模板”使用，无需开房间。同名会覆盖。"
+
 msgid "room.leave_current_table"
 msgstr "请先离开当前对战席。"
 
@@ -4048,7 +4560,7 @@ msgid "room.waiting_other_seat"
 msgstr "等待对手入座。等待期间可以更换角色。"
 
 msgid "room.controller_required"
-msgstr "请在设置 > 玩家与控制器中分配或重新连接控制器。"
+msgstr "请在设置 > 操作中分配或重新连接控制器。"
 
 msgid "room.ready.cancel_detail"
 msgstr "您已准备。选择可取消准备，然后更换角色。"
@@ -4145,10 +4657,22 @@ msgid "room.ready_up"
 msgstr "准备"
 
 msgid "room.selected_delay.detail"
-msgstr "可在 {0} 至 {1} 帧间调整，低于 0 为自动。0 不增加延迟，需要稳定且较低的网络延迟。"
+msgstr "可在 {0} 至 {1} 帧间调整，低于 {0} 为自动。你选的延迟越小，对手的回滚就越多。"
 
 msgid "room.selected_delay.locked"
 msgstr "本场对战的所选延迟已锁定。"
+
+msgid "room.opponent_delay"
+msgstr "对手延迟"
+
+msgid "room.opponent_delay.safe"
+msgstr "安全，{0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "对手所用的最小输入延迟。对手的延迟越小，你的回滚就越多。安全要求 {0}，双方都开启降低输入延迟时要求 {1}。"
+
+msgid "room.opponent_delay.range"
+msgstr "可在 {0} 至 {1} 帧间调整，低于 {0} 为安全。按确定恢复为安全。"
 
 msgid "room.match_delay.at_least"
 msgstr "至少 {0} 帧"
@@ -4308,6 +4832,21 @@ msgstr "正在跟随房间 · 对战席 {0}"
 
 msgid "room.follow.locked_in"
 msgstr "请先取消锁定：跟随时会在对战席之间移动。"
+
+msgid "room.stream_lock"
+msgstr "将直播锁定在对战席 {0}"
+
+msgid "room.stream_lock.detail"
+msgstr "直播显示这个对战席。这里无人入座时，会从开局显示另一个对战席的对局，一旦有两人在这里入座就立刻回来。"
+
+msgid "room.stream_unlock"
+msgstr "解除直播对对战席 {0} 的锁定"
+
+msgid "room.stream_unlock.detail"
+msgstr "解除后，直播重新跟随房间的对局。"
+
+msgid "room.stream_lock.showing"
+msgstr "锁定在对战席 {0} · 对战席 {1}"
 
 msgid "room.lock_in_ended.stopped"
 msgstr "已取消锁定：你停止了观战。"
@@ -5803,13 +6342,25 @@ msgid "postmatch.rematch"
 msgstr "再战"
 
 msgid "postmatch.next_game"
-msgstr "下一局"
+msgstr "下一局（第 {0} 局，先赢 {1} 局）"
+
+msgid "postmatch.new_set"
+msgstr "再战：新的一盘（先赢 {0} 局）"
+
+msgid "postmatch.next_match"
+msgstr "下一场对战"
 
 msgid "postmatch.again.detail"
 msgstr "角色和规则不变。双方都选择后立即开始下一局，不回到房间。"
 
+msgid "postmatch.again.in_place"
+msgstr "角色、规则和左右位置不变。双方都选择后，下一盘立即以 0-0 开始，不会返回房间。"
+
 msgid "postmatch.queue_waiting"
 msgstr "有人在队列中等待时不能再战。"
+
+msgid "postmatch.queue_next"
+msgstr "下一位是{0}。房间将轮换座位。"
 
 msgid "postmatch.not_seated"
 msgstr "你已不在这张桌子的席位上。"
@@ -5840,6 +6391,9 @@ msgstr "准备"
 
 msgid "postmatch.state.left"
 msgstr "已离席"
+
+msgid "postmatch.state.queued"
+msgstr "排队中"
 
 msgid "postmatch.ultra.detail"
 msgstr "左右键切换下一局的终极组合。换了新的终极组合，下一局会先加载。"
@@ -6501,23 +7055,14 @@ msgstr "Ultra 音乐"
 msgid "training.data.ultra_music.detail"
 msgstr "双方 Ultra 都就绪时，音乐切换为 Ultra 曲目。关闭则保持场景音乐。训练模式和练习房间对战。"
 
-msgid "training.color_key"
-msgstr "颜色图例"
-
 msgid "training.dummy"
 msgstr "训练人偶"
-
-msgid "training.position"
-msgstr "位置"
 
 msgid "training.start_frames"
 msgstr "起手 {0} 帧"
 
 msgid "training.start_unknown"
 msgstr "起手 --"
-
-msgid "settings.training_replays"
-msgstr "训练和录像"
 
 msgid "speech.setting"
 msgstr "语音"
@@ -6768,9 +7313,6 @@ msgstr "播放"
 msgid "replays.controls.pause"
 msgstr "暂停"
 
-msgid "replays.controls.step"
-msgstr "逐帧"
-
 msgid "replays.controls.speed"
 msgstr "速度"
 
@@ -6783,17 +7325,17 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "输入"
-
-msgid "replays.controls.meter"
-msgstr "帧数表"
-
 msgid "replays.controls.round"
 msgstr "第 {0} 回合"
 
 msgid "replays.controls.frame"
 msgstr "第 {0} 帧"
+
+msgid "replays.controls.previous_round"
+msgstr "上一回合"
+
+msgid "replays.controls.next_round"
+msgstr "下一回合"
 
 msgid "replays.takeover.take"
 msgstr "接管"
@@ -6827,6 +7369,93 @@ msgstr "回合结束"
 
 msgid "replays.controls.unavailable"
 msgstr "仅在对战中可用"
+
+msgid "replays.hint.take"
+msgstr "接管 P1 / P2"
+
+msgid "replays.hint.options"
+msgstr "回放选项"
+
+msgid "replays.options.tab"
+msgstr "回放"
+
+msgid "replays.options.lanes"
+msgstr "输入显示"
+
+msgid "replays.options.meter"
+msgstr "帧数表"
+
+msgid "replays.options.other"
+msgstr "接管时的对手"
+
+msgid "replays.options.follow"
+msgstr "按回放"
+
+msgid "replays.options.stand"
+msgstr "站立"
+
+msgid "replays.options.block"
+msgstr "防御"
+
+msgid "replays.options.low"
+msgstr "下段防御"
+
+msgid "replays.options.countdown"
+msgstr "接管倒计时"
+
+msgid "replays.options.seconds"
+msgstr "{0} 秒"
+
+msgid "replays.options.bar"
+msgstr "回放栏"
+
+msgid "replays.options.shown"
+msgstr "显示"
+
+msgid "replays.options.hidden"
+msgstr "隐藏"
+
+msgid "replays.options.keys"
+msgstr "{0} 更改，{1} 调整，{2} 关闭。鼠标和方向键也可以用。"
+
+msgid "replays.options.takeover"
+msgstr "接管时手柄和按键操作你的角色：这里请用鼠标。"
+
+msgid "camera.bar.start"
+msgstr "回到开头"
+
+msgid "camera.bar.previous"
+msgstr "上一个标记"
+
+msgid "camera.bar.back"
+msgstr "后退一帧"
+
+msgid "camera.bar.forward"
+msgstr "前进一帧"
+
+msgid "camera.bar.next"
+msgstr "下一个标记"
+
+msgid "camera.bar.end"
+msgstr "跳到结尾"
+
+msgid "camera.bar.hide"
+msgstr "隐藏"
+
+msgid "camera.bar.show"
+msgstr "显示视频编辑器"
+
+msgid "camera.pad.add_key"
+msgstr "添加关键帧"
+
+msgid "camera.pad.delete_key"
+msgstr "删除关键帧"
+
+msgid "camera.pad.undo_delete"
+msgstr "撤销删除"
+
+msgid "camera.pad.free_camera"
+msgstr "自由镜头"
 
 msgid "room.training"
 msgstr "在训练中等待"
@@ -7134,11 +7763,11 @@ msgstr "游戏崩溃了。请将 %APPDATA%\\sf4e\\logs 中的文件（sf4e.log�
 msgid "launcher.game_crashed_sending"
 msgstr "游戏崩溃了。“发送问题报告”已打开，因此正在发送报告，有小型转储时一并发送。文件也位于 %APPDATA%\\sf4e\\logs。"
 
+msgid "launcher.costume_files_crashed"
+msgstr "游戏在加载角色的头发和衣服物理时崩溃了。该服装的文件彼此不匹配，通常是服装模组造成的。请移除或重新安装服装模组，或在 Steam 中验证游戏文件。"
+
 msgid "launcher.start_failed_sending"
 msgstr "游戏启动或注入失败。“发送问题报告”已打开，因此正在发送报告。启动器日志位于 %APPDATA%\\sf4e\\logs。"
-
-msgid "reports.settings_title"
-msgstr "问题报告"
 
 msgid "reports.sent_list"
 msgstr "已发送的报告"
@@ -7159,7 +7788,7 @@ msgid "reports.send_always"
 msgstr "始终发送"
 
 msgid "reports.send_always_detail"
-msgstr "发送此报告，并且以后每次崩溃的报告都不经询问直接发送，有小型转储时一并发送。转储含有游戏线程的原始内存，可能包含个人信息，且不会像日志那样去除。24 小时内未经询问最多发送 {0} 份，每份已发送的报告都计入其中。可在“设置”的“问题报告”中关闭。"
+msgstr "发送此报告，并且以后每次崩溃的报告都不经询问直接发送，有小型转储时一并发送。转储含有游戏线程的原始内存，可能包含个人信息，且不会像日志那样去除。24 小时内未经询问最多发送 {0} 份，每份已发送的报告都计入其中。可在“设置”的“账号 > 隐私”中关闭。"
 
 msgid "reports.dump_included"
 msgstr "崩溃转储：已包含。"
@@ -7255,7 +7884,7 @@ msgid "controller.connected"
 msgstr "{0} 已连接。"
 
 msgid "controller.connected_keyboard"
-msgstr "{0} 已连接。你正在使用键盘；要切换，请在设置 > 玩家与控制器中使用更换控制器。"
+msgstr "{0} 已连接。你正在使用键盘；要切换，请在设置 > 操作中使用更换控制器。"
 
 msgid "controller.connected_unmapped"
 msgstr "{0} 已连接。打开 Ember 来设置它的按钮。"
@@ -7306,7 +7935,7 @@ msgid "controllers.game_reads"
 msgstr "游戏正在读取控制器"
 
 msgid "controllers.game_reads_detail"
-msgstr "让游戏读取控制器已开启，因此 Ember 不会设置或测试控制器。在玩家与控制器中将其关闭，然后重启游戏。"
+msgstr "让游戏读取控制器已开启，因此 Ember 不会设置或测试控制器。在操作中将其关闭，然后重启游戏。"
 
 msgid "controllers.none"
 msgstr "未连接控制器"
@@ -7665,11 +8294,152 @@ msgstr "更改单个按钮"
 msgid "button_layout.edit_button_detail"
 msgstr "选择后按下一个按钮，以准确指定它使用的攻击。可使用任意攻击组合，也可停用按钮。"
 
-msgid "button_layout.preset"
-msgstr "预设"
+msgid "button_layout.view_fight"
+msgstr "对战中的 {0}"
 
-msgid "button_layout.preset_detail"
-msgstr "选择现成的布局。“默认”是游戏原本的布局。"
+msgid "button_layout.view_fight_detail"
+msgstr "在上方选择一个攻击，然后按 {0}，对战中 {0} 就会使出该攻击，例如 3P 即三个拳同时按。游戏菜单和 Ember 中 {0} 保持不变，按住 {0} 再按 Start 仍会打开训练控制。"
+
+msgid "button_layout.start_fight_detail"
+msgstr "在上方选择一个攻击，然后按 {0}，对战中 {0} 就会使出该攻击。游戏菜单中 {0} 保持不变。离线对战中按住 {1} 再按 {0} 可暂停；房间的比赛中 {0} 不再打开 Ember，请用 F10。训练模式中 {0} 也不会打开游戏暂停：如需暂停，请把 {0} 还给游戏。"
+
+msgid "button_layout.view_game"
+msgstr "游戏自带"
+
+msgid "button_layout.view_give_back"
+msgstr "交还 {0}"
+
+msgid "button_layout.view_give_back_detail"
+msgstr "{0} 恢复为游戏自带按键设置中的功能，对战中也一样。"
+
+msgid "button_layout.view_given_back"
+msgstr "{0} 已交还给游戏。"
+
+msgid "button_layout.system_game_screen"
+msgstr "Select 与 Start"
+
+msgid "button_layout.system_game_screen_detail"
+msgstr "此控制器由游戏直接读取，因此 Select 与 Start 按游戏自带按键设置中的功能动作。"
+
+msgid "button_layout.layout"
+msgstr "布局"
+
+msgid "button_layout.layout_detail"
+msgstr "选择以使用现成的布局或你的某个配置，或把这个布局保存到配置栏位。"
+
+msgid "button_layout.list_title"
+msgstr "布局"
+
+msgid "button_layout.save_profile"
+msgstr "另存为配置"
+
+msgid "button_layout.save_profile_detail"
+msgstr "把这个布局保存到第一个空栏位 {0}（{1}）。要用其他栏位，请在布局列表中选择。"
+
+msgid "button_layout.save_profile_saved"
+msgstr "已保存为 {0}。更改一个按钮才能保存不同的布局。"
+
+msgid "button_layout.save_profile_full"
+msgstr "8 个栏位都已使用。选择会打开布局列表：选一个栏位，再选覆盖。"
+
+msgid "button_layout.choose_slot"
+msgstr "选择栏位"
+
+msgid "button_layout.ready_made"
+msgstr "现成布局"
+
+msgid "button_layout.profiles"
+msgstr "配置：已用 {0}/{1}"
+
+msgid "button_layout.profile"
+msgstr "配置 {0}"
+
+msgid "button_layout.empty"
+msgstr "空"
+
+msgid "button_layout.in_use"
+msgstr "使用中"
+
+msgid "button_layout.missing_count"
+msgstr "缺少：{0}"
+
+msgid "button_layout.not_on_pad"
+msgstr "此控制器没有：{0}。"
+
+msgid "button_layout.not_on_pad_short"
+msgstr "{0}（此控制器没有）"
+
+msgid "button_layout.applied_missing"
+msgstr "已应用。此控制器没有：{0}。"
+
+msgid "button_layout.combined"
+msgstr "{0} 在 {1}"
+
+msgid "button_layout.no_combined"
+msgstr "没有组合按钮"
+
+msgid "button_layout.each_button"
+msgstr "每个按钮的作用"
+
+msgid "button_layout.saving_stores"
+msgstr "将保存在这里的内容"
+
+msgid "button_layout.use_preset_detail"
+msgstr "选择即使用。现成布局不能更改或删除。"
+
+msgid "button_layout.use_profile_detail"
+msgstr "选择即使用 {0}。覆盖会换成你当前的布局。删除会清空栏位。"
+
+msgid "button_layout.use_current_detail"
+msgstr "{0} 保存的就是你当前的布局。删除会清空栏位。"
+
+msgid "button_layout.empty_detail"
+msgstr "选择会把你当前的布局（{0}）连同训练按钮和额外按钮的复制一起保存到这里。"
+
+msgid "button_layout.use"
+msgstr "使用"
+
+msgid "button_layout.save_here"
+msgstr "保存到这里"
+
+msgid "button_layout.saved_as"
+msgstr "已保存为 {0}。"
+
+msgid "button_layout.overwrite"
+msgstr "覆盖"
+
+msgid "button_layout.delete"
+msgstr "删除"
+
+msgid "button_layout.keep_it"
+msgstr "保留"
+
+msgid "button_layout.overwrite_heading"
+msgstr "覆盖 {0}？"
+
+msgid "button_layout.overwrite_text"
+msgstr "{0} 将保存你当前的布局（{1}）。它原来的布局（{2}）会丢失。你当前的布局保持不变。"
+
+msgid "button_layout.delete_heading"
+msgstr "删除 {0}？"
+
+msgid "button_layout.delete_text"
+msgstr "{0}（{1}）会被清空且无法恢复。你当前的布局保持不变。"
+
+msgid "button_layout.delete_in_use_text"
+msgstr "{0}（{1}）会被清空且无法恢复。你当前的布局保持不变，但不再被保存。"
+
+msgid "button_layout.overwritten"
+msgstr "{0} 现在保存着你当前的布局。"
+
+msgid "button_layout.deleted"
+msgstr "已删除 {0}。栏位已清空。你的布局保持不变。"
+
+msgid "button_layout.refused_game"
+msgstr "游戏正在进行。结束或退出游戏后才能更改按键布局。"
+
+msgid "button_layout.refused_menu"
+msgstr "请从主菜单打开此页面以更改按键布局。"
 
 msgid "button_layout.custom"
 msgstr "自定义"
@@ -7717,7 +8487,7 @@ msgid "button_layout.waiting"
 msgstr "请按下按钮..."
 
 msgid "button_layout.press_cancel"
-msgstr "移动摇杆或按 Start 取消。"
+msgstr "移动摇杆或按 Esc 取消。"
 
 msgid "button_layout.assigned"
 msgstr "{0} 现已分配到 {1}。"
@@ -9127,32 +9897,26 @@ msgstr "画面大小"
 msgid "settings.picture_size_detail"
 msgstr "观战画面的大小。用鼠标也可以拖动它的把手。"
 
-msgid "settings.tab.player"
-msgstr "玩家"
+msgid "settings.training_width"
+msgstr "训练控制宽度"
 
-msgid "settings.tab.matches"
-msgstr "对战"
+msgid "settings.training_width_detail"
+msgstr "F6 训练控制打开时的宽度。自动会在大屏幕上显示所有标签页，小屏幕保持原样。"
+
+msgid "settings.training_width.auto"
+msgstr "自动"
 
 msgid "settings.tab.interface"
 msgstr "界面"
 
+msgid "settings.tab.audio"
+msgstr "音频"
+
 msgid "settings.tab.accessibility"
 msgstr "无障碍"
 
-msgid "settings.tab.online"
-msgstr "在线"
-
-msgid "settings.tab.about"
-msgstr "关于"
-
-msgid "settings.group.look"
-msgstr "外观"
-
 msgid "settings.group.sounds"
 msgstr "声音"
-
-msgid "settings.group.text"
-msgstr "文字与语言"
 
 msgid "settings.group.help"
 msgstr "屏幕帮助"
@@ -9168,6 +9932,45 @@ msgstr "展开面板"
 
 msgid "settings.panel.close_action"
 msgstr "收起面板"
+
+msgid "settings.tab.controls"
+msgstr "操作"
+
+msgid "settings.tab.gameplay"
+msgstr "游戏"
+
+msgid "settings.tab.system"
+msgstr "系统"
+
+msgid "settings.tab.account"
+msgstr "账号"
+
+msgid "settings.group.controller"
+msgstr "控制器"
+
+msgid "settings.group.buttons"
+msgstr "按键"
+
+msgid "settings.group.advanced"
+msgstr "高级"
+
+msgid "settings.group.screen"
+msgstr "屏幕与文字"
+
+msgid "settings.group.watched"
+msgstr "观战的对局"
+
+msgid "settings.group.privacy"
+msgstr "隐私"
+
+msgid "settings.group.connections"
+msgstr "关联"
+
+msgid "settings.group.support"
+msgstr "支持"
+
+msgid "settings.link_detail"
+msgstr "此设置位于 {0} · {1}。选择即可前往。"
 
 msgid "class.developer"
 msgstr "开发"
@@ -9219,9 +10022,6 @@ msgstr "好友可加入"
 
 msgid "room.v2.listed"
 msgstr "已列入公开房间"
-
-msgid "room.v2.type_message"
-msgstr "输入消息"
 
 msgid "room.v2.more"
 msgstr "更多…"
@@ -9315,6 +10115,12 @@ msgstr "聊天过滤"
 
 msgid "settings.chat_filter_detail"
 msgstr "在房间聊天中用星号遮住脏话和侮辱性词语，只在你的屏幕上生效。消息仍按原样发送。"
+
+msgid "settings.chat_results"
+msgstr "聊天中的对战结果"
+
+msgid "settings.chat_results_detail"
+msgstr "在房间聊天中显示赢下一局和对战组的消息。关闭后只在你的屏幕上隐藏，重新开启后会再次显示。"
 
 msgid "settings.fight_chat"
 msgstr "对战中的聊天"
@@ -10261,38 +11067,35 @@ msgstr "机台 {0} 和 {1}"
 msgid "training.combo_check"
 msgstr "连段检查"
 
-msgid "training.combo_check.detail"
-msgstr "将你的连段以其他角色作为木桩，在站立和下蹲时播放，并显示每个角色被打中了多少下。"
-
 msgid "training.combo_check.record"
 msgstr "你的连段"
 
 msgid "training.combo_check.record.detail"
-msgstr "选择后以1P打出你的连段。最后一次按键一秒后录制结束，并统计命中次数。"
+msgstr "选择后以1P打出你的连段，然后松开所有按键两秒即可保存。若没有保存的位置，Ember会先保存你当前的位置。"
 
 msgid "training.combo_check.recording"
 msgstr "录制中"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "连段检查：以1P打出你的连段"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "然后松开所有按键{0}秒即可保存"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "录制中：{0}连击"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "保持中立即可保存：{0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "连段已保存：{0}连击"
 
 msgid "training.combo_check.none"
 msgstr "暂无"
 
 msgid "training.combo_check.hits"
 msgstr "{0}连击"
-
-msgid "training.combo_check.start_from"
-msgstr "起始位置"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "每次开始时两名角色所站的位置。两者间距保持录制时的样子。"
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "录制时的位置"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "中间"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "版边"
 
 msgid "training.combo_check.fighters"
 msgstr "木桩角色"
@@ -10340,7 +11143,7 @@ msgid "training.combo_check.start"
 msgstr "开始检查"
 
 msgid "training.combo_check.start.detail"
-msgstr "依次载入每个角色作为木桩并播放你的连段。检查结束后木桩设置会恢复。"
+msgstr "依次载入每个角色作为木桩，并从保存的位置播放你的连段。若要在版边检查，请在版边保存位置。检查结束后木桩设置会恢复。"
 
 msgid "training.combo_check.stop"
 msgstr "停止检查"
@@ -10574,7 +11377,7 @@ msgid "public.failure.sanctioned"
 msgstr "管理员的案件使您无法进入公开房间。打开公开房间查看原因。"
 
 msgid "public.failure.discord_required"
-msgstr "公开房间需要关联 Discord 账号。首先在“设置 > 在线 > Discord”中关联 Discord。"
+msgstr "公开房间需要关联 Discord 账号。首先在“设置 > 账号 > 关联”中关联 Discord。"
 
 msgid "public.failure.discord_too_new"
 msgstr "您的 Discord 账号对公开房间来说太新了。请几天后再试。"
@@ -10583,7 +11386,7 @@ msgid "public.failure.steam_required"
 msgstr "公开房间需要您的 Steam 账号。请通过 Steam 启动游戏。"
 
 msgid "public.failure.account_required"
-msgstr "公开房间需要您的 Steam 账号或已关联的 Discord 账号。请通过 Steam 启动游戏，或在“设置 > 在线 > Discord”中关联 Discord。"
+msgstr "公开房间需要您的 Steam 账号或已关联的 Discord 账号。请通过 Steam 启动游戏，或在“设置 > 账号 > 关联”中关联 Discord。"
 
 msgid "public.failure.name_refused"
 msgstr "该房间名称不允许。请选择另一个。"

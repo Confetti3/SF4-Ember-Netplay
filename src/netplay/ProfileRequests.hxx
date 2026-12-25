@@ -221,9 +221,9 @@ public:
 		const auto fought = [&](const levels::LastSet& set) { return profile_.token.empty() || profile_.token == set.p1 || profile_.token == set.p2; };
 		if (sets.size() == sets_.size())
 			for (std::size_t table = 0; table < sets.size(); ++table)
-				if (sets[table].generation && sets[table].generation != sets_[table] && fought(sets[table])) refreshAtMs_ = nowMs + SetEndedMs;
+				if (sets[table].set.generation && sets[table].set != sets_[table] && fought(sets[table])) refreshAtMs_ = nowMs + SetEndedMs;
 		sets_.clear();
-		for (const auto& set : sets) sets_.push_back(set.generation);
+		for (const auto& set : sets) sets_.push_back(set.set);
 		if (refreshAtMs_ && nowMs >= refreshAtMs_) {
 			refreshAtMs_ = 0;
 			Refresh();
@@ -443,7 +443,7 @@ private:
 	Ticket searchTicket_ = 0;
 	Ticket ticket_ = 0;
 	std::uint64_t epoch_ = 0, refreshAtMs_ = 0;
-	std::vector<std::uint64_t> sets_;
+	std::vector<room::GameRef> sets_;
 };
 
 } } }

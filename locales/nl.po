@@ -78,6 +78,9 @@ msgstr "Spel afgesloten met een fout. Bekijk het launcherlogboek in %APPDATA%\\s
 msgid "launcher.steam_runs_as_admin"
 msgstr "Het spel kon Steam niet bereiken omdat Steam als administrator draait. Sluit Steam, start het normaal opnieuw en probeer het nogmaals. Ember als administrator starten werkt ook, maar dan worden updates niet geïnstalleerd."
 
+msgid "launcher.start_blocked"
+msgstr "Windows of je antivirus heeft het starten van het spel tegengehouden. Sta de Ember-map en de spelmap toe in je antivirus en probeer het opnieuw. Het foutnummer staat in het launcherlog op %APPDATA%\\sf4e\\logs\\launcher.log."
+
 msgid "launcher.game_crashed"
 msgstr "Het spel is gecrasht. Kies hieronder Dit rapport versturen om te helpen het op te lossen. Of stuur de bestanden uit %APPDATA%\\sf4e\\logs zelf."
 
@@ -522,9 +525,6 @@ msgstr "Kies je hoofdpersonage"
 msgid "screen.about"
 msgstr "Hulp en info"
 
-msgid "screen.discord"
-msgstr "Discord"
-
 msgid "screen.room_invitation"
 msgstr "Kameruitnodiging"
 
@@ -548,12 +548,6 @@ msgstr "Chat"
 
 msgid "screen.room_settings"
 msgstr "Kamerinstellingen"
-
-msgid "screen.dummy_recording"
-msgstr "Dummyopname"
-
-msgid "screen.input_history"
-msgstr "Invoergeschiedenis"
 
 msgid "room.wait.leaving"
 msgstr "Je verlaat de kamer. Wachten tot de verbinding is gesloten..."
@@ -629,9 +623,6 @@ msgstr "Relais"
 
 msgid "network.relay_chip"
 msgstr "Relais: {0}"
-
-msgid "network.relay_detail"
-msgstr "De relaisserver die je spel helpt andere spelers te vinden. Matchverkeer loopt er alleen via als een directe verbinding niet mogelijk is."
 
 msgid "network.relay_connected"
 msgstr "{0} · verbonden"
@@ -877,7 +868,7 @@ msgid "replays.share"
 msgstr "Mijn replays delen"
 
 msgid "replays.share_detail"
-msgstr "Stuurt de wedstrijden die je vanaf nu speelt naar het openbare replay-archief van je bridge, met je naam en je land; een tegenstander wordt alleen genoemd als die ook deelt. Georganiseerde toernooiwedstrijden worden altijd gedeeld, met de namen van beide spelers. Gearchiveerde wedstrijden waarin beide spelers genoemd worden, kunnen ook op Embers YouTube-kanaal verschijnen. Wordt alleen gedeeld zolang je met Discord bent aangemeld (Instellingen > Online > Discord)."
+msgstr "Stuurt de wedstrijden die je vanaf nu speelt naar het openbare replay-archief van je bridge, met je naam en je land; een tegenstander wordt alleen genoemd als die ook deelt. Georganiseerde toernooiwedstrijden worden altijd gedeeld, met de namen van beide spelers. Gearchiveerde wedstrijden waarin beide spelers genoemd worden, kunnen ook op Embers YouTube-kanaal verschijnen. Wordt alleen gedeeld zolang je met Discord bent aangemeld (Instellingen > Account > Koppelingen)."
 
 msgid "replays.link"
 msgstr "Replay uit de link afspelen"
@@ -1942,7 +1933,7 @@ msgid "settings.auto_delay_style"
 msgstr "Auto-stijl"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Hoe Auto de verbindingstest gebruikt. Gebalanceerd: 1 tot 3 frames. Direct: één frame minder, 0 tot 2, meer rollback. Vloeiend: één frame meer, 1 tot 4, minder rollback."
+msgstr "Hoe Auto de verbindingstest gebruikt. Gebalanceerd: {0} tot {1} frames. Direct: één frame minder, {2} tot {3}, meer rollback. Vloeiend: één frame meer, {4} tot {5}, minder rollback."
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "Gebalanceerd"
@@ -2036,6 +2027,195 @@ msgstr "Randloos"
 
 msgid "player.borderless_detail"
 msgstr "Het spel vult het scherm in een venster zonder rand, getekend op de eigen resolutie van het scherm in 16:9, met zwarte balken op een breder of hoger scherm. Zolang dit aan staat, doen Alt+Enter en de eigen resolutie- en volledig-schermopties van het spel niets; het spel bewaart je keuze daar voor wanneer dit uit staat. Het geldt alleen voor deze pc. Wijzigingen gelden vanaf de volgende keer dat het spel start."
+
+msgid "player.vulkan"
+msgstr "Vulkan (experimenteel)"
+
+msgid "player.vulkan_detail"
+msgstr "DXVK is een andere manier om het spel te tekenen: het zet de Direct3D 9-graphics van het spel om naar Vulkan. Op sommige pc's loopt het soepeler, het werkt zoals het spel op Linux en Steam Deck, en het voegt een prestatie-HUD toe. Online wedstrijden merken er niets van. Als Vulkan niet kan starten, tekent het spel zoals gewoonlijk. Geldt vanaf de volgende keer dat het spel start."
+
+msgid "settings.group.vulkan"
+msgstr "Vulkan"
+
+msgid "settings.group.vulkan_options"
+msgstr "Vulkan-opties"
+
+msgid "vulkan.auto"
+msgstr "Automatisch"
+
+msgid "vulkan.game"
+msgstr "Spel"
+
+msgid "vulkan.strict"
+msgstr "Strikt"
+
+msgid "vulkan.found"
+msgstr "Gevonden"
+
+msgid "vulkan.fps"
+msgstr "{0} fps"
+
+msgid "vulkan.hz"
+msgstr "{0} Hz"
+
+msgid "vulkan.ms"
+msgstr "{0} ms"
+
+msgid "vulkan.times"
+msgstr "{0}x"
+
+msgid "vulkan.needs_on"
+msgstr "Zet Vulkan (experimenteel) aan om dit te gebruiken."
+
+msgid "vulkan.needs_sleep"
+msgstr "Alleen gebruikt met Latency sleep op Aan."
+
+msgid "vulkan.in_use"
+msgstr "Nu in gebruik: {0}."
+
+msgid "vulkan.not_in_use"
+msgstr "Niet in gebruik bij deze start: {0}."
+
+msgid "vulkan.hud"
+msgstr "Prestatie-HUD"
+
+msgid "vulkan.hud_detail"
+msgstr "Prestatie-HUD (een kleine overlay in de hoek): FPS toont de framerate, Volledig toont alles wat DXVK meet. Laat uit, tenzij je wilt zien hoe soepel het spel loopt."
+
+msgid "vulkan.hud_fps"
+msgstr "FPS"
+
+msgid "vulkan.hud_full"
+msgstr "Volledig"
+
+msgid "vulkan.shader_cache"
+msgstr "Shadercache"
+
+msgid "vulkan.shader_cache_detail"
+msgstr "Shadercache (DXVK bewaart de graphics die het voorbereidt op schijf), zodat effecten de volgende keer dat je speelt niet opnieuw haperen. Laat aan, tenzij je weinig schijfruimte hebt."
+
+msgid "vulkan.user_conf"
+msgstr "Extra regels voor dxvk.conf"
+
+msgid "vulkan.user_conf_detail"
+msgstr "Extra regels voor dxvk.conf (het eigen instellingenbestand van DXVK): elke optie in {0} komt na die van Ember en gaat voor deze rijen. Laat het bestand leeg, tenzij een handleiding je een optie noemt die je nodig hebt. Geldt vanaf de volgende keer dat het spel start."
+
+msgid "vulkan.game_conf_ignored"
+msgstr "{0} (een dxvk.conf van een andere mod) wordt niet gebruikt zolang Vulkan hier aan staat. Kopieer de regels naar het bestand hierboven om ze te houden."
+
+msgid "vulkan.vsync"
+msgstr "VSync"
+
+msgid "vulkan.vsync_detail"
+msgstr "VSync (wacht tot je scherm klaar is met tekenen voordat het volgende beeld komt, dus geen tearing-lijnen) blijft uit: het voegt invoervertraging toe en houdt Ember tegen om de frames van beide spelers gelijk te houden. Zet Tear-free aan als je geen tearing-lijnen wilt."
+
+msgid "vulkan.tear_free"
+msgstr "Tear-free"
+
+msgid "vulkan.tear_free_detail"
+msgstr "Tear-free (haalt tearing weg: de lijn dwars door het beeld waar twee frames samenkomen) zonder extra invoervertraging, als je grafische driver het toestaat. Zet aan als je tearing-lijnen ziet; op Uit is tearing toegestaan."
+
+msgid "vulkan.frames_queued"
+msgstr "Max frame latency"
+
+msgid "vulkan.frames_queued_detail"
+msgstr "Max frame latency (hoeveel frames je grafische kaart vooruit mag voorbereiden). 1 geeft de minste invoervertraging. Zet het alleen hoger als het beeld hapert op een trage pc."
+
+msgid "vulkan.frame_cap"
+msgstr "Max. framerate"
+
+msgid "vulkan.frame_cap_detail"
+msgstr "Max. framerate (een framelimiet van DXVK). Het spel draait altijd op 60 frames per seconde, dus in een wedstrijd verandert dit niets. Laat uit; limieten onder 120 worden niet aangeboden, omdat ze de timing van Ember verstoren."
+
+msgid "vulkan.refresh"
+msgstr "Verversingssnelheid forceren"
+
+msgid "vulkan.refresh_detail"
+msgstr "Verversingssnelheid forceren (hoe vaak per seconde het scherm opnieuw tekent) in volledig scherm. Het spel draait nog steeds op 60 frames per seconde. Laat uit, tenzij je snelle scherm in volledig scherm op de verkeerde snelheid draait."
+
+msgid "vulkan.fullscreen"
+msgstr "Exclusief volledig scherm (FSE)"
+
+msgid "vulkan.fullscreen_detail"
+msgstr "FSE, exclusief volledig scherm (het spel neemt het hele scherm over), wat sommige schermen nodig hebben voor G-Sync, FreeSync of HDR. Zet alleen aan als je die gebruikt: Alt+Tab kan dan niet meer werken."
+
+msgid "vulkan.latency_sleep"
+msgstr "Latency sleep"
+
+msgid "vulkan.latency_sleep_detail"
+msgstr "Latency sleep (begint elk frame iets later om invoervertraging te verkleinen). Met deze DXVK-versie doet het niets in SF4, omdat het spel zijn eigen frames timet. Laat op Automatisch."
+
+msgid "vulkan.latency_tolerance"
+msgstr "Latency tolerance"
+
+msgid "vulkan.latency_tolerance_detail"
+msgstr "Latency tolerance (hoe strikt Latency sleep elk frame timet; hoger is gelijkmatiger maar geeft meer invoervertraging). Telt alleen met Latency sleep aan; laat op 1 ms."
+
+msgid "vulkan.gpu"
+msgstr "GPU"
+
+msgid "vulkan.gpu_detail"
+msgstr "GPU (de grafische chip die het spel tekent), als je pc er meer dan een heeft. Laat op Automatisch, tenzij het spel op de zwakkere draait."
+
+msgid "vulkan.hide_igpu"
+msgstr "Geïntegreerde GPU verbergen"
+
+msgid "vulkan.hide_igpu_detail"
+msgstr "Geïntegreerde GPU (de zwakkere grafische chip in sommige processors, vaak in laptops): verbergen laat het spel je echte grafische kaart gebruiken. Zet aan als het spel traag loopt op een laptop."
+
+msgid "vulkan.descriptor_buffer"
+msgstr "Descriptor buffer"
+
+msgid "vulkan.descriptor_buffer_detail"
+msgstr "Descriptor buffer (een nieuwere manier waarop DXVK grafische gegevens aan de driver geeft). Laat op Automatisch, tenzij het spel met Vulkan aan kapotte graphics toont of crasht."
+
+msgid "vulkan.auto_safe"
+msgstr "Automatisch (veilig)"
+
+msgid "vulkan.descriptor_heap"
+msgstr "Descriptor heap"
+
+msgid "vulkan.descriptor_heap_detail"
+msgstr "Descriptor heap (een nieuwere manier waarop DXVK grafische gegevens aan de driver doorgeeft). Automatisch laat hem uit, omdat hij op RTX 50- en AMD-kaarten het spel kan laten vastlopen. Laat op Automatisch, tenzij een handleiding voor je kaart zegt dat je hem aan moet zetten."
+
+msgid "vulkan.gpl"
+msgstr "Graphics Pipeline Library"
+
+msgid "vulkan.gpl_detail"
+msgstr "Graphics Pipeline Library, GPL (bereidt graphics in kleine stukjes voor), zodat een move of effect dat je voor het eerst ziet niet hapert. Laat op Automatisch."
+
+msgid "vulkan.anisotropy"
+msgstr "Anisotrope filtering"
+
+msgid "vulkan.anisotropy_detail"
+msgstr "Anisotrope filtering (houdt vloeren en muren die je schuin ziet scherp). Spel houdt de eigen instelling van het spel. Zet hoger als de stage wazig oogt; sommige effecten kunnen zachter lijken."
+
+msgid "vulkan.float_emulation"
+msgstr "Float-emulatie"
+
+msgid "vulkan.float_emulation_detail"
+msgstr "Float-emulatie (doet na hoe Direct3D 9-graphics rekenden, zodat kleuren en effecten kloppen). Laat op Automatisch, tenzij iets er met Vulkan aan verkeerd uitziet."
+
+msgid "vulkan.reason_missing"
+msgstr "de DXVK-bibliotheek kon niet worden geladen"
+
+msgid "vulkan.reason_no_vulkan"
+msgstr "deze pc heeft geen Vulkan-driver"
+
+msgid "vulkan.reason_no_gpu"
+msgstr "DXVK vond geen bruikbare GPU"
+
+msgid "vulkan.reason_device"
+msgstr "DXVK kon de GPU niet instellen"
+
+msgid "vulkan.reason_foreign"
+msgstr "de spelmap heeft een eigen d3d9.dll, die het spel in plaats daarvan gebruikt"
+
+msgid "vulkan.fallback_notice"
+msgstr "Vulkan kon niet starten, dus het spel tekent deze keer met Direct3D 9: {0}. Je kunt Vulkan uitzetten in Instellingen, Systeem."
+
+msgid "vulkan.foreign_notice"
+msgstr "Vulkan staat aan, maar de spelmap heeft een eigen d3d9.dll (een andere mod of DXVK), en het spel gebruikt die. Haal hem uit de spelmap om de Vulkan van Ember te gebruiken."
 
 msgid "player.actual_size"
 msgstr "Ware grootte"
@@ -2141,6 +2321,69 @@ msgstr "Melding testen"
 
 msgid "settings.ready_sound_test_detail"
 msgstr "Speelt de melding één keer af op dit volume."
+
+msgid "music.source"
+msgstr "Muziek van"
+
+msgid "music.source.game"
+msgstr "De game en je eigen nummers"
+
+msgid "music.source.system"
+msgstr "Een andere app (systeemmedia)"
+
+msgid "music.source.detail"
+msgstr "Systeemmedia toont wat een andere app op deze pc afspeelt, zoals een muziekapp of een browser, en deze knoppen bedienen die. De muziek van de game pauzeert zolang. Ember speelt of neemt het geluid van die app nooit op, en niets ervan gaat naar andere spelers."
+
+msgid "music.play"
+msgstr "Afspelen"
+
+msgid "music.system.starting"
+msgstr "Zoeken naar muziek in andere apps"
+
+msgid "music.system.nothing"
+msgstr "Er speelt niets in een andere app"
+
+msgid "music.system.nothing.detail"
+msgstr "Start muziek in een andere app op deze pc, zoals een muziekapp of een browser, en die verschijnt hier."
+
+msgid "music.system.unavailable"
+msgstr "Systeemmedia is niet beschikbaar"
+
+msgid "music.system.unavailable.wine"
+msgstr "Wine en Proton (de Steam Deck) hebben geen mediabediening van Windows, dus systeemmedia is hier niet beschikbaar."
+
+msgid "music.system.unavailable.windows"
+msgstr "Deze Windows heeft geen mediabediening voor andere apps (die kwam met Windows 10 1809), dus systeemmedia is hier niet beschikbaar."
+
+msgid "music.system.untitled"
+msgstr "Zonder titel"
+
+msgid "music.system.now.detail"
+msgstr "Het speelt in de andere app, en deze knoppen bedienen die app. Alleen op deze pc."
+
+msgid "music.system.from"
+msgstr "Van {0}"
+
+msgid "music.system.another_app"
+msgstr "Van een andere app"
+
+msgid "music.system.playing"
+msgstr "Speelt"
+
+msgid "music.system.paused"
+msgstr "Gepauzeerd"
+
+msgid "music.system.changing"
+msgstr "Wisselt van nummer"
+
+msgid "music.system.stopped"
+msgstr "Gestopt"
+
+msgid "music.system.button.detail"
+msgstr "Bedient de muziek van de andere app."
+
+msgid "music.system.button.off"
+msgstr "De andere app neemt deze knop nu niet aan."
 
 msgid "music.title"
 msgstr "Muziek"
@@ -2340,6 +2583,12 @@ msgstr "Hint voor menusnelkoppeling"
 msgid "settings.shortcut_hint_detail"
 msgstr "Toont een paar seconden F10 of Start als het menu van Ember sluit, zodat je weet hoe je het weer opent."
 
+msgid "settings.panel_key"
+msgstr "Toets voor Video, Camera en Muziek"
+
+msgid "settings.panel_key_detail"
+msgstr "De toets die het paneel Video, Camera en Muziek opent en sluit. Standaard Home, omdat Steam F12 voor schermafbeeldingen gebruikt."
+
 msgid "settings.interface_size"
 msgstr "Interfacegrootte"
 
@@ -2533,7 +2782,7 @@ msgid "room.table_closed"
 msgstr "Tafel gesloten"
 
 msgid "controller.disconnected"
-msgstr "Controller losgekoppeld. Verbind hem opnieuw of kies een andere in Instellingen > Speler en controller."
+msgstr "Controller losgekoppeld. Verbind hem opnieuw of kies een andere in Instellingen > Besturing."
 
 msgid "controller.none"
 msgstr "Kies een spelcontroller"
@@ -2649,6 +2898,9 @@ msgstr "Herstellen"
 msgid "training.hint.save"
 msgstr "Opslaan"
 
+msgid "training.hint.hold_game_menu"
+msgstr "Ingedrukt houden voor het spelmenu"
+
 msgid "training.save_recording"
 msgstr "Opname opslaan als"
 
@@ -2678,9 +2930,6 @@ msgstr "Geen opgeslagen opnames."
 
 msgid "training.dummy_recording"
 msgstr "Dummyopname"
-
-msgid "training.dummy_recording.detail"
-msgstr "Neem P1-besturing op voor P2 en speel die af. Geen spelinstelling nodig: Ember geeft de dummy tijdens opnemen of afspelen aan de P2-invoer."
 
 msgid "training.input_history"
 msgstr "Invoergeschiedenis"
@@ -2712,6 +2961,261 @@ msgstr "Positie herstellen"
 msgid "training.position.reset.detail"
 msgstr "Zet beide vechters terug waar ze zijn opgeslagen."
 
+msgid "training.menu.why.not_in_fight"
+msgstr "Beschikbaar zodra het gevecht begonnen is."
+
+msgid "training.menu.why.no_position"
+msgstr "Sla eerst een positie op."
+
+msgid "training.menu.tab.basic"
+msgstr "Basisinstellingen"
+
+msgid "training.menu.tab.dummy"
+msgstr "Dummy-instellingen"
+
+msgid "training.menu.tab.recording"
+msgstr "Opname-instellingen"
+
+msgid "training.menu.tab.reversal"
+msgstr "Reversal-instellingen"
+
+msgid "training.menu.tab.display"
+msgstr "Schermweergave"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "Dummy in de hoek"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "Links en Rechts kiezen de muur. Selecteren zet de dummy in die hoek, jou ervoor, en gaat terug naar het gevecht."
+
+msgid "training.menu.basic.corner_you"
+msgstr "Jezelf in de hoek"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "Links en Rechts kiezen de muur. Selecteren zet jou in die hoek, de dummy ervoor, en gaat terug naar het gevecht."
+
+msgid "training.menu.basic.wall.left"
+msgstr "Linkermuur"
+
+msgid "training.menu.basic.wall.right"
+msgstr "Rechtermuur"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "Sneltoetsen"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "De knoppen en toetsen die tijdens het gevecht werken, en de toetsen die de positie herstellen en opslaan."
+
+msgid "training.menu.disp.count"
+msgstr "{0} van {1}"
+
+msgid "training.menu.disp.live"
+msgstr "Live-weergave"
+
+msgid "training.menu.disp.live.value"
+msgstr "Houd {0} ingedrukt"
+
+msgid "training.menu.disp.live.detail"
+msgstr "Houd {0} ingedrukt om dit menu te verbergen en het gevecht te zien. Laat los om terug te keren."
+
+msgid "training.menu.preview"
+msgstr "Voorbeeld"
+
+msgid "training.menu.preview.meter"
+msgstr "De framemeter zoals hij getekend wordt."
+
+msgid "training.menu.preview.boxes"
+msgstr "De boxen die het gevecht toont."
+
+msgid "training.menu.preview.inputs"
+msgstr "Hoe de invoer wordt getoond."
+
+msgid "training.menu.preview.data"
+msgstr "Het datapaneel met zijn onderdelen."
+
+msgid "training.menu.preview.hud"
+msgstr "De getallen van de HUD op deze grootte."
+
+msgid "training.menu.preview.live"
+msgstr "Houd {0} ingedrukt: live-weergave"
+
+msgid "training.menu.disp.meter"
+msgstr "Framemeter"
+
+msgid "training.menu.dummy.controls"
+msgstr "Besturing"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "Wie de dummy bestuurt: de dummy zelf, de CPU of een tweede speler op de controller van Speler 2."
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "Dummy"
+
+msgid "training.menu.dummy.action"
+msgstr "Actie"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "Wat de dummy doet zolang Besturing op Dummy staat."
+
+msgid "training.menu.rec.carousel"
+msgstr "Modus"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "Links en Rechts wisselen tussen opnemen en afspelen."
+
+msgid "training.menu.rec.playback"
+msgstr "Afspelen"
+
+msgid "training.menu.rec.slot.target"
+msgstr "Neemt hier op"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "{0} frames opgenomen. Links en Rechts zetten het aan of uit voor Afspelen en de reversals."
+
+msgid "training.menu.rec.slot.empty"
+msgstr "In dit vak is nog niets opgenomen."
+
+msgid "training.menu.rec.slot.choose"
+msgstr "Selecteren maakt dit het vak dat opneemt."
+
+msgid "training.menu.rec.slot.play"
+msgstr "Selecteren speelt dit vak af."
+
+msgid "training.menu.rec.start.detail"
+msgstr "Na stand-by neemt op vanaf je volgende druk; Bij eerste invoer begint bij de eerste knop of richting daarna."
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "Seconden die op het scherm worden afgeteld voordat de opname begint."
+
+msgid "training.menu.rec.mode.detail"
+msgstr "Speelt het vak één keer, of steeds opnieuw tot het stopt."
+
+msgid "training.menu.rev.carousel"
+msgstr "Reversal"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "Links en Rechts tonen Bij opstaan, Na blok of Na treffer. Alle drie kunnen tegelijk aan staan."
+
+msgid "training.menu.rev.on.detail"
+msgstr "De dummy antwoordt met een move als dit gebeurt."
+
+msgid "training.menu.rev.with.detail"
+msgstr "Waarmee de dummy antwoordt: elk vak dat aan staat, één vak, of de opnames die aan staan."
+
+msgid "training.menu.rev.slots"
+msgstr "Antwoordvakken"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "Acht vakken met getypte moves die de reversals kunnen gebruiken."
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0} van {1} aan"
+
+msgid "training.menu.rev.order.detail"
+msgstr "De volgorde van de getypte vakken. Opnames volgen de Afspeelvolgorde."
+
+msgid "training.menu.sc.func"
+msgstr "Functieknop"
+
+msgid "training.menu.sc.func.detail"
+msgstr "Tik om de positie te herstellen; houd vast en laat los om haar op te slaan."
+
+msgid "training.menu.sc.menu"
+msgstr "Trainingsmenu openen"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Tik op Start, of druk op F6, om dit menu te openen en te sluiten."
+
+msgid "training.menu.sc.game_menu"
+msgstr "Spelmenu"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Houd Start een halve seconde vast om het pauzemenu van het spel te openen."
+
+msgid "training.menu.sc.corner"
+msgstr "Hoek"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "Houd de functieknop vast en druk Links of Rechts: de dummy gaat naar die hoek. Met Omlaag ga je zelf."
+
+msgid "training.menu.sc.corner_you"
+msgstr "Jouw hoek"
+
+msgid "training.menu.sc.menu.why"
+msgstr "Laat dit aan zolang de controller geen andere knop voor het menu heeft."
+
+msgid "training.menu.sc.record.detail"
+msgstr "Neemt op in het gekozen vak, of stopt de opname."
+
+msgid "training.menu.sc.play.detail"
+msgstr "Speelt de gekozen opname af, of stopt hem."
+
+msgid "training.menu.sc.hud"
+msgstr "HUD verbergen"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "Verbergt en toont de trainings-HUD."
+
+msgid "training.menu.why.not_reported"
+msgstr "Het spel heeft het nog niet gemeld."
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "Besturing staat niet op Dummy."
+
+msgid "training.menu.why.needs_block"
+msgstr "Vereist een reversal na blok."
+
+msgid "training.menu.why.music_hook"
+msgstr "De muziekhook staat uit."
+
+msgid "training.menu.why.slot_empty"
+msgstr "Het gekozen vak is leeg."
+
+msgid "training.menu.why.no_files"
+msgstr "Geen opgeslagen opnames."
+
+msgid "training.menu.why.reversal_off"
+msgstr "Zet eerst de reversal {0} aan."
+
+msgid "training.menu.why.slots_empty"
+msgstr "Alle vakken zijn al leeg."
+
+msgid "training.menu.why.meter_off"
+msgstr "De meter staat uit."
+
+msgid "training.menu.why.needs_classic"
+msgstr "Vereist de klassieke meter."
+
+msgid "training.menu.why.check_running"
+msgstr "Niet terwijl een controle loopt."
+
+msgid "training.menu.why.record_combo"
+msgstr "Neem eerst een combo op."
+
+msgid "training.countdown"
+msgstr "Opname begint"
+
+msgid "training.menu.restore"
+msgstr "Standaardwaarden herstellen"
+
+msgid "training.menu.restore.detail"
+msgstr "Elke instelling op deze pagina gaat terug naar hoe die eerst was. Slots, opnames en de opgeslagen positie blijven."
+
+msgid "training.menu.restored"
+msgstr "Standaardwaarden hersteld"
+
+msgid "training.menu.rev.shared"
+msgstr "Gelijk voor alle drie"
+
+msgid "training.menu.hint.game_menu"
+msgstr "Ingedrukt: spelmenu"
+
+msgid "training.menu.hint.flip"
+msgstr "Aan / Uit"
+
+msgid "training.menu.live"
+msgstr "Ingedrukt: live weergave"
+
 msgid "training.position.saved"
 msgstr "Positie opgeslagen."
 
@@ -2724,20 +3228,11 @@ msgstr "Links en Rechts veranderen het; het geldt meteen in de game."
 msgid "training.reply"
 msgstr "Dummy-antwoord"
 
-msgid "training.reply.detail"
-msgstr "Wat de dummy uit zichzelf doet zodra hij weer vrij is, om een gemiste combo of een onveilige afsluiter af te straffen: hij speelt een van de ingeschakelde antwoordslots, of de ingeschakelde opnames zolang geen slot aan staat."
+msgid "training.reply.blocks"
+msgstr "Blokken voor het antwoord"
 
-msgid "training.reply.hit"
-msgstr "Na een gedropte combo"
-
-msgid "training.reply.block"
-msgstr "Na het blokken"
-
-msgid "training.reply.rise"
-msgstr "Bij het opstaan"
-
-msgid "training.reply.any"
-msgstr "Telkens als hij herstelt"
+msgid "training.reply.blocks.detail"
+msgstr "Hoeveel treffers op rij de dummy blokt voordat hij antwoordt. Hij antwoordt zodra hij kan handelen, ook als de aanval doorgaat. Een treffer die raakt, of de dummy vrij tussen twee blokken, begint de telling opnieuw."
 
 msgid "training.reply.no_recordings_on"
 msgstr "Geen opname die aan staat kan als antwoord dienen"
@@ -2769,8 +3264,32 @@ msgstr "Frames na het eerste vrije frame van de dummy waarop de knop van het ant
 msgid "training.reply.order"
 msgstr "Antwoordvolgorde"
 
-msgid "training.reply.order.detail"
-msgstr "Hoe de dummy kiest uit de ingeschakelde slots: willekeurig, elk slot naar zijn gewicht, of op volgorde, een voor een."
+msgid "training.menu.rev.mode.wake"
+msgstr "Opstaan"
+
+msgid "training.menu.rev.mode.block"
+msgstr "Bij blok"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "Bij treffer"
+
+msgid "training.menu.rev.wake.on"
+msgstr "Antwoord bij opstaan"
+
+msgid "training.menu.rev.block.on"
+msgstr "Antwoord bij blok"
+
+msgid "training.menu.rev.hit.on"
+msgstr "Antwoord bij treffer"
+
+msgid "training.menu.rev.with"
+msgstr "Antwoorden met"
+
+msgid "training.menu.rev.with.any"
+msgstr "Elk slot"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "Opnames"
 
 msgid "training.reply.slot"
 msgstr "Antwoordslot {0}"
@@ -2824,7 +3343,10 @@ msgid "training.key.pad_back"
 msgstr "View op de controller"
 
 msgid "training.key.pad_back.detail"
-msgstr "View (Share, Create, Minus, Select) kort indrukken herstelt de positie, ingedrukt houden slaat haar op. Uit laat View aan het gevecht, voor een plink op een knop die ook View stuurt; de toetsen hierboven werken nog."
+msgstr "View (Share, Create, Minus, Select) kort indrukken herstelt de positie, ingedrukt houden slaat haar op. Uit laat View aan het gevecht, voor een plink op een knop die ook View stuurt; de toetsen hierboven werken nog. Uit laat ook Nu gaan, als een kamer je terugroept, aan Enter."
+
+msgid "training.key.pad_back.layout"
+msgstr "Je knopindeling geeft View een aanval, dus View herstelt en bewaart hier niets. Wijzig dat in Knopindeling, met {0}."
 
 msgid "training.dummy.action"
 msgstr "Dummy"
@@ -2919,9 +3441,6 @@ msgstr "Bijvullen"
 msgid "training.close_controls"
 msgstr "Trainingsbesturing sluiten"
 
-msgid "training.close_controls.detail"
-msgstr "Sluit Ember en daarna eventueel het SF4-pauzemenu om verder te spelen."
-
 msgid "training.back_to_room"
 msgstr "Terug naar de room"
 
@@ -2931,17 +3450,8 @@ msgstr "Verlaat Training en ga terug naar {0}. Je plaats in de kamer blijft beho
 msgid "training.slot"
 msgstr "Slot {0}"
 
-msgid "training.slot_selected"
-msgstr "Slot {0} / GEKOZEN"
-
-msgid "training.slot.detail"
-msgstr "{0} opgenomen frames. Kiezen zet het slot aan of uit: Afspelen en het dummy-antwoord gebruiken de slots die aan staan. De slots blijven bij deze dummyvechter tot het spel sluit."
-
 msgid "training.slot.empty"
 msgstr "Leeg"
-
-msgid "training.slot.empty_detail"
-msgstr "Niets opgenomen. Kiezen kiest dit slot voor Opnemen."
 
 msgid "training.record"
 msgstr "Opnemen"
@@ -2949,17 +3459,11 @@ msgstr "Opnemen"
 msgid "training.record.overwrite"
 msgstr "Overschrijf dit bezette slot en ga terug naar training."
 
-msgid "training.record.choose"
-msgstr "Links en rechts kiezen het slot om in op te nemen; de regels eronder gebruiken het ook."
-
 msgid "training.record.standby_detail"
 msgstr "Stand-by: P1 bestuurt de dummy en de training gaat verder. {0} of {1} start de opname, en hetzelfde nog eens stopt hem."
 
 msgid "training.play"
 msgstr "Afspelen"
-
-msgid "training.play.on_detail"
-msgstr "Speel een slot dat aan staat, gekozen in de afspeelvolgorde, en ga terug naar training. Opnames volgen de kant waar de dummy naar kijkt. Links en rechts kiezen of het herhaalt; elke herhaling kiest opnieuw."
 
 msgid "training.order"
 msgstr "Afspeelvolgorde"
@@ -2975,9 +3479,6 @@ msgstr "Hoe Afspelen en het dummy-antwoord kiezen uit de slots die aan staan."
 
 msgid "training.play.once"
 msgstr "Eén keer"
-
-msgid "training.no_recordings_on"
-msgstr "Geen opname staat aan"
 
 msgid "training.stop"
 msgstr "Stoppen"
@@ -3014,6 +3515,18 @@ msgstr "Stand-by: P1 bestuurt de dummy. {0} of {1} start de opname."
 
 msgid "training.standby"
 msgstr "Stand-by"
+
+msgid "training.menu.rec.start"
+msgstr "Opname starten"
+
+msgid "training.menu.rec.start.standby"
+msgstr "Na stand-by"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "Bij eerste invoer"
+
+msgid "training.menu.rec.countdown"
+msgstr "Aftellen"
 
 msgid "training.recording_suspended"
 msgstr "Opname gepauzeerd zolang de besturing open is"
@@ -3203,12 +3716,6 @@ msgstr "HUD-grootte"
 
 msgid "training.meter.hud_size.detail"
 msgstr "Stelt de grootte van de tekst en balken van de trainings-HUD in. Interfacegrootte maakt hem ook groter."
-
-msgid "training.meter.settings"
-msgstr "Meterinstellingen"
-
-msgid "training.meter.settings.detail"
-msgstr "Waar de meter staat, hoe ver hij terug bewaart en wat hij doet na een pauze."
 
 msgid "training.meter.classic"
 msgstr "Klassieke meter"
@@ -3821,6 +4328,8 @@ msgstr "Typen vereist een toetsenbord. Enter verstuurt; omhoog en omlaag scrolle
 
 msgid "chat.hint"
 msgstr "Schrijf een bericht"
+msgid "chat.say.detail"
+msgstr "Schrijf naar de kamer zonder dit scherm te verlaten. Accepteren verstuurt het; Terug bewaart wat je schreef."
 
 msgid "chat.send"
 msgstr "Versturen"
@@ -4029,6 +4538,9 @@ msgstr "Opslaan als sjabloon"
 msgid "room.save_template.detail"
 msgstr "Bewaart de instellingen van deze kamer, en de regels en naam van elke tafel, op deze pc voor Kamer maken > Sjabloon. Dezelfde naam overschrijft het."
 
+msgid "room.save_template.create_detail"
+msgstr "Bewaart de kamerinstellingen en de tafelregels, zonder het kamertype, op deze pc voor Kamer maken > Sjabloon, zonder een kamer te openen. Dezelfde naam overschrijft het."
+
 msgid "room.leave_current_table"
 msgstr "Verlaat eerst je huidige tafel."
 
@@ -4048,7 +4560,7 @@ msgid "room.waiting_other_seat"
 msgstr "Wachten tot een tegenstander de andere plek inneemt. Je kunt intussen je personage wijzigen."
 
 msgid "room.controller_required"
-msgstr "Wijs je controller toe of sluit hem opnieuw aan via Instellingen > Speler en controller."
+msgstr "Wijs je controller toe of sluit hem opnieuw aan via Instellingen > Besturing."
 
 msgid "room.ready.cancel_detail"
 msgstr "Je bent KLAAR. Selecteer om Klaar te annuleren en kies daarna Personage wijzigen."
@@ -4145,10 +4657,22 @@ msgid "room.ready_up"
 msgstr "Klaar melden"
 
 msgid "room.selected_delay.detail"
-msgstr "Stel in van {0} tot {1} frames, of ga onder 0 voor Auto. 0 voegt geen vertraging toe en vraagt een stabiele, lage ping."
+msgstr "Stel in van {0} tot {1} frames, of ga onder {0} voor Auto. Hoe minder vertraging je kiest, hoe meer rollback je tegenstander krijgt."
 
 msgid "room.selected_delay.locked"
 msgstr "De gekozen vertraging staat vast voor deze match."
+
+msgid "room.opponent_delay"
+msgstr "Vertraging van tegenstander"
+
+msgid "room.opponent_delay.safe"
+msgstr "Veilig, {0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "De minste invoervertraging waarmee je tegenstander speelt. Hoe minder vertraging die heeft, hoe meer rollback jij krijgt. Veilig vraagt {0}, of {1} als jullie allebei Minder invoervertraging aan hebben."
+
+msgid "room.opponent_delay.range"
+msgstr "Stel in van {0} tot {1} frames, of ga onder {0} voor Veilig. Selecteren zet het terug op Veilig."
 
 msgid "room.match_delay.at_least"
 msgstr "Minstens {0} frames"
@@ -4308,6 +4832,21 @@ msgstr "Volgt de kamer · Tafel {0}"
 
 msgid "room.follow.locked_in"
 msgstr "Hef eerst de vastlegging op: volgen brengt je van tafel naar tafel."
+
+msgid "room.stream_lock"
+msgstr "Stream vastzetten op tafel {0}"
+
+msgid "room.stream_lock.detail"
+msgstr "De stream toont deze tafel. Zit hier niemand, dan toont hij het spel van een andere tafel vanaf het begin en komt terug zodra hier een paar gaat zitten."
+
+msgid "room.stream_unlock"
+msgstr "Stream losmaken van tafel {0}"
+
+msgid "room.stream_unlock.detail"
+msgstr "Losgemaakt volgt de stream weer de spellen in de kamer."
+
+msgid "room.stream_lock.showing"
+msgstr "Vast op tafel {0} · Tafel {1}"
 
 msgid "room.lock_in_ended.stopped"
 msgstr "Vastlegging opgeheven: je bent gestopt met kijken."
@@ -5803,13 +6342,25 @@ msgid "postmatch.rematch"
 msgstr "Rematch"
 
 msgid "postmatch.next_game"
-msgstr "Volgend potje"
+msgstr "Volgend potje (potje {0}, eerst tot {1})"
+
+msgid "postmatch.new_set"
+msgstr "Rematch: nieuwe set (eerst tot {0})"
+
+msgid "postmatch.next_match"
+msgstr "Volgende match"
 
 msgid "postmatch.again.detail"
 msgstr "Dezelfde vechters en regels. Het volgende potje start zodra jullie het allebei kiezen, zonder terug naar de room."
 
+msgid "postmatch.again.in_place"
+msgstr "Dezelfde vechters, regels en kanten. De volgende set begint op 0-0 zodra jullie allebei kiezen, zonder terug naar de kamer."
+
 msgid "postmatch.queue_waiting"
 msgstr "Geen rematch zolang er iemand in de wachtrij staat."
+
+msgid "postmatch.queue_next"
+msgstr "{0} speelt hierna. De kamer wisselt de plaatsen."
 
 msgid "postmatch.not_seated"
 msgstr "Je zit niet meer aan deze tafel."
@@ -5840,6 +6391,9 @@ msgstr "Klaar"
 
 msgid "postmatch.state.left"
 msgstr "Plek verlaten"
+
+msgid "postmatch.state.queued"
+msgstr "In wachtrij"
 
 msgid "postmatch.ultra.detail"
 msgstr "Links en Rechts wisselen je Ultra voor het volgende potje. Met een nieuwe Ultra laadt het volgende potje eerst."
@@ -6501,23 +7055,14 @@ msgstr "Ultra-muziek"
 msgid "training.data.ultra_music.detail"
 msgstr "De muziek wisselt naar het Ultra-nummer zolang beide Ultra's klaar zijn. Uit houdt de muziek van de stage. Training en wedstrijden in oefenkamers."
 
-msgid "training.color_key"
-msgstr "Kleurenlegenda"
-
 msgid "training.dummy"
 msgstr "Trainingspop"
-
-msgid "training.position"
-msgstr "Positie"
 
 msgid "training.start_frames"
 msgstr "Start {0} f"
 
 msgid "training.start_unknown"
 msgstr "Start --"
-
-msgid "settings.training_replays"
-msgstr "Training en replays"
 
 msgid "speech.setting"
 msgstr "Spraak"
@@ -6768,9 +7313,6 @@ msgstr "Afspelen"
 msgid "replays.controls.pause"
 msgstr "Pauze"
 
-msgid "replays.controls.step"
-msgstr "Stap"
-
 msgid "replays.controls.speed"
 msgstr "Snelheid"
 
@@ -6783,17 +7325,17 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "Invoer"
-
-msgid "replays.controls.meter"
-msgstr "Meter"
-
 msgid "replays.controls.round"
 msgstr "Ronde {0}"
 
 msgid "replays.controls.frame"
 msgstr "Frame {0}"
+
+msgid "replays.controls.previous_round"
+msgstr "Vorige ronde"
+
+msgid "replays.controls.next_round"
+msgstr "Volgende ronde"
 
 msgid "replays.takeover.take"
 msgstr "Overnemen"
@@ -6827,6 +7369,93 @@ msgstr "Ronde voorbij"
 
 msgid "replays.controls.unavailable"
 msgstr "Bediening werkt tijdens het gevecht"
+
+msgid "replays.hint.take"
+msgstr "Neem P1 / P2 over"
+
+msgid "replays.hint.options"
+msgstr "Replay-opties"
+
+msgid "replays.options.tab"
+msgstr "Replay"
+
+msgid "replays.options.lanes"
+msgstr "Invoerbanen"
+
+msgid "replays.options.meter"
+msgstr "Framemeter"
+
+msgid "replays.options.other"
+msgstr "Andere vechter bij overname"
+
+msgid "replays.options.follow"
+msgstr "Volgt de replay"
+
+msgid "replays.options.stand"
+msgstr "Staat"
+
+msgid "replays.options.block"
+msgstr "Blokt"
+
+msgid "replays.options.low"
+msgstr "Blokt laag"
+
+msgid "replays.options.countdown"
+msgstr "Aftellen bij overname"
+
+msgid "replays.options.seconds"
+msgstr "{0} s"
+
+msgid "replays.options.bar"
+msgstr "Replaybalk"
+
+msgid "replays.options.shown"
+msgstr "Zichtbaar"
+
+msgid "replays.options.hidden"
+msgstr "Verborgen"
+
+msgid "replays.options.keys"
+msgstr "{0} wijzigt, {1} stelt bij, {2} sluit. Muis en pijltjestoetsen werken ook."
+
+msgid "replays.options.takeover"
+msgstr "Tijdens een overname bespelen pad en toetsen je vechter: gebruik hier de muis."
+
+msgid "camera.bar.start"
+msgstr "Naar het begin"
+
+msgid "camera.bar.previous"
+msgstr "Vorige markering"
+
+msgid "camera.bar.back"
+msgstr "Frame terug"
+
+msgid "camera.bar.forward"
+msgstr "Frame vooruit"
+
+msgid "camera.bar.next"
+msgstr "Volgende markering"
+
+msgid "camera.bar.end"
+msgstr "Naar het einde"
+
+msgid "camera.bar.hide"
+msgstr "Verbergen"
+
+msgid "camera.bar.show"
+msgstr "Video-editor tonen"
+
+msgid "camera.pad.add_key"
+msgstr "Sleutel toevoegen"
+
+msgid "camera.pad.delete_key"
+msgstr "Sleutel verwijderen"
+
+msgid "camera.pad.undo_delete"
+msgstr "Verwijderen ongedaan maken"
+
+msgid "camera.pad.free_camera"
+msgstr "Vrije camera"
 
 msgid "room.training"
 msgstr "Wachten in Training"
@@ -7134,11 +7763,11 @@ msgstr "Het spel is gecrasht. Stuur de bestanden uit %APPDATA%\\sf4e\\logs (sf4e
 msgid "launcher.game_crashed_sending"
 msgstr "Het spel is gecrasht. Probleemrapporten versturen staat aan, dus het rapport wordt verstuurd, met de kleine dump als de crash die heeft geschreven. De bestanden staan ook in %APPDATA%\\sf4e\\logs."
 
+msgid "launcher.costume_files_crashed"
+msgstr "Het spel is gecrasht tijdens het laden van de haar- en kledingfysica van een vechter. De bestanden van dat kostuum passen niet bij elkaar, meestal door een kostuummod. Verwijder of herinstalleer je kostuummods, of controleer de spelbestanden in Steam."
+
 msgid "launcher.start_failed_sending"
 msgstr "Starten of injectie mislukt. Probleemrapporten versturen staat aan, dus het rapport wordt verstuurd. Het launcherlogboek staat in %APPDATA%\\sf4e\\logs."
-
-msgid "reports.settings_title"
-msgstr "Probleemrapporten"
 
 msgid "reports.sent_list"
 msgstr "Verzonden rapporten"
@@ -7159,7 +7788,7 @@ msgid "reports.send_always"
 msgstr "Altijd versturen"
 
 msgid "reports.send_always_detail"
-msgstr "Verstuurt dit rapport en vanaf nu het rapport van elke volgende crash zonder te vragen, met de kleine dump als de crash die heeft geschreven. De dump bevat ruw geheugen van de threads van het spel en kan privégegevens bevatten die, anders dan in de logs, niet worden verwijderd. Hoogstens {0} gaan er in 24 uur zonder vragen weg, en elk verstuurd rapport telt mee. Zet het uit in Instellingen, Probleemrapporten."
+msgstr "Verstuurt dit rapport en vanaf nu het rapport van elke volgende crash zonder te vragen, met de kleine dump als de crash die heeft geschreven. De dump bevat ruw geheugen van de threads van het spel en kan privégegevens bevatten die, anders dan in de logs, niet worden verwijderd. Hoogstens {0} gaan er in 24 uur zonder vragen weg, en elk verstuurd rapport telt mee. Zet het uit in Instellingen, Account > Privacy."
 
 msgid "reports.dump_included"
 msgstr "Crashdump: inbegrepen."
@@ -7255,7 +7884,7 @@ msgid "controller.connected"
 msgstr "{0} is verbonden."
 
 msgid "controller.connected_keyboard"
-msgstr "{0} is verbonden. Je speelt met het toetsenbord; gebruik Controller wijzigen in Instellingen > Speler en controller om te wisselen."
+msgstr "{0} is verbonden. Je speelt met het toetsenbord; gebruik Controller wijzigen in Instellingen > Besturing om te wisselen."
 
 msgid "controller.connected_unmapped"
 msgstr "{0} is verbonden. Open Ember om de knoppen in te stellen."
@@ -7306,7 +7935,7 @@ msgid "controllers.game_reads"
 msgstr "Het spel leest controllers"
 
 msgid "controllers.game_reads_detail"
-msgstr "Laat het spel controllers lezen staat aan, dus Ember stelt controllers niet in en test ze niet. Zet het uit in Speler en controller en start het spel opnieuw."
+msgstr "Laat het spel controllers lezen staat aan, dus Ember stelt controllers niet in en test ze niet. Zet het uit in Besturing en start het spel opnieuw."
 
 msgid "controllers.none"
 msgstr "Geen controllers verbonden"
@@ -7665,11 +8294,152 @@ msgstr "Eén knop wijzigen"
 msgid "button_layout.edit_button_detail"
 msgstr "Selecteer en druk op een knop om precies de aanvallen te kiezen. Elke combinatie mag, of je kunt de knop uitschakelen."
 
-msgid "button_layout.preset"
-msgstr "Voorinstelling"
+msgid "button_layout.view_fight"
+msgstr "{0} in gevechten"
 
-msgid "button_layout.preset_detail"
-msgstr "Selecteer een kant-en-klare indeling. Standaard is de indeling van het spel."
+msgid "button_layout.view_fight_detail"
+msgstr "Kies hierboven een aanval en druk dan op {0} om die aanval in gevechten op {0} te zetten, zoals 3P voor alle drie de stoten. De menu's van het spel en Ember houden {0}, en {0} vasthouden en dan Start indrukken opent nog steeds de trainingsbediening."
+
+msgid "button_layout.start_fight_detail"
+msgstr "Kies hierboven een aanval en druk dan op {0} om die aanval in gevechten op {0} te zetten. De menu's van het spel houden {0}. Houd in een offline gevecht {1} vast en druk op {0} om te pauzeren; in de wedstrijd van een kamer opent {0} Ember niet meer, F10 wel. In Training opent {0} ook de pauze van het spel niet: geef {0} daarvoor terug."
+
+msgid "button_layout.view_game"
+msgstr "Van het spel"
+
+msgid "button_layout.view_give_back"
+msgstr "{0} teruggeven"
+
+msgid "button_layout.view_give_back_detail"
+msgstr "{0} doet weer wat het knoppenscherm van het spel het geeft, ook in gevechten."
+
+msgid "button_layout.view_given_back"
+msgstr "{0} is weer van het spel."
+
+msgid "button_layout.system_game_screen"
+msgstr "Select en Start"
+
+msgid "button_layout.system_game_screen_detail"
+msgstr "Het spel leest deze controller zelf, dus Select en Start doen wat het knoppenscherm van het spel ze geeft."
+
+msgid "button_layout.layout"
+msgstr "Indeling"
+
+msgid "button_layout.layout_detail"
+msgstr "Selecteer om een kant-en-klare indeling of een van je profielen te kiezen, of om deze indeling in een profielplek te bewaren."
+
+msgid "button_layout.list_title"
+msgstr "INDELING"
+
+msgid "button_layout.save_profile"
+msgstr "Bewaren als profiel"
+
+msgid "button_layout.save_profile_detail"
+msgstr "Bewaart deze indeling in de eerste vrije plek, {0} ({1}). Kies een andere plek in de lijst Indeling."
+
+msgid "button_layout.save_profile_saved"
+msgstr "Al bewaard als {0}. Wijzig een knop om een andere indeling te bewaren."
+
+msgid "button_layout.save_profile_full"
+msgstr "Alle 8 plekken zijn in gebruik. Selecteren opent de lijst Indeling: kies een plek en dan Overschrijven."
+
+msgid "button_layout.choose_slot"
+msgstr "Kies een plek"
+
+msgid "button_layout.ready_made"
+msgstr "Kant-en-klaar"
+
+msgid "button_layout.profiles"
+msgstr "Profielen: {0} van {1} in gebruik"
+
+msgid "button_layout.profile"
+msgstr "Profiel {0}"
+
+msgid "button_layout.empty"
+msgstr "Leeg"
+
+msgid "button_layout.in_use"
+msgstr "In gebruik"
+
+msgid "button_layout.missing_count"
+msgstr "Ontbreekt: {0}"
+
+msgid "button_layout.not_on_pad"
+msgstr "Niet op deze controller: {0}."
+
+msgid "button_layout.not_on_pad_short"
+msgstr "{0}, niet op deze controller"
+
+msgid "button_layout.applied_missing"
+msgstr "Toegepast. Niet op deze controller: {0}."
+
+msgid "button_layout.combined"
+msgstr "{0} op {1}"
+
+msgid "button_layout.no_combined"
+msgstr "Geen gecombineerde knoppen"
+
+msgid "button_layout.each_button"
+msgstr "Wat elke knop doet"
+
+msgid "button_layout.saving_stores"
+msgstr "Wat hier bewaard wordt"
+
+msgid "button_layout.use_preset_detail"
+msgstr "Selecteren gebruikt hem. Kant-en-klare indelingen kun je niet wijzigen of verwijderen."
+
+msgid "button_layout.use_profile_detail"
+msgstr "Selecteren gebruikt {0}. Overschrijven vervangt het door je huidige indeling. Verwijderen maakt de plek leeg."
+
+msgid "button_layout.use_current_detail"
+msgstr "{0} bevat je huidige indeling. Verwijderen maakt de plek leeg."
+
+msgid "button_layout.empty_detail"
+msgstr "Selecteren bewaart hier je huidige indeling ({0}), met de knoppen voor Training en de kopieën van extra knoppen."
+
+msgid "button_layout.use"
+msgstr "Gebruiken"
+
+msgid "button_layout.save_here"
+msgstr "Hier bewaren"
+
+msgid "button_layout.saved_as"
+msgstr "Bewaard als {0}."
+
+msgid "button_layout.overwrite"
+msgstr "Overschrijven"
+
+msgid "button_layout.delete"
+msgstr "Verwijderen"
+
+msgid "button_layout.keep_it"
+msgstr "Houden"
+
+msgid "button_layout.overwrite_heading"
+msgstr "{0} overschrijven?"
+
+msgid "button_layout.overwrite_text"
+msgstr "{0} bevat dan je huidige indeling ({1}). De oude indeling ({2}) gaat verloren. Je huidige indeling blijft zoals ze is."
+
+msgid "button_layout.delete_heading"
+msgstr "{0} verwijderen?"
+
+msgid "button_layout.delete_text"
+msgstr "{0} ({1}) wordt leeggemaakt en kan niet terug. Je huidige indeling blijft zoals ze is."
+
+msgid "button_layout.delete_in_use_text"
+msgstr "{0} ({1}) wordt leeggemaakt en kan niet terug. Je huidige indeling blijft zoals ze is, maar is niet meer bewaard."
+
+msgid "button_layout.overwritten"
+msgstr "{0} bevat nu je huidige indeling."
+
+msgid "button_layout.deleted"
+msgstr "{0} verwijderd. De plek is leeg. Je indeling blijft zoals ze is."
+
+msgid "button_layout.refused_game"
+msgstr "Er loopt een potje. Maak het af of verlaat het om je indeling te wijzigen."
+
+msgid "button_layout.refused_menu"
+msgstr "Open dit vanuit het hoofdmenu om je indeling te wijzigen."
 
 msgid "button_layout.custom"
 msgstr "Aangepast"
@@ -7717,7 +8487,7 @@ msgid "button_layout.waiting"
 msgstr "Druk op een knop..."
 
 msgid "button_layout.press_cancel"
-msgstr "Beweeg de stick of druk op Start om te annuleren."
+msgstr "Beweeg de stick of druk op Esc om te annuleren."
 
 msgid "button_layout.assigned"
 msgstr "{0} zit nu op {1}."
@@ -9127,32 +9897,26 @@ msgstr "Grootte van het beeld"
 msgid "settings.picture_size_detail"
 msgstr "Hoe groot het beeld van de bekeken wedstrijd is. Met een muis kun je ook aan de greep slepen."
 
-msgid "settings.tab.player"
-msgstr "Speler"
+msgid "settings.training_width"
+msgstr "Breedte trainingsbediening"
 
-msgid "settings.tab.matches"
-msgstr "Wedstrijden"
+msgid "settings.training_width_detail"
+msgstr "Hoe breed de trainingsbediening (F6) opent. Auto toont op een groot scherm alle tabbladen en laat een klein scherm zoals het was."
+
+msgid "settings.training_width.auto"
+msgstr "Auto"
 
 msgid "settings.tab.interface"
 msgstr "Interface"
 
+msgid "settings.tab.audio"
+msgstr "Audio"
+
 msgid "settings.tab.accessibility"
 msgstr "Toegankelijkheid"
 
-msgid "settings.tab.online"
-msgstr "Online"
-
-msgid "settings.tab.about"
-msgstr "Over"
-
-msgid "settings.group.look"
-msgstr "Uiterlijk"
-
 msgid "settings.group.sounds"
 msgstr "Geluiden"
-
-msgid "settings.group.text"
-msgstr "Tekst en taal"
 
 msgid "settings.group.help"
 msgstr "Hulp op het scherm"
@@ -9168,6 +9932,45 @@ msgstr "Paneel openen"
 
 msgid "settings.panel.close_action"
 msgstr "Paneel sluiten"
+
+msgid "settings.tab.controls"
+msgstr "Besturing"
+
+msgid "settings.tab.gameplay"
+msgstr "Gameplay"
+
+msgid "settings.tab.system"
+msgstr "Systeem"
+
+msgid "settings.tab.account"
+msgstr "Account"
+
+msgid "settings.group.controller"
+msgstr "Controller"
+
+msgid "settings.group.buttons"
+msgstr "Knoppen"
+
+msgid "settings.group.advanced"
+msgstr "Geavanceerd"
+
+msgid "settings.group.screen"
+msgstr "Scherm en tekst"
+
+msgid "settings.group.watched"
+msgstr "Bekeken partij"
+
+msgid "settings.group.privacy"
+msgstr "Privacy"
+
+msgid "settings.group.connections"
+msgstr "Koppelingen"
+
+msgid "settings.group.support"
+msgstr "Ondersteuning"
+
+msgid "settings.link_detail"
+msgstr "Deze instelling staat bij {0} · {1}. Selecteren gaat erheen."
 
 msgid "class.developer"
 msgstr "Dev"
@@ -9219,9 +10022,6 @@ msgstr "Open voor vrienden"
 
 msgid "room.v2.listed"
 msgstr "Staat in Openbare kamers"
-
-msgid "room.v2.type_message"
-msgstr "Typ een bericht"
 
 msgid "room.v2.more"
 msgstr "Meer…"
@@ -9315,6 +10115,12 @@ msgstr "Chatfilter"
 
 msgid "settings.chat_filter_detail"
 msgstr "Verbergt scheldwoorden en beledigingen in de kamerchat achter sterretjes, alleen op je eigen scherm. Berichten worden nog steeds verstuurd zoals ze zijn geschreven."
+
+msgid "settings.chat_results"
+msgstr "Uitslagen in de chat"
+
+msgid "settings.chat_results_detail"
+msgstr "Toont in de kamerchat de regels over gewonnen partijen en sets. Uit verbergt ze alleen op je eigen scherm, Aan brengt ze terug."
 
 msgid "settings.fight_chat"
 msgstr "Chat in potjes"
@@ -10261,38 +11067,35 @@ msgstr "Kasten {0} en {1}"
 msgid "training.combo_check"
 msgstr "Combocheck"
 
-msgid "training.combo_check.detail"
-msgstr "Speelt je combo tegen andere vechters als dummy, staand en gehurkt, en toont hoeveel van de hits op elk raakten."
-
 msgid "training.combo_check.record"
 msgstr "Je combo"
 
 msgid "training.combo_check.record.detail"
-msgstr "Kies dit en doe dan je combo als speler 1. De opname stopt een seconde na je laatste druk en telt de hits die raakten."
+msgstr "Kies dit, doe je combo als speler 1 en laat dan twee seconden alles los om hem te houden. Zonder opgeslagen positie slaat Ember eerst op waar je staat."
 
 msgid "training.combo_check.recording"
 msgstr "Opnemen"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "Combo check: doe je combo als speler 1"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "Laat dan {0} seconden alles los om hem te houden"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "Opnemen: {0} hits"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "Blijf neutraal om hem te houden: {0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "Combo gehouden: {0} hits"
 
 msgid "training.combo_check.none"
 msgstr "Nog geen"
 
 msgid "training.combo_check.hits"
 msgstr "{0} hits"
-
-msgid "training.combo_check.start_from"
-msgstr "Begin vanaf"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "Waar beide vechters staan als een poging begint. De afstand tussen hen blijft zoals je hem opnam."
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "Waar je stond"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "Midden"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "Hoek"
 
 msgid "training.combo_check.fighters"
 msgstr "Dummyvechters"
@@ -10340,7 +11143,7 @@ msgid "training.combo_check.start"
 msgstr "Check starten"
 
 msgid "training.combo_check.start.detail"
-msgstr "Laadt elke vechter om de beurt als dummy en speelt je combo erop. Je dummy-instellingen komen terug als de check klaar is."
+msgstr "Laadt elke vechter om de beurt als dummy en speelt je combo erop vanaf je opgeslagen positie. Wil je vanuit de hoek checken, sla je positie dan daar op. Je dummy-instellingen komen terug als de check klaar is."
 
 msgid "training.combo_check.stop"
 msgstr "Check stoppen"
@@ -10574,7 +11377,7 @@ msgid "public.failure.sanctioned"
 msgstr "Een zaak van een moderator houdt je buiten openbare kamers. Open Openbare kamers om te zien waarom."
 
 msgid "public.failure.discord_required"
-msgstr "Openbare kamers vereisen een gekoppeld Discord-account. Discord koppelen in Instellingen > Online > Discord eerst."
+msgstr "Openbare kamers vereisen een gekoppeld Discord-account. Discord koppelen in Instellingen > Account > Koppelingen eerst."
 
 msgid "public.failure.discord_too_new"
 msgstr "Je Discord-account is te nieuw voor openbare kamers. Probeer het over een paar dagen opnieuw."
@@ -10583,7 +11386,7 @@ msgid "public.failure.steam_required"
 msgstr "Openbare kamers vereisen je Steam-account. Start het spel via Steam."
 
 msgid "public.failure.account_required"
-msgstr "Openbare kamers vereisen je Steam-account of een gekoppeld Discord-account. Start het spel via Steam, of koppel Discord in Instellingen > Online > Discord."
+msgstr "Openbare kamers vereisen je Steam-account of een gekoppeld Discord-account. Start het spel via Steam, of koppel Discord in Instellingen > Account > Koppelingen."
 
 msgid "public.failure.name_refused"
 msgstr "Die kamernaam is niet toegestaan. Kies een andere."

@@ -107,6 +107,9 @@ namespace sf4e {
         bool TakeActionReply(ActionReply& reply);
         void SetSelectedDelay(unsigned delay) { _selectedDelay=static_cast<std::uint8_t>((std::min)(delay,static_cast<unsigned>(MaximumInputDelay))); }
         void SetSelectedLowerLag(bool on) { _selectedLowerLag=on; }
+        // The least delay Ready asks the opponent to play at, or Safe; anything else is Safe.
+        void SetSelectedOpponentDelay(int delay) {
+            _selectedOpponentDelay=static_cast<std::int8_t>(delay>=MinimumInputDelay&&delay<=MaximumInputDelay?delay:SafeOpponentDelayChoice); }
 		void RequireCustomRooms() { _customRoomsRequired = true; }
 		// Set before the hello/join exchange; profile editing is offline-only.
 		void SetProfileMain(int fighter) { _profile.mainFighter = fighter >= 0 && fighter < 44 ? fighter : -1; }
@@ -258,6 +261,8 @@ namespace sf4e {
 			// A Queue's measured figures (room::Action::pings): a resend
 			// carries them again for the room's Max ping.
 			std::vector<room::PingFigure> pings;
+			// A Ready's least delay for the opponent; a resend asks it again.
+			std::int8_t opponentDelay = SafeOpponentDelayChoice;
 		};
 		std::deque<SentRoomAction> _sentRoomActions;
 		// Retried actions keep their id; log each id/reason pair once.
@@ -272,6 +277,7 @@ namespace sf4e {
 		void LogRejectedRoomAction(std::uint64_t actionId, room::RejectReason reason);
         std::uint8_t _selectedDelay=2;
         bool _selectedLowerLag=false;
+        std::int8_t _selectedOpponentDelay=SafeOpponentDelayChoice;
 		bool _customRoomsRequired = false;
 		room::MemberProfile _profile;
 		bool _projectionFrozen = false;

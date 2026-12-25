@@ -27,7 +27,7 @@ void RetireLegacy(Json& document) {
     for (const char* key : {"host", "join", "mainMenu", "windows", "debug"}) overlay.erase(key);
 }
 // With the on/off preferences (BoolPreferences), the keys kept in the netplay section.
-const char* NetplayKeys[] = { "inputDelay", "buttonPrompts", "controllerMappings", "buttonLayouts", "autoInputDelay", "autoDelayStyle", "editionSelect", "roundCount", "roundTimeIntegral", "matchHudSize", "matchHudAnchor", "pictureSpot", "pictureMode", "wornTitle", "wornIcon", "gameThemeMenus", "gameThemeBattleHud", "roomColumn", "roomSplit", "matchHudLayout", "matchHudNameOffset", "readySoundVolume", "interfaceScale", "roomDefaults", "country", "area", "speech", "fightChat", "roomFilter", "cardDevice", "cardShowLink", "cardLooking", "cardPins", "endlessLobbyMusic" };
+const char* NetplayKeys[] = { "inputDelay", "buttonPrompts", "controllerMappings", "buttonLayouts", "layoutProfiles", "autoInputDelay", "autoDelayStyle", "opponentDelay", "editionSelect", "roundCount", "roundTimeIntegral", "matchHudSize", "panelKey", "matchHudAnchor", "pictureSpot", "pictureMode", "wornTitle", "wornIcon", "gameThemeMenus", "gameThemeBattleHud", "roomColumn", "roomSplit", "matchHudLayout", "matchHudNameOffset", "readySoundVolume", "interfaceScale", "trainingWidth", "roomDefaults", "country", "area", "speech", "dxvk", "fightChat", "roomFilter", "cardDevice", "cardShowLink", "cardLooking", "cardPins", "endlessLobbyMusic" };
 
 void MergeLauncher(Json& document, const Json& launcher) {
     // Only durable preferences enter the new store. Originals/backups retain
@@ -127,8 +127,16 @@ bool SettingsStore::Access(bool overlay, const Json* update, Json* output, std::
         if (ec) { error = "Cannot create settings directory."; return false; }
         // Cross-process exclusion covers the whole read/merge/replace sequence.
         // Handle closure also releases this lock after a crash; no stale-lock timeout.
-        Handle lock(CreateFileW((directory / L"settings.lock").c_str(), GENERIC_READ | GENERIC_WRITE,
-            0, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr));
+        // Another reader or writer holds it for a few milliseconds, so a busy lock
+        // is waited out for up to half a second: a startup read that gives up
+        // leaves the session on defaults that are not saved (OverlayPrefs::LoadPlayerSettings).
+        const auto openLock = [&] { return CreateFileW((directory / L"settings.lock").c_str(), GENERIC_READ | GENERIC_WRITE,
+            0, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr); };
+        Handle lock(openLock());
+        for (int waited = 0; lock.value == INVALID_HANDLE_VALUE && GetLastError() == ERROR_SHARING_VIOLATION && waited < 500; waited += 10) {
+            Sleep(10);
+            lock.value = openLock();
+        }
         if (lock.value == INVALID_HANDLE_VALUE) { error = "Settings are busy or inaccessible. Try saving again."; return false; }
         Json document;
         if (!LoadDocument(directory, document, error)) return false;

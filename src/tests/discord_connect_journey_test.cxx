@@ -437,9 +437,10 @@ void EmberIdFromOnline(){
  Check(!h.row("identity"),"Home still has its own Ember ID row");
  h.Screen("online");
  Check(h.row("identity")&&h.index("friends")==h.index("public-rooms")+1&&h.index("identity")==h.index("friends")+1&&h.index("rankings")==h.index("identity")+1&&
-  h.index("relay")==h.index("rankings")+1&&h.index("network")==h.index("relay")+1,
-  "Friends, Ember ID and Rankings are not between Public rooms and the route rows on Online play");
- Check(!h.row("identity")->info&&h.row("relay")->info&&h.row("network")->info,"The route rows lost their information role");
+  h.index("network")==h.index("rankings")+1,
+  "Friends, Ember ID and Rankings are not between Public rooms and the route row on Online play");
+ // Relay and Network were two rows with the same two facts in their pane (B144): one row now.
+ Check(!h.row("identity")->info&&!h.row("relay")&&h.row("network")->info,"The route is not one information row");
  h.Choose("identity");Check(h.shell.Navigation().Screen()=="identity"&&h.trail()=="home>online>identity","Ember ID on Online play did not open its screen");
  Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==ember,"The Ember ID screen did not read Ember's own service");
  id.inspected=id.bridges[0];id.inspectedDiscord=true;h.answer();

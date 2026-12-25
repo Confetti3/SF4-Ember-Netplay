@@ -19,6 +19,7 @@
 #include <mutex>
 #include <vector>
 
+#include "DirectionRepeat.hxx"
 #include "PadKind.hxx"
 #include "ReplayTakeover.hxx"
 #include "TrainingPad.hxx"
@@ -30,25 +31,35 @@ namespace sf4e { namespace replaytransport {
 constexpr int kRecorderPlaying = 1;
 // The recorder's round streams (ReplayRecorder.hxx: kStreams).
 constexpr int kRounds = 7;
-// Battle flows (Dimps::Game::Battle::System::BattleFlow) the transport
-// reads; sf4e__ReplayPlayback.cxx checks they agree.
-constexpr int kFlowReady = 1, kFlowFight = 2, kFlowRoundStart = 14;
+// Battle flows the transport reads (ReplayTakeover.hxx).
+using takeover::kFlowReady; using takeover::kFlowFight; using takeover::kFlowRoundStart;
 // The simulation flags' pause menu or hold bit, and the freeze bit the
 // cadence drives (System::SystemSimulationFlags).
 constexpr unsigned kPauseOrHold = 0x1, kReplayFreeze = 0x8;
 
-// What the player can ask for.
-enum class Command : std::uint8_t { TogglePause, Step, Slower, Faster, CycleSpeed, Meter, Inputs, TakeoverPrimary, TakeoverSecondary, TakeoverOther };
+// What the player can ask for. Select is the game's Select (Transport::
+// SelectPressed); the Picker commands move in the side picker it opens.
+// StepBack, ToStart, ToEnd, PreviousRound and NextRound move along the replay
+// (Jump below); HideBar hides the controls' bar or shows it again.
+enum class Command : std::uint8_t { TogglePause, Step, Slower, Faster, CycleSpeed, Meter, Inputs, TakeoverPrimary, TakeoverSecondary, TakeoverOther,
+	Select, PickerLeft, PickerRight, PickerConfirm, PickerClose, StepBack, ToStart, ToEnd, PreviousRound, NextRound, HideBar };
 // What a command acts on: the transport, only in the fight; a layer shown or
-// hidden (the meter, the input lanes) at any point of the playback; or replay
-// takeover (sf4e__ReplayTakeover), in the fight and while the player has a fighter.
-enum class Kind { Transport, Layer, Takeover };
+// hidden (the meter, the input lanes, the bar) at any point of the playback; replay
+// takeover (sf4e__ReplayTakeover), in the fight and while the player has a
+// fighter; or the side picker (Picker), in the fight.
+enum class Kind { Transport, Layer, Takeover, Picker };
 inline Kind KindOf(Command command) {
 	switch (command) {
-	case Command::Meter: case Command::Inputs: return Kind::Layer;
+	case Command::Meter: case Command::Inputs: case Command::HideBar: return Kind::Layer;
 	case Command::TakeoverPrimary: case Command::TakeoverSecondary: case Command::TakeoverOther: return Kind::Takeover;
+	case Command::Select: case Command::PickerLeft: case Command::PickerRight: case Command::PickerConfirm: case Command::PickerClose: return Kind::Picker;
 	default: return Kind::Transport;
 	}
+}
+// Select while the player has a fighter is Retry, as Back tapped is: the
+// takeover goes back to where it began. In the replay it opens the picker.
+inline Command Meaning(Command command, takeover::Phase phase) {
+	return command == Command::Select && phase != takeover::Phase::Off ? Command::TakeoverPrimary : command;
 }
 // What a takeover command does in each phase: Primary takes Player 1, or
 // retries a takeover; Secondary takes Player 2, or goes back to the replay;
@@ -60,8 +71,12 @@ inline takeover::Step StepOf(Command command, takeover::Phase phase) {
 	if (phase == takeover::Phase::Off) return primary ? Step::TakePlayer1 : Step::TakePlayer2;
 	return primary ? Step::Retry : Step::BackToReplay;
 }
-// Where a command came from, for the glyphs the strip shows.
-enum class Device : std::uint8_t { Keyboard, Pad };
+// Where a command came from, for the glyphs the strip shows: the keys, the pad,
+// or a click on the strip or the panel (Pointer), which says nothing of the
+// player's device: the strip keeps the glyphs it showed (the panel's Replay tab
+// is driven by the pad as often as by the mouse).
+enum class Device : std::uint8_t { Keyboard, Pad, Pointer };
+inline Device ShownDevice(Device shown, Device from) { return from == Device::Pointer ? shown : from; }
 
 // What the cadence call sees. Read only what is needed: nothing but
 // `netplay` and `recorderMode` is read outside a replay's playback.
@@ -112,7 +127,7 @@ inline Fate FateOf(Command command, Route route, const Context& context) {
 	switch (KindOf(command)) {
 	case Kind::Layer: return Fate::Take;
 	case Kind::Takeover: return route == Route::Transport || route == Route::Takeover ? Fate::Take : Fate::Refuse;
-	case Kind::Transport: break;
+	case Kind::Transport: case Kind::Picker: break;
 	}
 	return route == Route::Transport ? Fate::Take : route == Route::Takeover ? Fate::Drop : Fate::Refuse;
 }
@@ -162,15 +177,24 @@ public:
 		return !release;
 	}
 
-	// The game's half speed flag as this call found it. The game flips it on
-	// a Select press before the cadence runs, so a change from what Ember
-	// last wrote is that press: to 1, from 1x, asks for 1/2; to 0, from a
-	// slower speed, asks for 1x. Select keeps its meaning, and its legend
-	// never disagrees with Ember's speed.
+	// The game's half speed flag as this call found it, taken as a speed: to
+	// 1, from 1x, asks for 1/2; to 0, from a slower speed, asks for 1x.
 	void FoldNative(bool slow) {
 		if (slow == written_) return;
 		if (slow && divisor_ == 1) SetDivisor(2);
 		else if (!slow && divisor_ != 1) SetDivisor(1);
+	}
+	// The game's half speed flag at a call under Ember's controls. The game
+	// flips it on a Select press before the cadence runs (BATTLE CHECK SLOW,
+	// 0x484170, from any pad or keyboard through its menu tables), so a flag
+	// changed from what Ember last wrote is that press, which opens the side
+	// picker rather than changing the speed. On the first call after the
+	// game's own cadence ran (`resumed`), a changed flag is the half speed the
+	// player set with Select there, and it becomes Ember's (FoldNative).
+	bool SelectPressed(bool slow, bool resumed) {
+		if (slow == written_) return false;
+		if (resumed) { FoldNative(slow); return false; }
+		return true;
 	}
 	// The flag to write back this call: set at any slower speed.
 	bool SlowFlag() { written_ = divisor_ != 1; return written_; }
@@ -199,6 +223,47 @@ public:
 private:
 	bool seen_ = false;
 	std::uint16_t last_ = 0;
+};
+
+// The side picker Select opens under Ember's controls, as SF6 offers its
+// takeover: the replay pauses on the frame it opened at, Left and Right choose
+// Player 1 or Player 2, Confirm takes that side over from there, and Select
+// again or Close shuts it, the replay playing on as before. A side taken by
+// its own key (F6, F7, L3, R3) shuts it too (Shut), as does leaving Ember's
+// controls. The side last chosen stays chosen for the playback.
+class Picker {
+public:
+	bool Shown() const { return shown_; }
+	int Side() const { return side_; }
+	// A picker command (Kind::Picker). True when it takes a side, the takeover step it asks for in `step`.
+	bool Apply(Command command, Transport& transport, takeover::Step& step) {
+		switch (command) {
+		case Command::Select: if (shown_) Shut(transport); else Show(transport); break;
+		case Command::PickerLeft: case Command::PickerRight: if (shown_) side_ = command == Command::PickerRight ? 1 : 0; break;
+		case Command::PickerConfirm:
+			if (!shown_) break;
+			Shut(transport);
+			step = side_ ? takeover::Step::TakePlayer2 : takeover::Step::TakePlayer1;
+			return true;
+		case Command::PickerClose: Shut(transport); break;
+		default: break;
+		}
+		return false;
+	}
+	// The picker shuts; the replay plays again unless it was paused when the picker opened.
+	void Shut(Transport& transport) {
+		if (!shown_) return;
+		shown_ = false;
+		if (!wasPaused_ && transport.Paused()) transport.Apply(Command::TogglePause);
+	}
+	void Reset() { shown_ = wasPaused_ = false; side_ = 0; }
+private:
+	void Show(Transport& transport) {
+		shown_ = true; wasPaused_ = transport.Paused();
+		if (!wasPaused_) transport.Apply(Command::TogglePause);
+	}
+	bool shown_ = false, wasPaused_ = false;
+	int side_ = 0;
 };
 
 // Commands from any thread for the cadence, each with the playback session
@@ -257,63 +322,98 @@ inline Observation ObserveUpdate(AdvanceGate& gate, int round, std::uint32_t cur
 	return seen;
 }
 
+// The strip's opacity. Paused or slower it stays; at 1x it shows for
+// kStripSeconds after the last command, then fades over kStripFade.
+// `since` is negative before any command.
+constexpr double kStripSeconds = 3, kStripFade = .5, kChipSeconds = 2;
+inline float StripAlpha(bool paused, int divisor, double since) {
+	if (paused || divisor != 1) return 1;
+	if (since < 0 || since >= kStripSeconds + kStripFade) return 0;
+	return since <= kStripSeconds ? 1.f : static_cast<float>(1 - (since - kStripSeconds) / kStripFade);
+}
+
 // The pad while a replay plays, from its physical XInput buttons sampled once
 // a game tick, in one mode at a time:
-//   Transport: the controls. RB pause or play, RT step (held, again after
-//     kRepeatDelay ticks and every kRepeatEvery after), LB the next speed, LT
-//     the input lanes; L3 takes Player 1 over, R3 Player 2, and Up changes what
-//     the other fighter would do (directions do nothing in a replay). Start and
-//     Back stay the game's.
+//   Transport: the replay bar, laid out as SF6 lays out its replay controls:
+//     A pause or play; Left and Right (the D-pad or the left stick) a frame
+//     back or on, held again at the menus' pace (DirectionRepeat); LT the
+//     replay's start, LB the previous round, RB the next round, RT the end;
+//     RS hides the bar or shows it again, Y the next speed. Start and Back stay
+//     the game's: Back is its Select, which opens the side picker
+//     (Transport::SelectPressed). The rest (the input lanes, the meter, what
+//     the other fighter does) is the panel's Replay tab (ReplayOption).
+//   Picker: the side picker is open. Left and Right choose a side, A takes
+//     it, B shuts the picker; L3 and R3 take a side at once. Back is still the
+//     game's Select, which shuts it.
 //   Takeover: the player has a fighter, whose buttons they all are but Back:
 //     a tap retries and a hold goes back to the replay, timed as Training's
 //     Back resets and saves (TrainingPadGesture).
-//   Blocked: the game's pause menu is open, whose input the buttons are; the
-//     pad asks for nothing.
+//   Blocked: the game's pause menu is open, whose input the buttons are, or
+//     Ember's panel is (ui/CameraPanel.hxx): the video editor, which takes the
+//     mouse and the keyboard only, or the Replay tab, which takes the pad
+//     itself; the pad asks for nothing.
 // A change of mode starts the pad over: what is held then counts as already
-// pressed, so neither a press made in one mode nor a held RT or Back acts in
-// the next; each needs a fresh press.
-constexpr unsigned kRepeatDelay = 18, kRepeatEvery = 6; // 300 ms, then 10 a second
-// The most commands one sample asks for: every Transport control at once.
-// Takeover asks for one at most.
-constexpr int kMostPadCommands = 7;
-enum class PadMode : std::uint8_t { Blocked, Transport, Takeover };
-// The mode the pad is in: the pause menu blocks it, then a takeover owns it.
-inline PadMode PadModeOf(bool pauseMenu, takeover::Phase phase) {
+// pressed, so neither a press made in one mode nor a held direction or Back
+// acts in the next; each needs a fresh press.
+// The most commands one sample asks for: every Transport or Picker control at
+// once. Takeover asks for one at most.
+constexpr int kMostPadCommands = 9;
+enum class PadMode : std::uint8_t { Blocked, Transport, Takeover, Picker };
+// The mode the pad is in: the pause menu blocks it, then a takeover owns it,
+// then Ember's panel (`panel`: the video editor or the Replay tab) blocks it, then the side picker while it is open.
+inline PadMode PadModeOf(bool pauseMenu, takeover::Phase phase, bool picker, bool panel = false) {
 	if (pauseMenu) return PadMode::Blocked;
-	return phase != takeover::Phase::Off ? PadMode::Takeover : PadMode::Transport;
+	if (phase != takeover::Phase::Off) return PadMode::Takeover;
+	if (panel) return PadMode::Blocked;
+	return picker ? PadMode::Picker : PadMode::Transport;
 }
+// One of the bar's buttons on the pad and what it asks for, in the order the bar
+// draws them; the glyph names it for the strip (ui/MenuGlyphs.hxx: BrandGlyph).
+struct PadBinding { std::uint32_t button; Command command; const char* glyph; };
+constexpr PadBinding kBarButtons[] = {{input::xinput::LT, Command::ToStart, "LT"}, {input::xinput::LB, Command::PreviousRound, "LB"},
+	{input::PhysicalLeft, Command::StepBack, "left"}, {input::xinput::A, Command::TogglePause, "A"}, {input::PhysicalRight, Command::Step, "right"},
+	{input::xinput::RB, Command::NextRound, "RB"}, {input::xinput::RT, Command::ToEnd, "RT"}};
+// The rest of the Transport mode's buttons.
+constexpr PadBinding kOtherButtons[] = {{input::xinput::RS, Command::HideBar, "RS"}, {input::xinput::Y, Command::CycleSpeed, "Y"}};
 class ReplayPad {
 public:
 	// Writes what this sample asks for to `out` (room for kMostPadCommands); the
-	// count. `now` is seconds.
+	// count. `physical` is the pad's physical word with the left stick's Left and
+	// Right added (the game's mapped directions); `now` is seconds.
 	int Sample(std::uint32_t physical, double now, PadMode mode, Command* out) {
-		if (mode != mode_) { mode_ = mode; held_ = 0; repeating_ = false; gesture_.Reset(); }
+		if (mode != mode_) { mode_ = mode; repeat_.Hold(physical & kSteps); gesture_.Reset(); }
 		const std::uint32_t down = physical & ~previous_;
 		previous_ = physical;
 		switch (mode) {
-		case PadMode::Transport: return Controls(physical, down, out);
+		case PadMode::Transport: return Controls(physical, down, now, out);
 		case PadMode::Takeover: return Gesture(physical, now, out);
+		case PadMode::Picker: return Pick(down, out);
 		case PadMode::Blocked: break;
 		}
 		return 0;
 	}
 	// The pad starts over: the buttons held now count as already pressed, and
-	// neither a held RT nor a held Back acts until it is pressed again.
-	void Reset(std::uint32_t held = 0) { previous_ = held; held_ = 0; repeating_ = false; gesture_.Reset(); }
+	// neither a held direction nor a held Back acts until it is pressed again.
+	void Reset(std::uint32_t held = 0) { previous_ = held; repeat_.Hold(held & kSteps); gesture_.Reset(); }
 private:
-	int Controls(std::uint32_t physical, std::uint32_t down, Command* out) {
+	static constexpr std::uint32_t kSteps = input::PhysicalLeft | input::PhysicalRight;
+	int Controls(std::uint32_t physical, std::uint32_t down, double now, Command* out) {
+		int count = 0;
+		// Only Left and Right step, a diagonal too.
+		const std::uint32_t step = repeat_.Step(physical & kSteps, now);
+		for (const PadBinding& b : kBarButtons) if (((b.button & kSteps) ? step : down) & b.button) out[count++] = b.command;
+		for (const PadBinding& b : kOtherButtons) if (down & b.button) out[count++] = b.command;
+		return count;
+	}
+	int Pick(std::uint32_t down, Command* out) {
 		namespace xinput = input::xinput;
 		int count = 0;
-		if (down & xinput::RB) out[count++] = Command::TogglePause;
-		if (physical & xinput::RT) {
-			if (down & xinput::RT) { held_ = 0; repeating_ = true; out[count++] = Command::Step; }
-			else if (repeating_ && ++held_ >= kRepeatDelay && (held_ - kRepeatDelay) % kRepeatEvery == 0) out[count++] = Command::Step;
-		}
-		if (down & xinput::LB) out[count++] = Command::CycleSpeed;
-		if (down & xinput::LT) out[count++] = Command::Inputs;
+		if (down & input::PhysicalLeft) out[count++] = Command::PickerLeft;
+		if (down & input::PhysicalRight) out[count++] = Command::PickerRight;
+		if (down & xinput::A) out[count++] = Command::PickerConfirm;
+		if (down & xinput::B) out[count++] = Command::PickerClose;
 		if (down & xinput::LS) out[count++] = Command::TakeoverPrimary;
 		if (down & xinput::RS) out[count++] = Command::TakeoverSecondary;
-		if (down & input::PhysicalUp) out[count++] = Command::TakeoverOther;
 		return count;
 	}
 	int Gesture(std::uint32_t physical, double now, Command* out) {
@@ -325,17 +425,122 @@ private:
 	PadMode mode_ = PadMode::Blocked;
 	// The buttons the last sample saw, in any mode.
 	std::uint32_t previous_ = 0;
-	unsigned held_ = 0;
-	// RT went down in Transport since the pad last started over, so holding it steps again.
-	bool repeating_ = false;
+	input::DirectionRepeat repeat_;
 	input::TrainingPadGesture gesture_;
 };
 
-// The keyboard's controls during playback: F1 pause or play, F2 step, F3
-// slower, F4 faster, F5 the frame meter, F9 the input lanes. Virtual key codes.
-constexpr unsigned kKeyF1 = 0x70, kKeyF2 = 0x71, kKeyF3 = 0x72, kKeyF4 = 0x73, kKeyF5 = 0x74, kKeyF6 = 0x75, kKeyF7 = 0x76, kKeyF8 = 0x77, kKeyF9 = 0x78;
-// F1 to F5 and F9 the transport's, F6 to F8 takeover's.
-inline bool PlaybackKey(unsigned key) { return (key >= kKeyF1 && key <= kKeyF8) || key == kKeyF9; }
+// The panel's Replay tab (ui/CameraPanel.hxx): its rows, top to bottom, and the
+// commands a change asks for, the same the strip's and the keys' were. `step`
+// is -1 (Left), 1 (Right) or 0 (A or a click on the value): the speed goes
+// slower to the left, faster to the right and round on A; the other fighter
+// goes through its four (Follow replay, Stand, Block, Low block), back to the
+// left; the rest switch on or off whatever the step. The Takeover countdown
+// is the player's saved choice, not the playback's: it asks for no command,
+// and the tab keeps it itself (ui/TrainingPanel.hxx: SetTakeoverCountdown).
+enum class ReplayOption : std::uint8_t { Speed, Lanes, Meter, Other, Countdown, Bar };
+constexpr int kReplayOptions = 6;
+inline std::vector<Command> OptionCommands(ReplayOption option, int step) {
+	switch (option) {
+	case ReplayOption::Speed: return {step < 0 ? Command::Slower : step > 0 ? Command::Faster : Command::CycleSpeed};
+	case ReplayOption::Lanes: return {Command::Inputs};
+	case ReplayOption::Meter: return {Command::Meter};
+	case ReplayOption::Other: return std::vector<Command>(step < 0 ? takeover::OtherCount - 1 : 1, Command::TakeoverOther);
+	case ReplayOption::Bar: return {Command::HideBar};
+	case ReplayOption::Countdown: break;
+	}
+	return {};
+}
+
+// A jump back loads a snapshot before a battle update, and that update plays
+// the snapshot's frame, so the battle stands one frame after the snapshot: a
+// goal is reached from the latest snapshot before it (SnapshotFor), and the
+// first frame a round's snapshots reach is one after its earliest
+// (Reachable). A goal on a snapshot's own frame loaded that snapshot and
+// stood one frame past it (the dev PC's log of 12-20: "jumping back to frame
+// 150 ... from the snapshot at 150", then "the jump reached frame 151").
+inline int SnapshotFor(int goal) { return goal - 1; }
+inline int Reachable(int earliestSnapshot) { return earliestSnapshot < 0 ? -1 : earliestSnapshot + 1; }
+
+// Where a jump along the replay goes (Jump): a round's frame, as the battle
+// counts it (its frames simulated), and whether the replay plays on there or
+// waits.
+struct Place { int round = 0, frame = 0; };
+struct JumpGoal { Place to; bool play = false; };
+// What the playback knows for a jump: where the battle stands, whether the
+// replay is paused, the recorded frames of each round (0 past the last), and
+// the first frame a jump back reaches in each round (Reachable from its
+// earliest snapshot, -1 where it has none; a jump ahead needs none).
+struct JumpFrom {
+	Place at;
+	bool paused = false;
+	std::uint32_t roundFrames[kRounds] = {};
+	int earliest[kRounds] = {-1, -1, -1, -1, -1, -1, -1};
+};
+// A frame back stops on the round's earliest reachable frame; LB goes to the
+// start of the round, or to the previous round's from within this many frames of it.
+constexpr int kRoundStartReach = 60;
+inline int LastRound(const JumpFrom& from) {
+	int last = 0;
+	for (int r = 0; r < kRounds; ++r) if (from.roundFrames[r]) last = r;
+	return last;
+}
+// The goal of a jump command (StepBack, ToStart, ToEnd, PreviousRound,
+// NextRound), or false when it has nowhere to go. A frame back waits there
+// (paused, as a step does); the start, the end and the rounds keep the replay
+// playing or paused as it was, and the end waits on the last round's last frame.
+inline bool Jump(Command command, const JumpFrom& from, JumpGoal& goal) {
+	const int round = from.at.round, last = LastRound(from);
+	const auto earliest = [&](int r) { return r >= 0 && r < kRounds ? from.earliest[r] : -1; };
+	goal.play = !from.paused;
+	switch (command) {
+	case Command::StepBack:
+		if (earliest(round) < 0 || from.at.frame - 1 < earliest(round)) return false;
+		goal.to = {round, from.at.frame - 1}; goal.play = false; return true;
+	case Command::ToStart:
+		for (int r = 0; r <= round; ++r) if (earliest(r) >= 0) { goal.to = {r, earliest(r)}; return true; }
+		return false;
+	case Command::PreviousRound:
+		if (earliest(round) >= 0 && from.at.frame - earliest(round) > kRoundStartReach) { goal.to = {round, earliest(round)}; return true; }
+		for (int r = round - 1; r >= 0; --r) if (earliest(r) >= 0) { goal.to = {r, earliest(r)}; return true; }
+		if (earliest(round) < 0 || from.at.frame == earliest(round)) return false;
+		goal.to = {round, earliest(round)}; return true;
+	case Command::NextRound:
+		if (round < last) { goal.to = {round + 1, 0}; return true; }
+		[[fallthrough]];
+	case Command::ToEnd: {
+		const int end = static_cast<int>(from.roundFrames[last]) - 1;
+		if (end < 0 || (round == last && from.at.frame >= end)) return false;
+		goal.to = {last, end}; goal.play = false; return true;
+	}
+	default: return false;
+	}
+}
+// The simulation flags as a jump lands, before the next battle update. The
+// cadence's freeze bit acts from the update after the call that writes it,
+// and the jump's updates ran with it clear, so a jump that waits at its goal
+// sets it itself: otherwise the next update plays one frame more, and a frame
+// back ends on the frame it began from (the in-game log of 12-20 showed each
+// press jumping to the same frame). One that plays on leaves it.
+inline unsigned LandedFlags(unsigned flags, bool play) { return play ? flags : flags | kReplayFreeze; }
+// Whether the playback takes a snapshot of the replay this update (one is due
+// by its spacing): the jumps back need them, and the game shows its save icon at
+// each one, so not always. While the video editor is open; once at the start of
+// each round's fight (the round has none yet), so a frame back, LB and LT reach
+// it; while the player uses the controls (paused, slower, or a control within
+// kStripSeconds); and on a jump's way to its goal within one spacing of it, so
+// the next frame back from there plays few frames again.
+inline bool SnapshotWanted(bool editing, bool roundHasNone, bool paused, int divisor, double sinceCommand, int toGoal, int spacing) {
+	if (editing || roundHasNone || paused || divisor != 1) return true;
+	if (sinceCommand >= 0 && sinceCommand < kStripSeconds) return true;
+	return toGoal >= 0 && toGoal <= spacing;
+}
+
+// The keyboard's controls during playback: F1 pause or play, F2 a frame on
+// and Shift+F2 a frame back, F6 and F7 take Player 1 or Player 2 (a
+// takeover's Retry and Back); the bar's other buttons take a click, and the
+// rest is the panel's Replay tab. Virtual key codes.
+constexpr unsigned kKeyF1 = 0x70, kKeyF2 = 0x71, kKeyF6 = 0x75, kKeyF7 = 0x76;
+inline bool PlaybackKey(unsigned key) { return key == kKeyF1 || key == kKeyF2 || key == kKeyF6 || key == kKeyF7; }
 // Whether the window procedure keeps a key message from the game: the
 // playback keys as plain key presses and releases while a replay plays.
 // With Alt they are system keys and reach the game, so Alt+F4 still closes it.
@@ -361,12 +566,19 @@ struct View {
 	int round = 0;
 	std::uint32_t cursor = 0;
 	std::uint32_t roundFrames[kRounds] = {};
-	bool meter = false;      // the frame meter is shown (the request, or F5)
-	bool lanes = false;      // the input lanes are asked for (F9, LT)
+	bool meter = false;      // the frame meter is shown (the request, or the Replay tab)
+	bool lanes = false;      // the input lanes are asked for (the Replay tab)
 	Device device = Device::Keyboard;  // where the last command came from
+	// RS (or a click) hid the controls' bar; the strip stays hidden until it is shown again.
+	bool barHidden = false;
 	// The takeover as the last battle update left it.
 	takeover::Phase takeover = takeover::Phase::Off;
 	takeover::Plan plan;
+	// The takeover's count-in (ReplayTakeover.hxx: CountIn), its frames left and in all; none left once play starts.
+	int countInLeft = 0, countInTotal = 0;
+	// The side picker is open (Picker), and the side it has chosen.
+	bool picker = false;
+	int pickerSide = 0;
 	// The battle plays the replay file's inputs (the lanes and the meter's
 	// inputs are the file's): not while a takeover plays something else.
 	bool FileInputs() const { return takeover == takeover::Phase::Off; }
@@ -376,15 +588,6 @@ struct View {
 	std::uint32_t taken = 0, refused = 0;
 };
 
-// The strip's opacity. Paused or slower it stays; at 1x it shows for
-// kStripSeconds after the last command, then fades over kStripFade.
-// `since` is negative before any command.
-constexpr double kStripSeconds = 3, kStripFade = .5, kChipSeconds = 2;
-inline float StripAlpha(bool paused, int divisor, double since) {
-	if (paused || divisor != 1) return 1;
-	if (since < 0 || since >= kStripSeconds + kStripFade) return 0;
-	return since <= kStripSeconds ? 1.f : static_cast<float>(1 - (since - kStripSeconds) / kStripFade);
-}
 
 // A cursor as a time into the round at 60 frames a second, "0:41.17".
 // Digits only, so it needs no translation.

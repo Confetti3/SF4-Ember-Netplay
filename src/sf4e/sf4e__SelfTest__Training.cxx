@@ -7,13 +7,15 @@
 
 #include "../Dimps/Dimps__Game__Battle.hxx"
 #include "../Dimps/Dimps__GameEvents.hxx"
+#include "../training/FighterPlacement.hxx"
 #include "../training/MoveInputs.hxx"
 #include "../training/TrainingRuntime.hxx"
 #include "sf4e__GameEvents.hxx"
 
 // The training test: the frame meter and the hitboxes against moves whose
 // frame data is known, typed in numpad notation and played by the lab, a
-// recording and its playback, and the lab's saved position. An offline Versus battle of Ryu
+// recording and its playback, the lab's saved position, and that position
+// moved to each corner. An offline Versus battle of Ryu
 // against Ryu is entered the way a room's match is, with no menu, and the lab
 // is let into that battle. It uses only what the lab's own controls send
 // (training::Submit) and reads.
@@ -26,7 +28,7 @@ using training::Mode;
 // Frames the test records before it stops the recording.
 constexpr int kRecorded = 8 * kSecond;
 // Done: the outcome is written (Finish).
-enum class Stage { ToBattle, Move, Starting, Settling, Measure, Hit, Struck, HeavyHit, HeavyStruck, BackDash, BackDashed, Record, Standby, Recording, Replaying, SavePosition, Dash, Dashed, Reset, Done };
+enum class Stage { ToBattle, Move, Starting, Settling, Measure, Hit, Struck, HeavyHit, HeavyStruck, BackDash, BackDashed, Record, Standby, Recording, Replaying, SavePosition, Dash, Dashed, Reset, Corner, Done };
 
 // Ryu's crouching LP: startup 3, active 2, recovery 7. The numbers on the
 // meter's line have to be these, and its cells 2, 2 and 7 (FrameMeter.hxx:
@@ -47,7 +49,9 @@ struct Lab : Steps<Stage> {
 	bool sidesMissed = false;
 	// Frames recorded, and the furthest frame the playback was seen at.
 	int recorded = 0, reached = 0;
-	float saved = 0, dashed = 0;
+	float saved = 0, dashed = 0, savedGap = 0;
+	// The corner reset being checked (kCorners).
+	int corner = 0;
 	// While the crouching LP plays: the boxes were read, each fighter showed
 	// where it can be hit, and on how many frames Player 1's attack box was live.
 	bool boxesRead = false, hurt[2] = {};
@@ -84,6 +88,31 @@ void SetFighters() {
 	ryu.charaID = 0; ryu.unc_edition = Dimps::Game::Battle::ED_USF4;
 	const Dimps::GameEvents::VsMode::ConfirmedCharaConditions sides[2] = { ryu, ryu };
 	s_lab.sidesMissed = !GameEvents::VsPreBattle::SetSides(sides, 0);
+}
+
+// The pad's four corner resets, each from the saved position near the right
+// wall (Select with Right, with Left and Down, with Right and Down, with
+// Left): the camera has the most to scroll on the left.
+struct CornerCase { int wall, cornered; const char* what; };
+constexpr CornerCase kCorners[] = { {1, 1, "right corner"}, {-1, 0, "left corner, player cornered"},
+	{1, 0, "right corner, player cornered"}, {-1, 1, "left corner"} };
+constexpr int kCornerCount = sizeof(kCorners) / sizeof(kCorners[0]);
+
+// The saved position moved to a wall (1 right, -1 left), cornered (0 or 1) with its back to it.
+bool SubmitCorner(const CornerCase& corner) {
+	training::Command command;
+	command.action = Action::Corner; command.generation = training::ReadView().generation; command.wall = corner.wall; command.cornered = corner.cornered;
+	return training::Submit(std::move(command));
+}
+
+// The fighters a second after a corner reset: the cornered one at the wall,
+// the other in front of it at the saved gap.
+void SayCorner(const training::View& view, const char* what, int wall, int cornered) {
+	const float at = wall * training::StageWall, gap = std::fabs(view.x[1] - view.x[0]);
+	const bool walled = std::fabs(view.x[cornered] - at) < .1f, inFront = wall > 0 ? view.x[1 - cornered] < view.x[cornered] : view.x[1 - cornered] > view.x[cornered];
+	const bool right = walled && inFront && std::fabs(gap - s_lab.savedGap) < .1f;
+	Say(right, what, "Player 1 at " + std::to_string(view.x[0]) + ", Player 2 at " + std::to_string(view.x[1]) + ", saved " +
+		std::to_string(s_lab.savedGap) + " apart" + (right ? "" : ", expected Player " + std::to_string(cornered + 1) + " at " + std::to_string(at) + " and the other in front at the saved gap"));
 }
 
 // loop: for Action::Loop, whether playback repeats.
@@ -273,7 +302,7 @@ void TickTraining() {
 	case Stage::SavePosition:
 		// The playback just stopped has to be over before the position is saved.
 		if (view.mode != Mode::Idle) { if (lab.Late(5)) lab.Fail("save position", "the playback never stopped"); break; }
-		lab.saved = view.x[0];
+		lab.saved = view.x[0]; lab.savedGap = std::fabs(view.x[1] - view.x[0]);
 		if (Submit(Action::Save)) lab.Enter(Stage::Dash); else lab.Fail("save position", "the lab did not take the command");
 		break;
 	case Stage::Dash:
@@ -291,9 +320,23 @@ void TickTraining() {
 		if (!lab.Late(1)) break;
 		Say(std::fabs(view.x[0] - lab.saved) < 0.01f, "reset position", "Player 1 at " + std::to_string(view.x[0]) +
 			", saved at " + std::to_string(lab.saved) + ", dashed to " + std::to_string(lab.dashed));
+		lab.corner = 0;
+		if (SubmitCorner(kCorners[0])) lab.Enter(Stage::Corner);
+		else lab.Fail(kCorners[0].what, "the lab did not take the command");
+		break;
+	case Stage::Corner: {
+		if (!lab.Late(1)) break;
+		const CornerCase& corner = kCorners[lab.corner];
+		SayCorner(view, corner.what, corner.wall, corner.cornered);
+		if (++lab.corner < kCornerCount) {
+			if (SubmitCorner(kCorners[lab.corner])) lab.Enter(Stage::Corner);
+			else lab.Fail(kCorners[lab.corner].what, "the lab did not take the command");
+			break;
+		}
 		lab.Enter(Stage::Done);
 		Finish();
 		break;
+	}
 	case Stage::Done:
 		break;
 	}

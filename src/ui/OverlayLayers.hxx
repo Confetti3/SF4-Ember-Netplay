@@ -30,7 +30,14 @@ struct OverlayLayersView {
     // The call back from Training: who called, and go now's glyph.
     ChallengerCall challenger;
 };
-TrainingHudInput DrawOverlayLayers(const OverlayLayersView& view, const training::View& training);
+// What the layers' controls took from the mouse this frame: the training HUD's,
+// the command of a replay control clicked, and whether its hint for the Replay
+// options was (ReplayHudInput).
+struct OverlayLayersInput : TrainingHudInput {
+    std::optional<replaytransport::Command> replay;
+    bool replayOptions = false;
+};
+OverlayLayersInput DrawOverlayLayers(const OverlayLayersView& view, const training::View& training);
 
 // One overlay frame's drawing in two passes around an export's picture:
 // video, the layers an export's video takes (the windows ExportCaptionWindow

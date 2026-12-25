@@ -50,13 +50,18 @@ public:
     struct Calls { std::vector<std::uint32_t> pause, resume; };
     void Pause(bool paused) { paused_ = paused; }
     bool Paused() const { return paused_; }
+    // Something else's music plays instead (System media as the source): every
+    // player is paused as for Pause until the hold ends, whatever Pause, Resume
+    // and a battle's end say.
+    void Hold(bool held) { held_ = held; }
+    bool Holding() const { return paused_ || held_; }
     // What to tell the players here this tick; nullopt where none are known.
-    // `held`: Ember's voice holds them, or the menus load their music again,
-    // so they are not told now and what is owed waits.
-    Calls Tick(const std::optional<Players>& here, bool held) {
+    // `deferred`: Ember's voice holds them, or the menus load their music
+    // again, so they are not told now and what is owed waits.
+    Calls Tick(const std::optional<Players>& here, bool deferred) {
         Calls calls;
-        if (!here || held) return calls;
-        if (paused_) {
+        if (!here || deferred) return calls;
+        if (Holding()) {
             calls.pause = here->handles;
             told_.Add(here->where, here->handles);
         } else {
@@ -67,7 +72,7 @@ public:
     // A place's players are gone for good (a battle ended): nothing is owed there.
     void Forget(Where where) { told_.Forget(where); }
 private:
-    bool paused_ = false;
+    bool paused_ = false, held_ = false;
     Owed told_;
 };
 } }

@@ -10,37 +10,63 @@ Offline, choose **Play offline** on Ember's Home, then Training in the game's ow
 
 ## Open the lab
 
-Use the game's main menu to enter **Training** and select both fighters and a stage. The meter appears at the bottom of the screen once the fight is ready. The viewer and its F6 controls exist only inside native offline Training. There is no Training page in the main Ember overlay.
+Use the game's main menu to enter **Training** and select both fighters and a stage. The meter appears at the bottom of the screen once the fight is ready. The Training menu exists only inside native offline Training. There is no Training page in the main Ember overlay.
 
 ![The frame meter under a Ryu jab that hit](../images/guides/training_lab/meter.webp)
 
-| Control | Action |
+**Tap Start** to open the Training menu, and tap it again to close it. **Hold Start** for half a second to get the game's own pause menu instead: a bar fills on the HUD while you hold, labelled "Hold for game menu". On the keyboard, F6 opens and closes the menu. Both can be turned off on the Shortcut Settings page (see below). The Training menu opens on the tab you used last.
+
+The **function button** is View on an Xbox pad and Select on a DirectInput pad. It does the following, and nothing happens until you let go:
+
+| Press | Action |
 | --- | --- |
-| F5 | Show/hide the passive meter |
-| F6 | Open/close training controls |
-| Back held, then Start (pad) | Open/close training controls |
-| Start | SF4's native pause, unless Back is already held |
-| Arrow keys / Enter | Navigate / select within training controls |
-| D-pad / A (pad) | The same on an Xbox pad; LP selects on a DirectInput pad |
-| Escape / B (pad) | Cancel confirmation, return one menu level, or close at the root; LK on a DirectInput pad |
-| F7 | Standby, then record, then stop (three presses; see Record a dummy sequence). Recording copies P1's controls onto P2. If the selected slot already holds a recording, F7 opens Dummy Recording with the overwrite question on Record, answered Cancel until you choose Record |
-| F8 | Play a slot that is on, chosen by **Playback order**; press it again to stop |
-| F2 | Reset position: back to the saved state |
-| F11 | Save position |
-| Back (pad) | Tap to reset the position, hold half a second to save it |
-| Enter, or View on an Xbox pad | While a room calls you back ("Your match is ready"): go now instead of waiting out the banner |
+| Function button, tap | Reset the position to the saved one |
+| Function button, hold half a second, let go | Save the position |
+| Function button + Left or Right | Put the dummy against that wall (reset to that corner) |
+| Function button + Down + Left or Right | Put yourself against that wall |
+| Function button, held, then Start | Open or close the Training menu; on standby, start the recording |
+| F2 / F11 | Reset / save the position (keys can be changed on Shortcut Settings) |
+| F5, F7, F8 | Hide the HUD; record (standby, record, stop); play (and stop) |
+| Enter, or the function button | While a room calls you back ("Your match is ready"): go now |
 
-F2 and F11 are the **Reset position** and **Save position** rows of the Position screen and work with the controls closed or open, except while a text field is being typed in. The two **key** rows at the end of that screen move each to F1 to F4, F9 or F11, or turn it off; one key does one thing. The HUD's chips name both keys and, for a few seconds, what the last one did.
+Holding the function button to save fires as you let go, so a hold that turns into the Start chord saves nothing. The function button is left to the fight, and does none of the above, when **View on the pad** is off or when your button layout gives it an attack (Select in fights on the Button layout page). Bind **Training reset** and **Training save** on that page to reset and save from the pad then.
 
-The passive meter does not capture gameplay input. Training controls work from the keyboard, the mouse and the assigned pad. On the keyboard, F6 opens and closes them, arrows navigate, Enter selects, and Escape goes back. On the pad, hold Back (View on an Xbox pad, Select on a DirectInput pad) and press Start within half a second to open or close them. Inside, the pad works as in Ember's other menus: the D-pad moves, A selects and B goes back on an Xbox pad (LP and LK on a DirectInput pad), and Left and Right change values. The chord takes nothing from the pad's other uses: Start pressed first is still the game's pause, Back tapped or held alone still resets or saves the position, and a Back used for the chord does neither. The chord's Start never reaches the game, so it does not pause it. The legend and the HUD's chips show the keys or the pad's buttons, whichever was used last. Typing a recording's name or reply moves needs a keyboard. Start retains native pause behavior while Ember is closed. While the flyout is open, all gameplay input is captured, including controllers; closing inputs must release before returning to gameplay. F6 does not request native pause. Opening the controls stops standby, a recording (what was recorded is kept) and a playback. They stop too if the game loses focus. F5 through F8 are reserved while in training.
+![Training controls](../images/guides/training_lab/controls.webp)
 
-The passive HUD is a translucent panel with a row for each player: the frame advantage, the startup, then a bar of rectangular cells across the rest of the width. Under the bars, one line gives the meter's state (`FRAME ADVANTAGE | live`, `held`, `measuring` or `wakeup`) and, after it, why a reading is unavailable. While a slot is recorded or played, a strip over the rows names the slot, how far along it is and the key that stops it. Above the panel, a chip opens the controls (F6) beside the F5 hint to hide the HUD; after a pad press, the chip shows the pad's Back and Start and the hint says what Back does alone. **Recovery on HUD** (Frame data, off at first) adds each fighter's last recovery to its row. The numbers, the bars, the state line, the chip with its hint and the recording strip can each be turned off on the HUD page of the training controls; with all of them and Inputs on HUD off nothing is drawn. **Inputs on HUD** on the same page (Off at first) shows each fighter's pad beside the meter, Player 1's on the left and Player 2's on the right, with its six buttons lit while held. **Stick** draws the stick in a gate with a fading line through its last directions, **Arrows** draws eight arrows with the held one lit, and **Hybrid** draws both. With every other part off, the pads stay where the meter's edges would be. They show in offline Training only, not in matches or replays. **HUD size** on the same page picks small, standard (the default) or large: at 1080p their text is about 17, 22 and 28 pixels tall. Small is 620 pixels wide at 900p; every size is bounded by 75% of viewport width. The size follows the viewport and the player's Interface size, not Windows' DPI scale, and in a smaller or narrower window shrinks down to 65% of small at 900p. By default it sits just above the game's super meters, with its bottom edge at 82% of the viewport height, so it does not cover them. **Meter position** on the Meter settings page (see below) moves it, and the match meter moves with it.
+### The Training menu
 
-The controls are a flyout targeting 820 by 600 logical pixels, bounded by 80% of each viewport dimension. It opens at the top centre and can be dragged anywhere inside the viewport, out of the way of a playback. The game stays visible around it: there is no full-screen artwork or dimming. Narrow layouts place details above a scrolling list; headings, command feedback and the button legend remain fixed. Confirmations stay inside the panel with Cancel selected first. Outside clicks neither close the flyout nor pass through into gameplay. Successful Record and Play commands close Ember; close native pause separately if it remains open. Rejected commands remain visible with an explanation.
+The menu has six tabs across the top: **Basic Settings**, **Dummy Settings**, **Recording Settings**, **Reversal Settings**, **Screen Display** and **Combo Check**. LB and RB on a pad, Q and E (or Page Up and Page Down) on the keyboard, or a click on a tab name steps through them and wraps around. Up from a page's first row focuses the tab strip on tabs that have a Record/Playback or Wake-up/On block/On hit switch. Every row can be reached with the pad, the stick, a leverless layout or the keyboard: directions move, A changes or opens, B goes back, X (F on the keyboard) turns a switch On or Off, and Left and Right step a value. View on a pad (Delete on the keyboard) asks, with Cancel selected first, whether to put the page's settings back to their defaults; slots, recordings and the saved position are never reset. Rows that cannot be used now stay on the page, marked, and the line under them says why. Pages below a tab (Shortcut Settings, Reply slots, the HUD parts and so on) go back with B. A line under the list describes the focused row, and a hint bar names the buttons.
+
+| Tab | What is on it |
+| --- | --- |
+| Basic Settings | Save and reset the position, put a fighter in the corner, the dummy's gauges, Hakan's oil, Ultra music, Music settings, **Shortcut Settings**, Phone remote, and Back to the room when you are in a room's Training |
+| Dummy Settings | What the dummy does: its action, guard, counter hit, quick stand, and how many blocks before it replies |
+| Recording Settings | A **Record** and a **Playback** page: slots 1 to 8, how a recording starts, Countdown, Save as, Load, Clear, Mirror, playback order |
+| Reversal Settings | **Wake-up**, **On block** and **On hit** pages, each with its own On or Off, reply, timing, chance and vary-stance rows; slots and order are shared |
+| Screen Display | The frame meter and its settings, Hitboxes, Data panel, Input display, HUD size and parts, and the readers for input history and each fighter's last move |
+| Combo Check | Record a combo, pick the fighters and stance, start and stop a check, and the results |
+
+On Screen Display the rows are a column on the left and a **Preview** tile sits on the right. It shows a sample of the focused row drawn with the real colours and your real settings: the meter at its position and style, with each colour named beside it, the hitbox colours, the input display, the Data panel with the parts you turned on, or the HUD's numbers at the chosen size. A narrow window leaves the tile out. The last row, **Live view**, and the tile's note say how to look at the fight without the menu: hold LT on a pad (Tab or the right mouse button on the keyboard and mouse) and the menu hides, the HUD stays; let go and it returns.
+
+The Settings > Gameplay > Training width choice no longer sizes the Training menu; it still sizes the Music window and the readers.
+
+### Shortcut Settings
+
+Basic Settings has a **Shortcut Settings** row. Each shortcut has an On or Off switch (X or Left and Right) and a line naming its pad button and its key:
+
+- **Open Training menu** (Start tap, F6) can be turned Off only while the pad has another button for the menu (R3 by default); the line says so when it cannot.
+- **Game menu** (Start held half a second). Off makes Start a pure tap whatever its length.
+- **View on the pad** (reset and save, both together), **Corner** and **Your corner** (the function button with directions), **Record** (F7, and the chord on standby), **Play** (F8) and **Hide HUD** (F5).
+- The **Reset position** and **Save position** keys can each be F1 to F4, F9, F11 or Off; one key does one thing.
+
+An older `training.json` keeps working: the old single "View on the pad" switch turns both pad shortcuts On or Off, and every other shortcut is On unless the file says Off.
+
+
+The passive HUD is a translucent panel with a row for each player: the frame advantage, the startup, then a bar of rectangular cells across the rest of the width. Under the bars, one line gives the meter's state (`FRAME ADVANTAGE | live`, `held`, `measuring` or `wakeup`) and, after it, why a reading is unavailable. While a slot is recorded or played, a strip over the rows names the slot, how far along it is and the key that stops it. Above the panel, a chip opens the controls (F6) beside the F5 hint to hide the HUD; after a pad press, the chip shows the pad's Start. **Recovery on HUD** (Frame data, off at first) adds each fighter's last recovery to its row. The numbers, the bars, the state line, the chip with its hint and the recording strip can each be turned off on the HUD parts page of Screen Display; with all of them and Inputs on HUD off nothing is drawn. **Inputs on HUD** on Screen Display (Off at first) shows each fighter's pad beside the meter, Player 1's on the left and Player 2's on the right, with its six buttons lit while held. **Stick** draws the stick in a gate with a fading line through its last directions, **Arrows** draws eight arrows with the held one lit, and **Hybrid** draws both. With every other part off, the pads stay where the meter's edges would be. They show in offline Training only, not in matches or replays. **HUD size** on Screen Display picks small, standard (the default) or large: at 1080p their text is about 17, 22 and 28 pixels tall. Small is 620 pixels wide at 900p; every size is bounded by 75% of viewport width. The size follows the viewport and the player's Interface size, not Windows' DPI scale, and in a smaller or narrower window shrinks down to 65% of small at 900p. By default it sits just above the game's super meters, with its bottom edge at 82% of the viewport height, so it does not cover them. **Meter position** on Screen Display (see below) moves it, and the match meter moves with it.
 
 ## Read the frame meter
 
-**Frame data** in the training controls (F6) gives each fighter's last move: **Startup** (the frame it first hits on), **Active** and **Recovery** in frames, hitstop left out, so the move's total is startup - 1 + active + recovery. They are counted as the game's frame data counts them: Startup includes the first active frame, and a move that completes has its Recovery count the frame it is free on, so one that ends with no recovery frames left reads 1. After them comes what the move met and what it was worth: **Hit** or **Block** with the frame advantage, or **Whiff** when it touched nothing, which has no advantage to give. A cancel into another attack counts as a new move. A focus cancel is read as one: a move, a focus started before it recovered, then a forward or back dash out of the focus. Frame data then gives that move's Startup and Active, its Recovery as **Cancelled**, a line such as **Focus cancel, forward dash**, and the advantage after the dash; the HUD gives the same startup, `Rec cancelled` and the same line under the bars. The game's own move data says which actions are a focus and which a dash out of one (docs/design/FOCUS_CANCEL_MARKER.md). What the thrower still has to play once the thrown fighter is let go counts as its recovery. A multi-hit move's gaps between hits count as active. **Meaty** appears after a knockdown: the number of the attack's active frames that had already passed when the other fighter could first be hit. Each is a frame of advantage gained, so an attack that is +2 on block with Meaty 3 is +5. A signed number means the attack missed that frame: +N left the other fighter N frames to act, -N went active N frames before it and was over by then. The same screen holds the colour key, the meter's style, the frames it shows, and the HUD's recovery option.
+**Frame data** in the training controls (F6) gives each fighter's last move: **Startup** (the frame it first hits on), **Active** and **Recovery** in frames, hitstop left out, so the move's total is startup - 1 + active + recovery. They are counted as the game's frame data counts them: Startup includes the first active frame, and a move that completes has its Recovery count the frame it is free on, so one that ends with no recovery frames left reads 1. After them comes what the move met and what it was worth: **Hit** or **Block** with the frame advantage, or **Whiff** when it touched nothing, which has no advantage to give. A cancel into another attack counts as a new move. A focus cancel is read as one: a move, a focus started before it recovered, then a forward or back dash out of the focus. Frame data then gives that move's Startup and Active, its Recovery as **Cancelled**, a line such as **Focus cancel, forward dash**, and the advantage after the dash; the HUD gives the same startup, `Rec cancelled` and the same line under the bars. The game's own move data says which actions are a focus and which a dash out of one (docs/design/FOCUS_CANCEL_MARKER.md). What the thrower still has to play once the thrown fighter is let go counts as its recovery. A multi-hit move's gaps between hits count as active. **Meaty** appears after a knockdown: the number of the attack's active frames that had already passed when the other fighter could first be hit. Each is a frame of advantage gained, so an attack that is +2 on block with Meaty 3 is +5. A signed number means the attack missed that frame: +N left the other fighter N frames to act, -N went active N frames before it and was over by then. Screen Display holds the meter's style, the frames it shows, and the HUD's recovery option.
 
 ![Frame data after the jab: Startup 3, Active 3, Recovery 21, Hit +3](../images/guides/training_lab/frame-data.webp)
 
@@ -50,11 +76,11 @@ Each bar shows one fighter, the upper one Player 1's, one cell a simulated frame
 
 **Flat** is Stable's bars: rectangular cells, a cell's colour the fighter's state group (the second table), so an attack is one colour from start to end and its numbers are in Frame data. A bright line marks the cell where the native action ID changed, so a cancel or a follow-up starts a stretch of its own.
 
-The colour key on the Frame data page lists the colours of the style chosen. A projectile still in flight when the bars are held keeps its exchange: when the other fighter guards, blocks it or is hit, the bars show that exchange whole, from the throw. The frame advantage beside the bars stays until the next reading replaces it, dimmed while that one is measured. The Frame data page gives each move's own result and, while the next exchange has no reading yet, the last one apart as **Last advantage**. Reset position, Clear input history and the battle's end clear both. The line below them gives the meter's state and says what a pending reading is waiting for. The controls hold Dummy recording, Input history, Frame data, HUD, Dummy, Dummy reply, Position, and Close training controls. Position save/reset and their configurable keys are available in offline Training.
+The preview tile on Screen Display lists the colours of the style chosen, with their names. A projectile still in flight when the bars are held keeps its exchange: when the other fighter guards, blocks it or is hit, the bars show that exchange whole, from the throw. The frame advantage beside the bars stays until the next reading replaces it, dimmed while that one is measured. The Frame data page gives each move's own result and, while the next exchange has no reading yet, the last one apart as **Last advantage**. Reset position, Clear input history and the battle's end clear both. The line below them gives the meter's state and says what a pending reading is waiting for. The menu's six tabs hold all of this; Position save and reset and their configurable keys are on Basic Settings and in Shortcut Settings, in offline Training.
 
 Angled:
 
-| Color | What the fighter is doing | Colour key (F6) |
+| Color | What the fighter is doing | Preview tile (F6, Screen Display) |
 | --- | --- | --- |
 | Dim gray | Standing/crouching neutral, idle, jumps | (none) |
 | Green | An attack's startup, up to its first active frame | Startup |
@@ -69,7 +95,7 @@ Angled:
 
 Flat:
 
-| Color | Native state group | Colour key (F6) |
+| Color | Native state group | Preview tile (F6, Screen Display) |
 | --- | --- | --- |
 | Dim gray | Standing/crouching neutral, idle | (none) |
 | Light blue | Movement: walks, dashes, jumps, turns, crouching and standing up | Move |
@@ -85,7 +111,7 @@ By default, the timeline holds the last exchange after 4 neutral frames and resu
 
 ### Meter settings
 
-Press F6, open **Frame data**, then select **Meter settings**. The choices are kept in `training.json`.
+Press F6 and open **Screen Display**. The meter's choices are kept in `training.json`.
 
 ![Meter settings](../images/guides/training_lab/meter-settings.webp)
 
@@ -99,7 +125,7 @@ Meter history and After a pause apply in Training, in replays and in matches tha
 
 ### Classic style
 
-**Classic** is chosen with **Meter style** on the Frame data page. It follows the first Ember meter: a data line for each fighter above two slanted bars, with the startup, active, recovery, meaty and result numbers on the line. A dot sits between the bars for each frame, every fifth one bold, for counting. A cell keeps a width that reads, so when more frames are asked for than fit, the newest ones are shown.
+**Classic** is chosen with **Meter** on the Screen Display tab. It follows the first Ember meter: a data line for each fighter above two slanted bars, with the startup, active, recovery, meaty and result numbers on the line. A dot sits between the bars for each frame, every fifth one bold, for counting. A cell keeps a width that reads, so when more frames are asked for than fit, the newest ones are shown.
 
 Each fighter's presses are drawn on a lane beside its bar: a direction when it changes and a button when it goes down. In Training they show what each side pressed. In an online match the lanes are left out, since a match keeps no inputs, and they show over a replay only, whose file holds every input.
 
@@ -166,7 +192,7 @@ For Waldo's report, capture both sides and each light/medium/heavy/EX Ryu or Ken
 
 Nothing needs setting in the game first, and Player 2 needs no controller: while Ember is on standby, records or plays a slot on Player 2, or plays the dummy's reply, the dummy plays from Player 2's input, which Ember supplies, for exactly those frames, and the dummy's Training-menu action is left as the player set it. Outside them the game's own dummy plays, so its action and guard settings apply as usual. Picking another action in the pause menu meanwhile stops the recording or playback, and the new action stands.
 
-1. In the training controls, open **Dummy recording** and pick a slot with Left and Right on **Record**.
+1. In the Training menu, open **Recording Settings**, stay on **Record**, and pick a slot (Slot 1 to 8).
 
    ![Dummy recording](../images/guides/training_lab/dummy-recording.webp)
 
@@ -174,11 +200,11 @@ Nothing needs setting in the game first, and Player 2 needs no controller: while
 
    ![Recording slot 1, with F7 Stop on the strip](../images/guides/training_lab/recording.webp)
 
-3. Press F8 to play the recording.
+3. Press F8 to play the recording, or switch the page to **Playback** and choose how it plays.
 
    ![Slot 1 playing, with F8 Stop on the strip](../images/guides/training_lab/playing.webp)
 
-Select on an empty slot chooses it too, and selecting **Record** works like closing the controls. As in SF6, the first F7 puts the dummy on standby: P1's controller operates P2 while P1 stays neutral, and nothing is recorded yet, so the dummy can be walked into place. The second starts recording and the third stops it. On a pad, Back held while Start is pressed starts the recording from standby, where it does not open the controls; while recording it opens them, which stops the recording and keeps it. The HUD names both ways. The slot keeps its old recording until the new one stops, and then the new one replaces it. Escape, opening the controls or the game losing focus leaves standby with nothing recorded, and stops a recording, keeping what was recorded. F7 on a slot that already holds a recording first asks whether to overwrite it. Each slot holds at most 7,200 accepted simulation frames (120 seconds at 60 fps).
+Select on an empty slot chooses it too. **Start recording** on the Record page says whether the recording begins after standby, as before, or on your first input, and **Countdown** (Off, 1, 3 or 5 seconds) counts down on the HUD before standby ends. As in SF6, the first F7 puts the dummy on standby: P1's controller operates P2 while P1 stays neutral, and nothing is recorded yet, so the dummy can be walked into place. The second starts recording, from the first direction or button pressed after it, and the third stops it. On a pad, Back held while Start is pressed starts the recording from standby, where it does not open the controls; while recording it opens them, which stops the recording and keeps it. The HUD names both ways. The slot keeps its old recording until the new one stops, and then the new one replaces it; one with no input at all replaces it with its idle frames. Escape, opening the controls or the game losing focus leaves standby with nothing recorded, and stops a recording, keeping what was recorded. F7 on a slot that already holds a recording first asks whether to overwrite it. Each slot holds at most 7,200 accepted simulation frames (120 seconds at 60 fps).
 
 A slot with a recording is on; Select on its row turns it off and on. F8 or **Play** plays a slot that is on, picked by **Playback order**: **Random** or **In order**. Playback can loop: Left and Right on **Play** choose once or looped, and each repeat picks a slot again. F8, Escape or opening the controls stops a playback. A recording follows the side the dummy faces: it is kept as if the dummy faced right and played for the way the dummy faces on each frame, so a dragon punch recorded on the left comes out on the right too, and a side switch inside a sequence plays correctly. Facing is taken from which fighter stands further left, one frame old; the game turns a fighter a few frames later, after a jump lands, so a recording that changes sides in the air may turn early. Input history shows the directions actually pressed or played.
 
@@ -188,11 +214,13 @@ Input history shows controller inputs, newest first, with how many simulated fra
 
 ## Position and dummy
 
-Open the training controls (F6) and select **Position** for the position rows and their keys, or **Dummy** for the dummy's settings. These settings and the two hotkeys are kept in `training.json` beside Ember's settings; dummy recordings saved from the Dummy Recording screen go to `recordings\` next to it, at most 4 MiB each, which holds a full slot. Files saved before recordings followed the dummy's facing are read as recorded with the dummy on the right, facing left; **Mirror selected recording** swaps a loaded slot's Left and Right in one press for one that comes out the wrong way round.
+Open the Training menu and use **Basic Settings** for the position rows, and **Dummy Settings** for the dummy's settings. The keys that reset and save are on **Shortcut Settings**. These settings and the two hotkeys are kept in `training.json` beside Ember's settings; dummy recordings saved from the Dummy Recording screen go to `recordings\` next to it, at most 4 MiB each, which holds a full slot. Files saved before recordings followed the dummy's facing are read as recorded with the dummy on the right, facing left; **Mirror selected recording** swaps a loaded slot's Left and Right in one press for one that comes out the wrong way round.
 
 ![Position: Save position, Reset position and their keys](../images/guides/training_lab/position.webp)
 
-**Save position** keeps both fighters' place, health, meters and dummy state for this battle. **Reset position** restores the saved state. On a pad, a tap of Back (View on an Xbox pad, Select on a DirectInput pad) resets and a hold of half a second saves; Back held while Start is pressed opens or closes the controls instead and does neither, except on standby, where it starts the recording.
+**Save position** keeps both fighters' place, health, meters and dummy state for this battle. **Reset position** restores the saved state. On a pad, a tap of Back (View on an Xbox pad, Select on a DirectInput pad) resets and a hold of half a second saves as you let go; The function button held while Start is pressed opens or closes the menu instead and does neither, except on standby, where it starts the recording. Back is left to the fight, and neither resets nor saves, when **View on the pad** is off or when your button layout gives Back an attack (Select in fights on the Button layout page). Bind **Training reset** and **Training save** on that page to reset and save from the pad then; Back with Start still opens the controls.
+
+Back pressed with Left or Right held resets to the corner on that side, as Select with a direction does in SF6: the saved position goes back and both fighters move to that wall at the distance it had, the dummy with its back to the wall. Hold Down as well (Down-Left or Down-Right) to put your own fighter against the wall instead. With nothing saved, the fighters move to the wall as they stand. Hold the direction before Back: a direction pressed after it is the fight's, and Back is a tap or a hold as ever. Left and Right held together are no direction. The corner resets follow View on the pad like the tap and the hold, and do nothing while the controls or the pause menu are open.
 
 The dummy rows (dummy action, guard, counter hit, quick stand, super and revenge gauge) show the game's own Training menu settings and change them at once. The action row offers Stand, Crouch, Jump and CPU; Human, Record and Playback set in the pause menu are shown by name. Save position leaves standby, a recording, a playback or a reply running. Reset position leaves standby and a recording running, starts a playback again from its first frame, in step with the restored positions and with its waits cued by the restored fight, and ends a reply, whose timing belonged to the stun the reset undid.
 
@@ -200,20 +228,22 @@ The dummy rows (dummy action, guard, counter hit, quick stand, super and revenge
 
 ### Dummy reply
 
-**Dummy reply** makes the dummy act by itself once it is free again: after being hit (a dropped combo), after blocking, on wake-up, or any of them. None starts on standby or while a playback or a recording runs.
+**Reversal Settings** makes the dummy act by itself once it is free again. It has three reversals that can all be On at once, each on its own page: **Wake-up**, **On block** and **On hit**. Each has an On or Off row, **Reply with**, **Timing**, **Chance** and **Vary stance**; the reply slots and their order are shared. None starts on standby or while a playback or a recording runs. When two could answer the same moment, the one whose moment came first answers, and one that has begun is not replaced by another.
+
+Training files saved before this keep their choice: an old single reply that fired after a dropped combo, after blocking, on wake-up, or on any recovery turns on the matching reversals with the same timing, chance and number of blocks, and "after a number of blocks" is On block with that count.
 
 #### Set one up
 
-1. Press F6 and open **Dummy reply**.
-2. On **Dummy reply**, choose when it replies: **After a dropped combo**, **After blocking**, **On Wake-Up** or **Whenever it recovers**.
+1. Open the Training menu and the **Reversal Settings** tab, and pick the moment's page with Left and Right.
+2. Turn the page's reversal On. On **On block**, **Blocks before reply** (on Dummy Settings) sets how many hits in a row it blocks first, 1 to 10. It replies as soon as it can act after that many, even when the attack goes on, so a string with a gap after its third hit can be tested on its own. A hit that lands, or the dummy free between two blocks, starts the count again.
 
    ![Dummy reply](../images/guides/training_lab/reply.webp)
 
-3. Press Select on a **Reply slot** to give it a move: pick one from the list, the moves every fighter has first, then the dummy's own from its command list, with its strengths as buttons on the row that Left and Right move between (a charge move has a **Charge** row under it with the ways to hold it: `[4]6`, `[1]6` or `[1]3` for a back charge, `[2]8`, `[1]8`, `[1]7` or `[1]9` for a down charge), or press Select on **Reply moves** to type your own. Left and Right on a slot turn it on or off; **Empty this slot** removes its move.
+3. Open **Reply slots** and press Select on a slot to give it a move: pick one from the list, the moves every fighter has first, then the dummy's own from its command list, with its strengths as buttons on the row that Left and Right move between (a charge move has a **Charge** row under it with the ways to hold it: `[4]6`, `[1]6` or `[1]3` for a back charge, `[2]8`, `[1]8`, `[1]7` or `[1]9` for a down charge), or press Select on **Reply moves** to type your own. Left and Right on a slot turn it on or off; **Empty this slot** removes its move.
 4. With more than one slot on, **Reply order** says how the dummy picks: at random, each slot as often as its **Weight** says, or in order, one after the other. With no slot on, the dummy replies with the recordings that are on.
 5. Close the controls and knock the dummy down, or hit it, as the reply needs.
 
-The first time the dummy sees a given knockdown or stun, it measures it and replies as it ends, often a little late. Every time after that, the reply comes out on the first free frame, as a reversal. **Reply timing** moves it up to five frames earlier or later.
+The first time the dummy sees a given knockdown or stun, it measures it and replies as it ends, often a little late. Every time after that, the reply comes out on the first free frame, as a reversal. **Timing** moves it up to five frames earlier, or up to 60 frames later for a delayed reply (0 is the reversal). While a reply plays the dummy from Player 2's input, a charge from the hit that knocks it down for one, the dummy taps Down as it falls to the ground when **Quick stand** is Quick (or Random says so), so it still gets up quickly; Delayed is not done then.
 
 #### Ready-made replies
 
@@ -282,7 +312,7 @@ Character-specific move names (`shoryuken`, `sonic boom`) are not read. A line t
 
 **Reply preset** picks a common reply with Left and Right: **Recordings** (no moves, so the dummy replies with a recording), `623P`, `44`, `66`, `LP+LK`, `8`, `9`, `2LK`, `214K`, `236P`, or **Custom**, which brings back the last reply typed that is not a preset. Select on it opens Reply moves to type one. A preset is checked and sent exactly as the same text typed into Reply moves would be, and a reply that spells a preset, in any spelling (`lp+lk`, or an old `throw`), shows as that preset.
 
-**Reply moves** is the reply typed in numpad notation (`623HP`, `44`, `2LK > 2LP xx 623HP`), read for the side the dummy faces. Older saved replies using shared names such as `dash`, `throw` or `focus` migrate to notation when loaded. Character-specific move names are not read. Invalid nonempty text shows an error and is not sent to the dummy. While the line is empty the dummy replies with a recording instead: a slot that is on and presses something, picked by **Playback order** as the stun begins and played once from its first pressed frame. The reply keeps that recording and its timing even if the slots change before it starts; changing a slot, the reply settings, or starting a playback or a recording drops it for that stun. A recording that only stands still is played by **Play** but never as a reply. If no slot can be a reply, the Dummy reply page says so in its status line.
+**Reply moves** is the reply typed in numpad notation (`623HP`, `44`, `2LK > 2LP xx 623HP`), read for the side the dummy faces. Older saved replies using shared names such as `dash`, `throw` or `focus` migrate to notation when loaded. Character-specific move names are not read. Invalid nonempty text shows an error and is not sent to the dummy. While the line is empty the dummy replies with a recording instead: a slot that is on and presses something, picked by **Playback order** as the stun begins and played once from its first pressed frame. The reply keeps that recording and its timing even if the slots change before it starts; changing a slot, the reply settings, or starting a playback or a recording drops it for that stun. A recording that only stands still is played by **Play** but never as a reply. A recording that begins by holding down or back alone for half a second or more, as a charge is recorded, then presses a button (`[4]60f > 6LP`), plays as a typed charge does: the dummy holds that direction from the stun's first frame, from the hit that knocks it down when it replies on getting up and every such slot holds first, keeps its charge full, and lets go so the button lands on the first free frame plus **Reply timing**, a reversal, instead of playing the recorded hold's length after the stun. Any other recording plays its leading input as it was recorded. If no slot can be a reply, the Dummy reply page says so in its status line.
 
 Moves are separated by `>` or `,`; `xx` before a move means it cancels the one before it, `~` that it is a follow-up pressed about ten frames into it with no hit to wait for (`@N` moves it), otherwise it links. The full form of one move:
 
@@ -295,7 +325,7 @@ Moves are separated by `>` or `,`; `xx` before a move means it cancels the one b
 
 - motion: numpad digits, `[4]6` for charge, `360`, `720`, or a word: `qcf` (236), `qcb` (214), `dp` (623), `rdp` (421), `hcf` (41236), `hcb` (63214), with its button straight after, after a space or after `+` (`qcfP`, `dp HP`, `qcb+LK`). `cr.` is 2; `st.`, `cl.` and `far.` are 5.
 - buttons: `LP MP HP LK MK HK` joined by `+`, or `P PP PPP K KK KKK`. `[HP]` holds, `]HP[` releases, `(mash)` presses five times: `P(mash)`, `K(mash)` or several buttons cycle one per frame (a piano, five presses in five frames), a single button goes on and off (five in ten). `(mash HP-MP-LP-HP-MP)` sets the order and the count, one press per frame, up to 10; a digit before a button gives that press its own direction, `5K(mash 1MK-1MK-1MK-1MK)`.
-- `@N`: the move's own timing offset, -120 to +120 frames, from what it waits on: the dummy being free for the first move (added to **Reply timing**), the move before for a link, the hit for a cancel. `#N`: the frame of the reply the move takes effect on (its button; with none, its last direction, as for a jump or a dash; for a jumping attack, its jump), 0 to 7200, counted from the reply's first played frame, a later move's `@N` then counted from that frame (the first move's stays the reply's); only frames of a known length can come before it, so it is refused on the first move with nothing before it, after a hold with no count leading the reply, and after any wait on the fight (a link or a cancel). The first move cannot be a cancel or a follow-up. It can be a plain button let go (`]HP[`): the dummy holds the button through the stun and lets go when the reply is due, so a hold-and-release move such as Cody's Zonk Knuckle comes out on wake-up with no hold to wait out. A reply needs a move: holds and waits alone are refused.
+- `@N`: the move's own timing offset, -120 to +120 frames, from what it waits on: the dummy being free for the first move (added to **Timing**), the move before for a link, the hit for a cancel. `#N`: the frame of the reply the move takes effect on (its button; with none, its last direction, as for a jump or a dash; for a jumping attack, its jump), 0 to 7200, counted from the reply's first played frame, a later move's `@N` then counted from that frame (the first move's stays the reply's); only frames of a known length can come before it, so it is refused on the first move with nothing before it, after a hold with no count leading the reply, and after any wait on the fight (a link or a cancel). The first move cannot be a cancel or a follow-up. It can be a plain button let go (`]HP[`): the dummy holds the button through the stun and lets go when the reply is due, so a hold-and-release move such as Cody's Zonk Knuckle comes out on wake-up with no hold to wait out. A reply needs a move: holds and waits alone are refused.
 - `FADC` is the focus cancel (MP+MK, then the dash at once). `RFADC` is the red focus: LP+MP+MK tapped and let go so the red focus attack comes out and lands, then the dash on that hit.
 - A direction held alone, read for the facing like any other: `[1]` holds down-back until the next move begins its own input, held through that move's wait for the dummy to be free or a follow-up's delay (`[1] > 3HP`); `[2]30f` holds down for 30 frames (1 to 7200); `10f` waits 10 frames with nothing held. Before the first move these lead into it: the move plays straight after them, and a reply starts early enough for them and the move's motion to end with its button, or a jump's or a dash's last direction, on the first free frame. A hold with no count needs a move right after it, not another hold or a wait; a reply cannot start with a wait; and moves that would take more than 7200 frames are refused whole.
 
@@ -303,11 +333,11 @@ Directions take a few frames each and a button two; between moves the input wait
 
 #### How the reply is timed
 
-The reply is timed to the stun. The game does not say how long a stun lasts, so each one is measured the first time it is seen, from the last hit or change of reaction to the free frame, per attacking move and reaction. The first time, the reply starts as the stun ends; from then on its motion goes in while the dummy is still held and its first attack button lands on the first free frame. A charge move first in the reply holds its charge from the stun's first frame, so it comes out charged the first time too, its release and button a few frames after the free frame. `[1]7HP` charges down and back together and keeps back through the release, for a move that follows on a back charge. **Reply timing** moves that frame by up to five either way; a later frame is waited for past the free frame, the first time too. A counter hit's longer stun replaces the plain hit's until the plain hit is seen again. Hit again before it is free, the dummy drops the reply it had begun.
+The reply is timed to the stun. The game does not say how long a stun lasts, so each one is measured the first time it is seen, from the last hit or change of reaction to the free frame, per attacking move and reaction. The first time, the reply starts as the stun ends; from then on its motion goes in while the dummy is still held and its first attack button lands on the first free frame. A charge move first in the reply holds its charge from the stun's first frame, so it comes out charged the first time too, its release and button a few frames after the free frame. `[1]7HP` charges down and back together and keeps back through the release, for a move that follows on a back charge. **Reply timing** moves that frame up to five earlier or 60 later; a later frame is waited for past the free frame, the first time too. A counter hit's longer stun replaces the plain hit's until the plain hit is seen again. Hit again before it is free, the dummy drops the reply it had begun.
 
 A reply that starts with a held direction (`[1] > 3HP`) begins with the stun instead: the dummy holds the direction from the stun's first frame and lets go in time for the move after it, its motion included (`[1] > 623P`), to press its button on the first free frame plus the reply timing and the move's own `@N`, as a reversal when the stun was seen before; the first time, it lets go as the stun ends. It waits out any stun, a dizzy too. A hold later in the line (`5LP > [4] > 6P`) waits as a link does, until the dummy is free again or 90 frames at most.
 
-While a reply plays the dummy takes its input from Ember, and before and after it the dummy follows its own Training-menu settings, so it blocks as its guard setting says. It cannot block during the frames its reply's motion is entered, and while it holds a direction its guard setting is set aside: it blocks by what it holds, low with `[1]`, high with `[4]`, and not at all with anything else, so a hit that comes then lands and drops the reply. The hit it is blocking when the reply begins stays blocked. The Dummy action row shows the chosen setting throughout. **Reply chance** (25 to 100%) makes it reply only some of the time. **Vary stance** has the dummy stand or crouch at random each time it recovers, while its action is Stand or Crouch.
+While a reply plays the dummy takes its input from Ember, and before and after it the dummy follows its own Training-menu settings, so it blocks as its guard setting says. It cannot block during the frames its reply's motion is entered, and while it holds a direction its guard setting is set aside: it blocks by what it holds, low with `[1]`, high with `[4]`, and not at all with anything else, so a hit that comes then lands and drops the reply. The hit it is blocking when the reply begins stays blocked. The Dummy action row shows the chosen setting throughout. **Chance** (25 to 100%) makes it reply only some of the time. **Vary stance** has the dummy stand or crouch at random each time it recovers, while its action is Stand or Crouch.
 
 Recordings stay with the dummy's fighter between battles, as described under Record a dummy sequence, so a recording used as a reply is still there next time.
 
@@ -317,14 +347,18 @@ Home has a **Training** row
 before Play offline. It goes straight into the game's Training mode, without
 the Fight Request question, at the game's main menu with no room joined.
 
-The training controls' pages are tabs: Dummy,
-Position, Dummy reply, Dummy recording, Frame data and HUD. LB and RB step
-them, Page Up and Page Down on the keyboard, or click a tab. Select on a
+The Training menu's pages are tabs: Basic Settings, Dummy Settings,
+Recording Settings, Reversal Settings, Screen Display and Combo Check. LB and RB step
+them, Q and E or Page Up and Page Down on the keyboard, or click a tab; Up on a
+page's top row moves onto the tabs where there are some to switch, where Left and Right step them and Down
+goes back. Select on a
 dummy, reply, meter or HUD setting opens a panel with all its values at once:
 Block all, for example, is Select, Right, Select. Left and Right still step a
 value one at a time. On an Xbox pad, R3 (press the right stick) opens and
-closes the controls on its own; F6 and Back + Start still work. See [V2
-menus](V2_MENUS.md#training).
+closes the controls on its own; F6 and a tap of Start still work. R3 is left
+alone when it already does something in the fight: an attack, or a function set
+on the game's own button screen. The button layout page can change the button
+or turn it off. See [V2 menus](V2_MENUS.md#training).
 
 ## Phone remote
 

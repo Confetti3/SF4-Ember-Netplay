@@ -78,6 +78,9 @@ msgstr "ゲームがエラーで終了しました。ランチャーのログ（
 msgid "launcher.steam_runs_as_admin"
 msgstr "Steamが管理者として実行されているため、ゲームがSteamに接続できませんでした。Steamを終了して通常どおり起動し直してから再試行してください。Emberを管理者として起動しても動作しますが、その場合アップデートはインストールされません。"
 
+msgid "launcher.start_blocked"
+msgstr "Windowsまたはウイルス対策ソフトがゲームの起動を止めました。ウイルス対策ソフトでEmberのフォルダーとゲームのフォルダーを許可してから再試行してください。エラー番号はランチャーのログ（%APPDATA%\\sf4e\\logs\\launcher.log）にあります。"
+
 msgid "launcher.game_crashed"
 msgstr "ゲームがクラッシュしました。修正に協力いただける場合は、下の「このレポートを送信」を選んでください。%APPDATA%\\sf4e\\logs のファイルを自分で送ることもできます。"
 
@@ -522,9 +525,6 @@ msgstr "メインキャラを選択"
 msgid "screen.about"
 msgstr "ヘルプ・情報"
 
-msgid "screen.discord"
-msgstr "Discord"
-
 msgid "screen.room_invitation"
 msgstr "ルームの招待"
 
@@ -548,12 +548,6 @@ msgstr "チャット"
 
 msgid "screen.room_settings"
 msgstr "ルーム設定"
-
-msgid "screen.dummy_recording"
-msgstr "ダミーレコーディング"
-
-msgid "screen.input_history"
-msgstr "入力履歴"
 
 msgid "room.wait.leaving"
 msgstr "ルームから退出中。接続の終了を待っています..."
@@ -629,9 +623,6 @@ msgstr "中継サーバー"
 
 msgid "network.relay_chip"
 msgstr "中継サーバー: {0}"
-
-msgid "network.relay_detail"
-msgstr "ゲームが他のプレイヤーを見つけるのを助ける中継サーバーです。対戦の通信は、直接接続できない場合にのみここを経由します。"
 
 msgid "network.relay_connected"
 msgstr "{0} · 接続済み"
@@ -877,7 +868,7 @@ msgid "replays.share"
 msgstr "リプレイを共有"
 
 msgid "replays.share_detail"
-msgstr "今後プレイする対戦を、あなたの名前と国とともに、bridgeの公開リプレイアーカイブへ送信します。相手の名前は、相手も共有している場合のみ表示されます。公式大会の試合は常に共有され、両プレイヤーの名前が表示されます。両プレイヤーの名前が表示されたアーカイブの対戦は、EmberのYouTubeチャンネルでも公開されることがあります。Discordにサインインしている間だけ共有されます（設定 > オンライン > Discord）。"
+msgstr "今後プレイする対戦を、あなたの名前と国とともに、bridgeの公開リプレイアーカイブへ送信します。相手の名前は、相手も共有している場合のみ表示されます。公式大会の試合は常に共有され、両プレイヤーの名前が表示されます。両プレイヤーの名前が表示されたアーカイブの対戦は、EmberのYouTubeチャンネルでも公開されることがあります。Discordにサインインしている間だけ共有されます（設定 > アカウント > 連携）。"
 
 msgid "replays.link"
 msgstr "リンクのリプレイを再生"
@@ -1942,7 +1933,7 @@ msgid "settings.auto_delay_style"
 msgstr "Autoのスタイル"
 
 msgid "settings.auto_delay_style.detail"
-msgstr "Autoが接続チェックをどう使うか。バランス：1〜3フレーム。レスポンス重視：1フレーム少なく0〜2、ロールバック多め。なめらか：1フレーム多く1〜4、ロールバック少なめ。"
+msgstr "Autoが接続チェックをどう使うか。バランス：{0}〜{1}フレーム。レスポンス重視：1フレーム少なく{2}〜{3}、ロールバック多め。なめらか：1フレーム多く{4}〜{5}、ロールバック少なめ。"
 
 msgid "settings.auto_delay_style.balanced"
 msgstr "バランス"
@@ -2036,6 +2027,195 @@ msgstr "ボーダーレス"
 
 msgid "player.borderless_detail"
 msgstr "ゲームが枠のないウィンドウで画面を埋め、画面本来の解像度の16:9で描画されます。横長や縦長の画面では黒帯が表示されます。オンの間は、Alt+Enterとゲーム本体の解像度・フルスクリーン設定は効きません。そこでの選択はオフにしたときのために保存されます。このPCだけに影響します。変更は次回ゲーム起動時に反映されます。"
+
+msgid "player.vulkan"
+msgstr "Vulkan（実験的）"
+
+msgid "player.vulkan_detail"
+msgstr "DXVK はゲームを描く別の方法です。ゲームの Direct3D 9 のグラフィックを Vulkan に変換します。PC によってはより滑らかに動き、Linux や Steam Deck での動作と同じになり、パフォーマンス HUD も使えます。オンライン対戦には影響しません。Vulkan を起動できないときは、いつもどおりに描画します。次にゲームを起動したときに反映されます。"
+
+msgid "settings.group.vulkan"
+msgstr "Vulkan"
+
+msgid "settings.group.vulkan_options"
+msgstr "Vulkan の設定"
+
+msgid "vulkan.auto"
+msgstr "自動"
+
+msgid "vulkan.game"
+msgstr "ゲーム"
+
+msgid "vulkan.strict"
+msgstr "厳密"
+
+msgid "vulkan.found"
+msgstr "検出"
+
+msgid "vulkan.fps"
+msgstr "{0} fps"
+
+msgid "vulkan.hz"
+msgstr "{0} Hz"
+
+msgid "vulkan.ms"
+msgstr "{0} ms"
+
+msgid "vulkan.times"
+msgstr "{0}x"
+
+msgid "vulkan.needs_on"
+msgstr "使うには Vulkan（実験的）をオンにしてください。"
+
+msgid "vulkan.needs_sleep"
+msgstr "Latency sleep がオンのときだけ使われます。"
+
+msgid "vulkan.in_use"
+msgstr "現在使用中：{0}。"
+
+msgid "vulkan.not_in_use"
+msgstr "今回の起動では未使用：{0}。"
+
+msgid "vulkan.hud"
+msgstr "パフォーマンス HUD"
+
+msgid "vulkan.hud_detail"
+msgstr "パフォーマンス HUD（隅に出る小さな表示）：FPS はフレームレートを、全部は DXVK が測るすべての値を表示します。ゲームの滑らかさを確かめたいとき以外はオフのままにしてください。"
+
+msgid "vulkan.hud_fps"
+msgstr "FPS"
+
+msgid "vulkan.hud_full"
+msgstr "全部"
+
+msgid "vulkan.shader_cache"
+msgstr "シェーダーキャッシュ"
+
+msgid "vulkan.shader_cache_detail"
+msgstr "シェーダーキャッシュ（DXVK が準備したグラフィックをディスクに保存）により、次に遊ぶときにエフェクトで再びカクつきません。ディスクの空きが少ないとき以外はオンのままにしてください。"
+
+msgid "vulkan.user_conf"
+msgstr "dxvk.conf の追加行"
+
+msgid "vulkan.user_conf_detail"
+msgstr "dxvk.conf の追加行（DXVK 自身の設定ファイル）：{0} に書いた設定は Ember の設定の後に追加され、ここの項目より優先されます。ガイドで必要な設定を指示されたとき以外はファイルを空のままにしてください。次にゲームを起動したときに反映されます。"
+
+msgid "vulkan.game_conf_ignored"
+msgstr "{0}（別の MOD の dxvk.conf）は、ここで Vulkan がオンの間は使われません。残したい場合は、その行を上のファイルにコピーしてください。"
+
+msgid "vulkan.vsync"
+msgstr "VSync"
+
+msgid "vulkan.vsync_detail"
+msgstr "VSync（画面が描き終わるのを待ってから次の画像を出すので、ティアリングの線が出ない）はオフのままです。入力遅延が増え、Ember が両プレイヤーのフレームをそろえられなくなるためです。ティアリングの線をなくすには Tear-free をオンにしてください。"
+
+msgid "vulkan.tear_free"
+msgstr "Tear-free"
+
+msgid "vulkan.tear_free_detail"
+msgstr "Tear-free（ティアリング、つまり 2 つのフレームの境目に出る横線を消す）を、入力遅延を増やさずに行います。グラフィックドライバーが対応している場合のみです。ティアリングの線が見えるならオンにしてください。オフではティアリングが出ることがあります。"
+
+msgid "vulkan.frames_queued"
+msgstr "Max frame latency"
+
+msgid "vulkan.frames_queued_detail"
+msgstr "Max frame latency（グラフィックカードが前もって準備できるフレーム数）。1 が最も入力遅延が少なくなります。遅い PC で映像がカクつくときだけ上げてください。"
+
+msgid "vulkan.frame_cap"
+msgstr "最大フレームレート"
+
+msgid "vulkan.frame_cap_detail"
+msgstr "最大フレームレート（DXVK によるフレーム数の上限）。ゲームは常に毎秒 60 フレームで動くので、対戦中は何も変わりません。オフのままにしてください。120 未満の上限は Ember のタイミングを乱すため選べません。"
+
+msgid "vulkan.refresh"
+msgstr "リフレッシュレートを固定"
+
+msgid "vulkan.refresh_detail"
+msgstr "リフレッシュレートを固定（画面が 1 秒間に描き直す回数）、フルスクリーン時に使います。ゲームは変わらず毎秒 60 フレームで動きます。高速な画面がフルスクリーンで違うレートになるとき以外はオフのままにしてください。"
+
+msgid "vulkan.fullscreen"
+msgstr "排他フルスクリーン（FSE）"
+
+msgid "vulkan.fullscreen_detail"
+msgstr "FSE、排他フルスクリーン（ゲームが画面全体を独占する）。G-Sync、FreeSync、HDR に必要な画面があります。それらを使うときだけオンにしてください。Alt+Tab が効かなくなることがあります。"
+
+msgid "vulkan.latency_sleep"
+msgstr "Latency sleep"
+
+msgid "vulkan.latency_sleep_detail"
+msgstr "Latency sleep（入力遅延を減らすため、各フレームを少し遅らせて始める）。この DXVK のバージョンでは、ゲームが自分でフレームのペースを決めるため、SF4 では効果がありません。自動のままにしてください。"
+
+msgid "vulkan.latency_tolerance"
+msgstr "Latency tolerance"
+
+msgid "vulkan.latency_tolerance_detail"
+msgstr "Latency tolerance（Latency sleep が各フレームをどれだけ厳密に合わせるか。高いほど均一になるが入力遅延が増える）。Latency sleep がオンのときだけ意味があります。1 ms のままにしてください。"
+
+msgid "vulkan.gpu"
+msgstr "GPU"
+
+msgid "vulkan.gpu_detail"
+msgstr "GPU（ゲームを描くグラフィックチップ）。PC に複数あるときに使います。ゲームが性能の低いほうで動いているとき以外は自動のままにしてください。"
+
+msgid "vulkan.hide_igpu"
+msgstr "内蔵 GPU を隠す"
+
+msgid "vulkan.hide_igpu_detail"
+msgstr "内蔵 GPU（一部の CPU に組み込まれた性能の低いグラフィックチップ。ノート PC に多い）：隠すと、ゲームが本来のグラフィックカードを使います。ノート PC でゲームが遅いときはオンにしてください。"
+
+msgid "vulkan.descriptor_buffer"
+msgstr "Descriptor buffer"
+
+msgid "vulkan.descriptor_buffer_detail"
+msgstr "Descriptor buffer（DXVK がグラフィックのデータをドライバーに渡す新しい方法）。Vulkan オンで表示が崩れたりゲームが落ちたりするとき以外は自動のままにしてください。"
+
+msgid "vulkan.auto_safe"
+msgstr "自動 (安全)"
+
+msgid "vulkan.descriptor_heap"
+msgstr "Descriptor heap"
+
+msgid "vulkan.descriptor_heap_detail"
+msgstr "Descriptor heap (DXVK がグラフィックデータをドライバーに渡す新しい方式)。自動ではオフのままです。RTX 50 や AMD のカードではゲームが固まることがあるためです。お使いのカード向けのガイドでオンにするよう書かれていない限り、自動のままにしてください。"
+
+msgid "vulkan.gpl"
+msgstr "Graphics Pipeline Library"
+
+msgid "vulkan.gpl_detail"
+msgstr "Graphics Pipeline Library、GPL（グラフィックを小分けに準備する）により、初めて見る技やエフェクトでカクつきません。自動のままにしてください。"
+
+msgid "vulkan.anisotropy"
+msgstr "異方性フィルタリング"
+
+msgid "vulkan.anisotropy_detail"
+msgstr "異方性フィルタリング（斜めから見た床や壁をくっきり保つ）。「ゲーム」はゲーム自身の設定を使います。ステージがぼやけて見えるときは上げてください。一部のエフェクトが柔らかく見えることがあります。"
+
+msgid "vulkan.float_emulation"
+msgstr "浮動小数点エミュレーション"
+
+msgid "vulkan.float_emulation_detail"
+msgstr "浮動小数点エミュレーション（Direct3D 9 のグラフィックの計算方法をまねて、色やエフェクトを正しく表示する）。Vulkan オンで何かがおかしく見えるとき以外は自動のままにしてください。"
+
+msgid "vulkan.reason_missing"
+msgstr "DXVK ライブラリを読み込めませんでした"
+
+msgid "vulkan.reason_no_vulkan"
+msgstr "この PC には Vulkan ドライバーがありません"
+
+msgid "vulkan.reason_no_gpu"
+msgstr "DXVK が使える GPU を見つけられませんでした"
+
+msgid "vulkan.reason_device"
+msgstr "DXVK が GPU を準備できませんでした"
+
+msgid "vulkan.reason_foreign"
+msgstr "ゲームフォルダーに独自の d3d9.dll があり、ゲームはそちらを使います"
+
+msgid "vulkan.fallback_notice"
+msgstr "Vulkan を起動できなかったため、今回は Direct3D 9 で描画します：{0}。Vulkan は 設定、システム でオフにできます。"
+
+msgid "vulkan.foreign_notice"
+msgstr "Vulkan はオンですが、ゲームフォルダーに独自の d3d9.dll（別の MOD または DXVK）があり、ゲームはそちらを使います。Ember の Vulkan を使うには、それをゲームフォルダーから削除してください。"
 
 msgid "player.actual_size"
 msgstr "実寸表示"
@@ -2141,6 +2321,69 @@ msgstr "アナウンスをテスト"
 
 msgid "settings.ready_sound_test_detail"
 msgstr "この音量で一度再生します。"
+
+msgid "music.source"
+msgstr "音楽の再生元"
+
+msgid "music.source.game"
+msgstr "ゲームとあなたの曲"
+
+msgid "music.source.system"
+msgstr "ほかのアプリ（システムメディア）"
+
+msgid "music.source.detail"
+msgstr "システムメディアは、このPCでほかのアプリ（音楽アプリやブラウザーなど）が再生しているものを表示し、これらのボタンで操作します。その間ゲームの音楽は一時停止します。Emberがそのアプリの音を再生や録音することはなく、ほかのプレイヤーに送られることもありません。"
+
+msgid "music.play"
+msgstr "再生"
+
+msgid "music.system.starting"
+msgstr "ほかのアプリの音楽を探しています"
+
+msgid "music.system.nothing"
+msgstr "ほかのアプリで再生中のものはありません"
+
+msgid "music.system.nothing.detail"
+msgstr "このPCのほかのアプリ（音楽アプリやブラウザーなど）で音楽を再生すると、ここに表示されます。"
+
+msgid "music.system.unavailable"
+msgstr "システムメディアは使えません"
+
+msgid "music.system.unavailable.wine"
+msgstr "WineとProton（Steam Deck）にはWindowsのメディアコントロールがないため、ここではシステムメディアは使えません。"
+
+msgid "music.system.unavailable.windows"
+msgstr "このWindowsにはほかのアプリ向けのメディアコントロールがありません（Windows 10 1809で追加）。ここではシステムメディアは使えません。"
+
+msgid "music.system.untitled"
+msgstr "タイトルなし"
+
+msgid "music.system.now.detail"
+msgstr "ほかのアプリで再生され、これらのボタンでそのアプリを操作します。このPCだけです。"
+
+msgid "music.system.from"
+msgstr "{0}から"
+
+msgid "music.system.another_app"
+msgstr "ほかのアプリから"
+
+msgid "music.system.playing"
+msgstr "再生中"
+
+msgid "music.system.paused"
+msgstr "一時停止中"
+
+msgid "music.system.changing"
+msgstr "曲を切り替え中"
+
+msgid "music.system.stopped"
+msgstr "停止"
+
+msgid "music.system.button.detail"
+msgstr "ほかのアプリの音楽を操作します。"
+
+msgid "music.system.button.off"
+msgstr "ほかのアプリは今このボタンを受け付けていません。"
 
 msgid "music.title"
 msgstr "ミュージック"
@@ -2340,6 +2583,12 @@ msgstr "メニューのショートカット表示"
 msgid "settings.shortcut_hint_detail"
 msgstr "Emberのメニューを閉じたとき、F10またはStartを数秒間表示し、再び開く方法を示します。"
 
+msgid "settings.panel_key"
+msgstr "ビデオ・カメラ・ミュージックのキー"
+
+msgid "settings.panel_key_detail"
+msgstr "ビデオ、カメラ、ミュージックのパネルを開閉するキーです。SteamがF12をスクリーンショットに使うため、初期設定はHomeです。"
+
 msgid "settings.interface_size"
 msgstr "画面サイズ"
 
@@ -2533,7 +2782,7 @@ msgid "room.table_closed"
 msgstr "対戦席は閉鎖されました"
 
 msgid "controller.disconnected"
-msgstr "コントローラーが切断されました。再接続するか、設定 > プレイヤーと操作で別のものを選んでください。"
+msgstr "コントローラーが切断されました。再接続するか、設定 > 操作で別のものを選んでください。"
 
 msgid "controller.none"
 msgstr "対戦用デバイスを選んでください"
@@ -2649,6 +2898,9 @@ msgstr "位置を戻す"
 msgid "training.hint.save"
 msgstr "位置を保存"
 
+msgid "training.hint.hold_game_menu"
+msgstr "長押しでゲームメニュー"
+
 msgid "training.save_recording"
 msgstr "録画を名前を付けて保存"
 
@@ -2678,9 +2930,6 @@ msgstr "保存した録画はありません。"
 
 msgid "training.dummy_recording"
 msgstr "ダミーレコーディング"
-
-msgid "training.dummy_recording.detail"
-msgstr "P1の操作をP2として記録し、再生します。ゲーム側の設定は不要です。記録中と再生中はEmberがダミーをP2の入力に切り替えます。"
 
 msgid "training.input_history"
 msgstr "入力履歴"
@@ -2712,6 +2961,261 @@ msgstr "位置を戻す"
 msgid "training.position.reset.detail"
 msgstr "両キャラクターを保存した状態に戻します。"
 
+msgid "training.menu.why.not_in_fight"
+msgstr "対戦が始まると使えます。"
+
+msgid "training.menu.why.no_position"
+msgstr "先に位置を保存してください。"
+
+msgid "training.menu.tab.basic"
+msgstr "基本設定"
+
+msgid "training.menu.tab.dummy"
+msgstr "ダミー設定"
+
+msgid "training.menu.tab.recording"
+msgstr "録画設定"
+
+msgid "training.menu.tab.reversal"
+msgstr "リバーサル設定"
+
+msgid "training.menu.tab.display"
+msgstr "画面表示"
+
+msgid "training.menu.basic.corner_dummy"
+msgstr "ダミーを画面端へ"
+
+msgid "training.menu.basic.corner_dummy.detail"
+msgstr "左右で壁を選びます。決定でダミーをその端に、あなたをその前に置き、対戦に戻ります。"
+
+msgid "training.menu.basic.corner_you"
+msgstr "自分を画面端へ"
+
+msgid "training.menu.basic.corner_you.detail"
+msgstr "左右で壁を選びます。決定であなたをその端に、ダミーをその前に置き、対戦に戻ります。"
+
+msgid "training.menu.basic.wall.left"
+msgstr "左の壁"
+
+msgid "training.menu.basic.wall.right"
+msgstr "右の壁"
+
+msgid "training.menu.basic.shortcuts"
+msgstr "ショートカット設定"
+
+msgid "training.menu.basic.shortcuts.detail"
+msgstr "対戦中に使えるボタンとキー、位置のリセットと保存のキー。"
+
+msgid "training.menu.disp.count"
+msgstr "{0}/{1}"
+
+msgid "training.menu.disp.live"
+msgstr "ライブビュー"
+
+msgid "training.menu.disp.live.value"
+msgstr "{0}を押し続ける"
+
+msgid "training.menu.disp.live.detail"
+msgstr "{0}を押し続けるとこのメニューが隠れ、戦いが見えます。離すと戻ります。"
+
+msgid "training.menu.preview"
+msgstr "プレビュー"
+
+msgid "training.menu.preview.meter"
+msgstr "描画されるフレームメーターです。"
+
+msgid "training.menu.preview.boxes"
+msgstr "戦闘に表示されるボックスです。"
+
+msgid "training.menu.preview.inputs"
+msgstr "入力の表示のしかたです。"
+
+msgid "training.menu.preview.data"
+msgstr "各項目を含むデータパネルです。"
+
+msgid "training.menu.preview.hud"
+msgstr "このサイズでのHUDの数字です。"
+
+msgid "training.menu.preview.live"
+msgstr "{0}を押し続ける：ライブビュー"
+
+msgid "training.menu.disp.meter"
+msgstr "フレームメーター"
+
+msgid "training.menu.dummy.controls"
+msgstr "操作"
+
+msgid "training.menu.dummy.controls.detail"
+msgstr "ダミーを動かすのは誰か：ダミー自身、CPU、または2P側のパッドの2人目のプレイヤー。"
+
+msgid "training.menu.dummy.controls.dummy"
+msgstr "ダミー"
+
+msgid "training.menu.dummy.action"
+msgstr "動作"
+
+msgid "training.menu.dummy.action.detail"
+msgstr "操作がダミーのときにダミーがする動作。"
+
+msgid "training.menu.rec.carousel"
+msgstr "モード"
+
+msgid "training.menu.rec.carousel.detail"
+msgstr "左右で録画と再生を切り替えます。"
+
+msgid "training.menu.rec.playback"
+msgstr "再生"
+
+msgid "training.menu.rec.slot.target"
+msgstr "ここに録画"
+
+msgid "training.menu.rec.slot.detail"
+msgstr "{0}フレーム録画済み。左右で再生とリバーサルに使うかを切り替えます。"
+
+msgid "training.menu.rec.slot.empty"
+msgstr "このスロットにはまだ何も録画されていません。"
+
+msgid "training.menu.rec.slot.choose"
+msgstr "決定でこのスロットを録画先にします。"
+
+msgid "training.menu.rec.slot.play"
+msgstr "決定でこのスロットを再生します。"
+
+msgid "training.menu.rec.start.detail"
+msgstr "待機後は次の押下から録画し、最初の入力では待機後の最初のボタンか方向から始めます。"
+
+msgid "training.menu.rec.countdown.detail"
+msgstr "録画が始まる前に画面でカウントダウンする秒数。"
+
+msgid "training.menu.rec.mode.detail"
+msgstr "スロットを1回、または止めるまで繰り返し再生します。"
+
+msgid "training.menu.rev.carousel"
+msgstr "リバーサル"
+
+msgid "training.menu.rev.carousel.detail"
+msgstr "左右で起き上がり、ガード時、被弾時を切り替えます。3つ同時にオンにできます。"
+
+msgid "training.menu.rev.on.detail"
+msgstr "この状況でダミーが技で反撃します。"
+
+msgid "training.menu.rev.with.detail"
+msgstr "ダミーの反撃内容：オンのスロットのどれか、1つのスロット、またはオンの録画。"
+
+msgid "training.menu.rev.slots"
+msgstr "反撃スロット"
+
+msgid "training.menu.rev.slots.detail"
+msgstr "リバーサルが使える、入力した技のスロット8つ。"
+
+msgid "training.menu.rev.slots.count"
+msgstr "{0}/{1} オン"
+
+msgid "training.menu.rev.order.detail"
+msgstr "入力したスロットの順番。録画は再生順に従います。"
+
+msgid "training.menu.sc.func"
+msgstr "ファンクションボタン"
+
+msgid "training.menu.sc.func.detail"
+msgstr "押すと位置をリセット、長押しして離すと保存します。"
+
+msgid "training.menu.sc.menu"
+msgstr "トレーニングメニューを開く"
+
+msgid "training.menu.sc.menu.detail"
+msgstr "Startを押すかF6でこのメニューを開閉します。"
+
+msgid "training.menu.sc.game_menu"
+msgstr "ゲームメニュー"
+
+msgid "training.menu.sc.game_menu.detail"
+msgstr "Startを0.5秒長押しするとゲーム本来のポーズメニューを開きます。"
+
+msgid "training.menu.sc.corner"
+msgstr "画面端"
+
+msgid "training.menu.sc.corner.detail"
+msgstr "ファンクションボタンを押しながら左右：ダミーがその端へ。下も押すと自分が端へ。"
+
+msgid "training.menu.sc.corner_you"
+msgstr "自分のコーナー"
+
+msgid "training.menu.sc.menu.why"
+msgstr "パッドにメニュー用の別のボタンがない間は、オンのままにしてください。"
+
+msgid "training.menu.sc.record.detail"
+msgstr "選んだスロットに録画、または録画を止めます。"
+
+msgid "training.menu.sc.play.detail"
+msgstr "選んだ録画を再生、または止めます。"
+
+msgid "training.menu.sc.hud"
+msgstr "HUDを隠す"
+
+msgid "training.menu.sc.hud.detail"
+msgstr "トレーニングHUDを隠したり表示したりします。"
+
+msgid "training.menu.why.not_reported"
+msgstr "ゲームからまだ届いていません。"
+
+msgid "training.menu.why.controls_not_dummy"
+msgstr "操作がダミーではありません。"
+
+msgid "training.menu.why.needs_block"
+msgstr "ガード時のリバーサルが必要です。"
+
+msgid "training.menu.why.music_hook"
+msgstr "音楽フックがオフです。"
+
+msgid "training.menu.why.slot_empty"
+msgstr "選んだスロットは空です。"
+
+msgid "training.menu.why.no_files"
+msgstr "保存した録画がありません。"
+
+msgid "training.menu.why.reversal_off"
+msgstr "先に{0}のリバーサルをオンにしてください。"
+
+msgid "training.menu.why.slots_empty"
+msgstr "すべてのスロットはすでに空です。"
+
+msgid "training.menu.why.meter_off"
+msgstr "メーターがオフです。"
+
+msgid "training.menu.why.needs_classic"
+msgstr "クラシックメーターが必要です。"
+
+msgid "training.menu.why.check_running"
+msgstr "チェック中は変更できません。"
+
+msgid "training.menu.why.record_combo"
+msgstr "先にコンボを録画してください。"
+
+msgid "training.countdown"
+msgstr "録画開始まで"
+
+msgid "training.menu.restore"
+msgstr "初期設定に戻す"
+
+msgid "training.menu.restore.detail"
+msgstr "このページの設定をすべて初期状態に戻します。スロット、録画、保存した位置はそのままです。"
+
+msgid "training.menu.restored"
+msgstr "初期設定に戻しました"
+
+msgid "training.menu.rev.shared"
+msgstr "3つ共通"
+
+msgid "training.menu.hint.game_menu"
+msgstr "長押し：ゲームメニュー"
+
+msgid "training.menu.hint.flip"
+msgstr "オン / オフ"
+
+msgid "training.menu.live"
+msgstr "長押し：ライブビュー"
+
 msgid "training.position.saved"
 msgstr "位置を保存しました。"
 
@@ -2724,20 +3228,11 @@ msgstr "左右で変更します。すぐにゲームに反映されます。"
 msgid "training.reply"
 msgstr "ダミーの反撃"
 
-msgid "training.reply.detail"
-msgstr "ダミーが再び自由になったときに自分で行う行動。落としたコンボや不利な締めに反撃します: オンの反撃スロットのどれかを出し、スロットが一つもオンでない間はオンの録画を再生します。"
+msgid "training.reply.blocks"
+msgstr "反撃までのガード数"
 
-msgid "training.reply.hit"
-msgstr "コンボを落とした後"
-
-msgid "training.reply.block"
-msgstr "ガード後"
-
-msgid "training.reply.rise"
-msgstr "起き上がり"
-
-msgid "training.reply.any"
-msgstr "復帰するたび"
+msgid "training.reply.blocks.detail"
+msgstr "ダミーが反撃するまでに連続でガードする攻撃の数です。攻撃が続いていても、動けるようになった時点で反撃します。ヒットした攻撃や、ガードの間にダミーが動ける状態になると、数え直します。"
 
 msgid "training.reply.no_recordings_on"
 msgstr "反撃に使えるオンの記録がありません"
@@ -2769,8 +3264,32 @@ msgstr "ダミーが動ける最初のフレームから、反撃のボタンが
 msgid "training.reply.order"
 msgstr "反撃の順番"
 
-msgid "training.reply.order.detail"
-msgstr "オンのスロットからダミーがどう選ぶか: ランダム(各スロットの重みに応じて)、または順番(一つずつ順に)。"
+msgid "training.menu.rev.mode.wake"
+msgstr "起き上がり"
+
+msgid "training.menu.rev.mode.block"
+msgstr "ガード時"
+
+msgid "training.menu.rev.mode.hit"
+msgstr "被弾時"
+
+msgid "training.menu.rev.wake.on"
+msgstr "起き上がりリバーサル"
+
+msgid "training.menu.rev.block.on"
+msgstr "ガード時リバーサル"
+
+msgid "training.menu.rev.hit.on"
+msgstr "被弾時リバーサル"
+
+msgid "training.menu.rev.with"
+msgstr "反撃の内容"
+
+msgid "training.menu.rev.with.any"
+msgstr "任意のスロット"
+
+msgid "training.menu.rev.with.recordings"
+msgstr "レコーディング"
 
 msgid "training.reply.slot"
 msgstr "反撃スロット{0}"
@@ -2824,7 +3343,10 @@ msgid "training.key.pad_back"
 msgstr "パッドのView"
 
 msgid "training.key.pad_back.detail"
-msgstr "View (Share, Create, Minus, Select)を短く押すと位置をリセット、長押しで保存します。オフにするとViewは対戦に渡り、Viewも送るボタンでのプリンクに使えます。上のキーはそのまま使えます。"
+msgstr "View (Share, Create, Minus, Select)を短く押すと位置をリセット、長押しで保存します。オフにするとViewは対戦に渡り、Viewも送るボタンでのプリンクに使えます。上のキーはそのまま使えます。 オフにすると、ルームから呼ばれたときの今すぐ戻るもEnterだけになります。"
+
+msgid "training.key.pad_back.layout"
+msgstr "ボタン配置でViewに攻撃が割り当てられているため、ここではViewでリセットも保存もしません。変更するには、ボタン配置の{0}を使います。"
 
 msgid "training.dummy.action"
 msgstr "ダミー"
@@ -2919,9 +3441,6 @@ msgstr "自動回復"
 msgid "training.close_controls"
 msgstr "トレーニング操作を閉じる"
 
-msgid "training.close_controls.detail"
-msgstr "Emberを閉じ、SF4のポーズメニューが開いていたら閉じて再開してください。"
-
 msgid "training.back_to_room"
 msgstr "ルームに戻る"
 
@@ -2931,17 +3450,8 @@ msgstr "トレーニングを終了して {0} に戻ります。ルームでの�
 msgid "training.slot"
 msgstr "スロット{0}"
 
-msgid "training.slot_selected"
-msgstr "スロット{0} / 選択中"
-
-msgid "training.slot.detail"
-msgstr "{0}フレーム記録済み。選択でスロットのオンとオフを切り替えます。再生とダミーの反撃はオンのスロットを使います。スロットはゲームを閉じるまでこのダミーのキャラクターに残ります。"
-
 msgid "training.slot.empty"
 msgstr "空"
-
-msgid "training.slot.empty_detail"
-msgstr "記録がありません。選択でこのスロットをレコーディング先にします。"
 
 msgid "training.record"
 msgstr "レコーディング"
@@ -2949,17 +3459,11 @@ msgstr "レコーディング"
 msgid "training.record.overwrite"
 msgstr "使用中のスロットを上書きして練習に戻ります。"
 
-msgid "training.record.choose"
-msgstr "左右で記録先のスロットを選びます。下の項目もこのスロットを使います。"
-
 msgid "training.record.standby_detail"
 msgstr "スタンバイ: P1でダミーを操作したまま練習に戻ります。{0}または{1}で記録を始め、もう一度同じ操作で止めます。"
 
 msgid "training.play"
 msgstr "再生"
-
-msgid "training.play.on_detail"
-msgstr "オンのスロットを再生順に選んで再生し、練習に戻ります。記録はダミーの向きに合わせて再生されます。左右で繰り返すかを選びます。繰り返すたびに選び直します。"
 
 msgid "training.order"
 msgstr "再生順"
@@ -2975,9 +3479,6 @@ msgstr "再生とダミーの反撃がオンのスロットから選ぶ方法で
 
 msgid "training.play.once"
 msgstr "1回"
-
-msgid "training.no_recordings_on"
-msgstr "オンの記録がありません"
 
 msgid "training.stop"
 msgstr "停止"
@@ -3014,6 +3515,18 @@ msgstr "スタンバイ: P1でダミーを操作中。{0}または{1}で記録�
 
 msgid "training.standby"
 msgstr "スタンバイ"
+
+msgid "training.menu.rec.start"
+msgstr "レコーディング開始"
+
+msgid "training.menu.rec.start.standby"
+msgstr "スタンバイ後"
+
+msgid "training.menu.rec.start.first_input"
+msgstr "最初の入力で"
+
+msgid "training.menu.rec.countdown"
+msgstr "カウントダウン"
 
 msgid "training.recording_suspended"
 msgstr "操作画面を開いている間、記録は一時停止します"
@@ -3203,12 +3716,6 @@ msgstr "HUDのサイズ"
 
 msgid "training.meter.hud_size.detail"
 msgstr "トレーニングHUDの文字とバーの大きさを変えます。画面サイズでも大きくなります。"
-
-msgid "training.meter.settings"
-msgstr "メーター設定"
-
-msgid "training.meter.settings.detail"
-msgstr "メーターの位置、履歴の長さ、停止後の動作。"
 
 msgid "training.meter.classic"
 msgstr "クラシックメーター"
@@ -3821,6 +4328,8 @@ msgstr "入力にはキーボードが必要です。Enterで送信、上下キ�
 
 msgid "chat.hint"
 msgstr "メッセージを入力"
+msgid "chat.say.detail"
+msgstr "この画面のままルームに書き込めます。承認で送信、戻るで書いた内容を残します。"
 
 msgid "chat.send"
 msgstr "送信"
@@ -4029,6 +4538,9 @@ msgstr "テンプレートとして保存"
 msgid "room.save_template.detail"
 msgstr "このルームの設定と各テーブルのルール・名前を、ルーム作成 > テンプレート用にこのPCに保存します。同じ名前なら上書きします。"
 
+msgid "room.save_template.create_detail"
+msgstr "ルームの種類を除く、ルームの設定とテーブルのルールを、ルームを開かずにルーム作成 > テンプレート用にこのPCに保存します。同じ名前なら上書きします。"
+
 msgid "room.leave_current_table"
 msgstr "先に現在の対戦席から離れてください。"
 
@@ -4048,7 +4560,7 @@ msgid "room.waiting_other_seat"
 msgstr "相手がもう一方の席に着くのを待っています。待機中はキャラを変更できます。"
 
 msgid "room.controller_required"
-msgstr "設定 > プレイヤーと操作で割り当てるか、再接続してください。"
+msgstr "設定 > 操作で割り当てるか、再接続してください。"
 
 msgid "room.ready.cancel_detail"
 msgstr "準備完了中です。選択して解除してから、キャラを変更してください。"
@@ -4145,10 +4657,22 @@ msgid "room.ready_up"
 msgstr "準備完了にする"
 
 msgid "room.selected_delay.detail"
-msgstr "{0}～{1}Fの範囲で調整します。0より下は自動です。0は遅延を加えず、低く安定したPingが必要です。"
+msgstr "{0}～{1}Fの範囲で調整します。{0}より下は自動です。遅延を小さくするほど、相手側のロールバックが増えます。"
 
 msgid "room.selected_delay.locked"
 msgstr "この対戦中、選択した遅延は固定されます。"
+
+msgid "room.opponent_delay"
+msgstr "相手の遅延"
+
+msgid "room.opponent_delay.safe"
+msgstr "安全、{0}"
+
+msgid "room.opponent_delay.detail"
+msgstr "相手がプレイする最小の入力遅延です。相手の遅延が小さいほど、あなた側のロールバックが増えます。安全は{0}、両者が入力遅延を減らすをオンにしているときは{1}を求めます。"
+
+msgid "room.opponent_delay.range"
+msgstr "{0}～{1}Fの範囲で調整します。{0}より下は安全です。決定で安全に戻ります。"
 
 msgid "room.match_delay.at_least"
 msgstr "{0}F以上"
@@ -4308,6 +4832,21 @@ msgstr "ルームの対戦を追っています · 対戦席{0}"
 
 msgid "room.follow.locked_in"
 msgstr "先に観戦確定を解除してください。追う間は対戦席を移ります。"
+
+msgid "room.stream_lock"
+msgstr "配信を対戦席{0}に固定"
+
+msgid "room.stream_lock.detail"
+msgstr "配信はこの対戦席を映します。ここに誰も座っていない間は、別の対戦席の試合を開始から映し、ここに2人が座るとすぐに戻ります。"
+
+msgid "room.stream_unlock"
+msgstr "対戦席{0}への配信の固定を解除"
+
+msgid "room.stream_unlock.detail"
+msgstr "解除すると、配信は再びルームの対戦を追います。"
+
+msgid "room.stream_lock.showing"
+msgstr "対戦席{0}に固定中 · 対戦席{1}"
 
 msgid "room.lock_in_ended.stopped"
 msgstr "観戦確定を解除しました：観戦をやめました。"
@@ -5803,13 +6342,25 @@ msgid "postmatch.rematch"
 msgstr "再戦"
 
 msgid "postmatch.next_game"
-msgstr "次の試合"
+msgstr "次の試合（{0}試合目、{1}本先取）"
+
+msgid "postmatch.new_set"
+msgstr "再戦：新しいセット（{0}本先取）"
+
+msgid "postmatch.next_match"
+msgstr "次の対戦"
 
 msgid "postmatch.again.detail"
 msgstr "同じキャラとルールのまま。二人とも選ぶとすぐに次の試合が始まり、ルームには戻りません。"
 
+msgid "postmatch.again.in_place"
+msgstr "同じキャラ、ルール、サイドのまま。二人とも選ぶとすぐに次のセットが0-0で始まり、ルームには戻りません。"
+
 msgid "postmatch.queue_waiting"
 msgstr "順番待ちの人がいる間は再戦できません。"
+
+msgid "postmatch.queue_next"
+msgstr "次は{0}の番です。ルームが席を交代させます。"
 
 msgid "postmatch.not_seated"
 msgstr "このテーブルの席にもう座っていません。"
@@ -5840,6 +6391,9 @@ msgstr "準備完了"
 
 msgid "postmatch.state.left"
 msgstr "席を離れた"
+
+msgid "postmatch.state.queued"
+msgstr "順番待ち"
 
 msgid "postmatch.ultra.detail"
 msgstr "左右で次の試合のウルトラコンボを変更します。新しいウルトラコンボにすると、次の試合は読み込んでから始まります。"
@@ -6501,23 +7055,14 @@ msgstr "ウルトラ時の曲"
 msgid "training.data.ultra_music.detail"
 msgstr "両者のウルトラコンボが使えるとき、曲がウルトラ用に変わります。オフにするとステージの曲のままです。トレーニングと練習ルームの対戦。"
 
-msgid "training.color_key"
-msgstr "色の凡例"
-
 msgid "training.dummy"
 msgstr "ダミー"
-
-msgid "training.position"
-msgstr "位置"
 
 msgid "training.start_frames"
 msgstr "発生{0}F"
 
 msgid "training.start_unknown"
 msgstr "発生--"
-
-msgid "settings.training_replays"
-msgstr "練習とリプレイ"
 
 msgid "speech.setting"
 msgstr "音声読み上げ"
@@ -6768,9 +7313,6 @@ msgstr "再生"
 msgid "replays.controls.pause"
 msgstr "一時停止"
 
-msgid "replays.controls.step"
-msgstr "コマ送り"
-
 msgid "replays.controls.speed"
 msgstr "速度"
 
@@ -6783,17 +7325,17 @@ msgstr "1/2x"
 msgid "replays.controls.speed_quarter"
 msgstr "1/4x"
 
-msgid "replays.controls.inputs"
-msgstr "入力"
-
-msgid "replays.controls.meter"
-msgstr "メーター"
-
 msgid "replays.controls.round"
 msgstr "ラウンド{0}"
 
 msgid "replays.controls.frame"
 msgstr "{0}フレーム"
+
+msgid "replays.controls.previous_round"
+msgstr "前のラウンド"
+
+msgid "replays.controls.next_round"
+msgstr "次のラウンド"
 
 msgid "replays.takeover.take"
 msgstr "操作を引き継ぐ"
@@ -6827,6 +7369,93 @@ msgstr "ラウンド終了"
 
 msgid "replays.controls.unavailable"
 msgstr "操作はファイト中のみ有効"
+
+msgid "replays.hint.take"
+msgstr "P1 / P2 を操作"
+
+msgid "replays.hint.options"
+msgstr "リプレイ設定"
+
+msgid "replays.options.tab"
+msgstr "リプレイ"
+
+msgid "replays.options.lanes"
+msgstr "入力表示"
+
+msgid "replays.options.meter"
+msgstr "フレームメーター"
+
+msgid "replays.options.other"
+msgstr "操作中の相手"
+
+msgid "replays.options.follow"
+msgstr "リプレイ通り"
+
+msgid "replays.options.stand"
+msgstr "立ち"
+
+msgid "replays.options.block"
+msgstr "ガード"
+
+msgid "replays.options.low"
+msgstr "しゃがみガード"
+
+msgid "replays.options.countdown"
+msgstr "操作開始までのカウント"
+
+msgid "replays.options.seconds"
+msgstr "{0}秒"
+
+msgid "replays.options.bar"
+msgstr "リプレイバー"
+
+msgid "replays.options.shown"
+msgstr "表示"
+
+msgid "replays.options.hidden"
+msgstr "非表示"
+
+msgid "replays.options.keys"
+msgstr "{0} 変更、{1} 調整、{2} 閉じる。マウスと矢印キーも使えます。"
+
+msgid "replays.options.takeover"
+msgstr "操作中はパッドとキーで自分のキャラを動かします。ここではマウスを使ってください。"
+
+msgid "camera.bar.start"
+msgstr "最初へ"
+
+msgid "camera.bar.previous"
+msgstr "前のマーク"
+
+msgid "camera.bar.back"
+msgstr "1フレーム戻る"
+
+msgid "camera.bar.forward"
+msgstr "1フレーム進む"
+
+msgid "camera.bar.next"
+msgstr "次のマーク"
+
+msgid "camera.bar.end"
+msgstr "最後へ"
+
+msgid "camera.bar.hide"
+msgstr "隠す"
+
+msgid "camera.bar.show"
+msgstr "ビデオエディターを表示"
+
+msgid "camera.pad.add_key"
+msgstr "キーを追加"
+
+msgid "camera.pad.delete_key"
+msgstr "キーを削除"
+
+msgid "camera.pad.undo_delete"
+msgstr "削除を取り消す"
+
+msgid "camera.pad.free_camera"
+msgstr "フリーカメラ"
 
 msgid "room.training"
 msgstr "トレーニングで待つ"
@@ -7134,11 +7763,11 @@ msgstr "ゲームがクラッシュしました。%APPDATA%\\sf4e\\logs 内の�
 msgid "launcher.game_crashed_sending"
 msgstr "ゲームがクラッシュしました。「問題レポートを送信」がオンなので、レポートを送信しています（小さなダンプがある場合は含めます）。ファイルは %APPDATA%\\sf4e\\logs にもあります。"
 
+msgid "launcher.costume_files_crashed"
+msgstr "ファイターの髪と服の物理を読み込む途中でゲームがクラッシュしました。その衣装のファイル同士が合っていません。多くの場合、衣装MODが原因です。衣装MODを外すか入れ直すか、Steamでゲームファイルを検証してください。"
+
 msgid "launcher.start_failed_sending"
 msgstr "ゲームの起動または組み込みに失敗しました。「問題レポートを送信」がオンなので、レポートを送信しています。ランチャーのログは %APPDATA%\\sf4e\\logs にあります。"
-
-msgid "reports.settings_title"
-msgstr "問題レポート"
 
 msgid "reports.sent_list"
 msgstr "送信済みレポート"
@@ -7159,7 +7788,7 @@ msgid "reports.send_always"
 msgstr "常に送信"
 
 msgid "reports.send_always_detail"
-msgstr "このレポートを送信し、今後のクラッシュごとのレポートも確認なしで送信します。小さなダンプがある場合は含めます。ダンプにはゲームのスレッドのメモリがそのまま入っており、ログと違って個人の情報も除かれません。確認なしで送信されるのは24時間に最大{0}件で、送信したレポートはすべて数に入ります。設定の「問題レポート」でオフにできます。"
+msgstr "このレポートを送信し、今後のクラッシュごとのレポートも確認なしで送信します。小さなダンプがある場合は含めます。ダンプにはゲームのスレッドのメモリがそのまま入っており、ログと違って個人の情報も除かれません。確認なしで送信されるのは24時間に最大{0}件で、送信したレポートはすべて数に入ります。設定の「アカウント > プライバシー」でオフにできます。"
 
 msgid "reports.dump_included"
 msgstr "クラッシュダンプ：含む"
@@ -7255,7 +7884,7 @@ msgid "controller.connected"
 msgstr "{0} が接続されました。"
 
 msgid "controller.connected_keyboard"
-msgstr "{0} が接続されました。キーボードでプレイしています。変更するには、設定 > プレイヤーと操作の「コントローラーを変更」を使ってください。"
+msgstr "{0} が接続されました。キーボードでプレイしています。変更するには、設定 > 操作の「コントローラーを変更」を使ってください。"
 
 msgid "controller.connected_unmapped"
 msgstr "{0} が接続されました。Emberを開いてボタンを設定してください。"
@@ -7306,7 +7935,7 @@ msgid "controllers.game_reads"
 msgstr "ゲームがコントローラーを読みます"
 
 msgid "controllers.game_reads_detail"
-msgstr "「ゲームにコントローラーを読ませる」がオンのため、Emberではコントローラーの設定やテストができません。プレイヤーと操作でオフにして、ゲームを再起動してください。"
+msgstr "「ゲームにコントローラーを読ませる」がオンのため、Emberではコントローラーの設定やテストができません。操作でオフにして、ゲームを再起動してください。"
 
 msgid "controllers.none"
 msgstr "コントローラー未接続"
@@ -7665,11 +8294,152 @@ msgstr "1つのボタンを変更"
 msgid "button_layout.edit_button_detail"
 msgstr "選択してからボタンを押し、そのボタンの攻撃を細かく選びます。自由に攻撃を組み合わせたり、ボタンを無効にしたりできます。"
 
-msgid "button_layout.preset"
-msgstr "プリセット"
+msgid "button_layout.view_fight"
+msgstr "対戦中の{0}"
 
-msgid "button_layout.preset_detail"
-msgstr "用意された配置を選びます。「標準」はゲーム本来の配置です。"
+msgid "button_layout.view_fight_detail"
+msgstr "上の攻撃を選んでから{0}を押すと、対戦中の{0}にその攻撃を割り当てます。たとえば3Pならパンチ3つ同時押しです。ゲームのメニューとEmberでは{0}のままで、{0}を押しながらStartを押すと引き続きトレーニングの操作を開きます。"
+
+msgid "button_layout.start_fight_detail"
+msgstr "上の攻撃を選んでから{0}を押すと、対戦中の{0}にその攻撃を割り当てます。ゲームのメニューでは{0}のままです。オフラインの対戦では{1}を押しながら{0}を押すとポーズします。ルームの試合では{0}でEmberは開かず、F10で開きます。トレーニングではゲームのポーズも開きません。ポーズするには{0}をゲームに戻してください。"
+
+msgid "button_layout.view_game"
+msgstr "ゲームの設定"
+
+msgid "button_layout.view_give_back"
+msgstr "{0}を戻す"
+
+msgid "button_layout.view_give_back_detail"
+msgstr "{0}は対戦中も含め、ゲーム本体のボタン設定どおりの動作に戻ります。"
+
+msgid "button_layout.view_given_back"
+msgstr "{0}はゲームの設定に戻りました。"
+
+msgid "button_layout.system_game_screen"
+msgstr "SelectとStart"
+
+msgid "button_layout.system_game_screen_detail"
+msgstr "このコントローラーはゲームが直接読み取るため、SelectとStartはゲーム本体のボタン設定どおりに動作します。"
+
+msgid "button_layout.layout"
+msgstr "配置"
+
+msgid "button_layout.layout_detail"
+msgstr "用意された配置か自分のプロファイルを選ぶか、この配置をプロファイルのスロットに保存します。"
+
+msgid "button_layout.list_title"
+msgstr "配置"
+
+msgid "button_layout.save_profile"
+msgstr "プロファイルとして保存"
+
+msgid "button_layout.save_profile_detail"
+msgstr "この配置を最初の空きスロット {0} に保存します（{1}）。別のスロットには配置リストで選んでください。"
+
+msgid "button_layout.save_profile_saved"
+msgstr "{0} として保存済みです。別の配置を保存するにはボタンを変更してください。"
+
+msgid "button_layout.save_profile_full"
+msgstr "8つのスロットはすべて使用中です。選択で配置リストが開きます。スロットを選んで上書きを選んでください。"
+
+msgid "button_layout.choose_slot"
+msgstr "スロットを選ぶ"
+
+msgid "button_layout.ready_made"
+msgstr "用意された配置"
+
+msgid "button_layout.profiles"
+msgstr "プロファイル：{1} 中 {0} 使用"
+
+msgid "button_layout.profile"
+msgstr "プロファイル {0}"
+
+msgid "button_layout.empty"
+msgstr "空き"
+
+msgid "button_layout.in_use"
+msgstr "使用中"
+
+msgid "button_layout.missing_count"
+msgstr "不足：{0}"
+
+msgid "button_layout.not_on_pad"
+msgstr "このコントローラーにないボタン：{0}。"
+
+msgid "button_layout.not_on_pad_short"
+msgstr "{0}（このコントローラーにない）"
+
+msgid "button_layout.applied_missing"
+msgstr "適用しました。このコントローラーにないボタン：{0}。"
+
+msgid "button_layout.combined"
+msgstr "{1} に {0}"
+
+msgid "button_layout.no_combined"
+msgstr "同時押しボタンなし"
+
+msgid "button_layout.each_button"
+msgstr "各ボタンの役割"
+
+msgid "button_layout.saving_stores"
+msgstr "ここに保存される内容"
+
+msgid "button_layout.use_preset_detail"
+msgstr "選択で使用します。用意された配置は変更も削除もできません。"
+
+msgid "button_layout.use_profile_detail"
+msgstr "選択で {0} を使用します。上書きで今の配置に置き換え、削除でスロットを空にします。"
+
+msgid "button_layout.use_current_detail"
+msgstr "{0} には今の配置が入っています。削除でスロットを空にします。"
+
+msgid "button_layout.empty_detail"
+msgstr "選択で今の配置（{0}）を、トレーニングのボタンと追加ボタンのコピーと一緒にここへ保存します。"
+
+msgid "button_layout.use"
+msgstr "使用"
+
+msgid "button_layout.save_here"
+msgstr "ここに保存"
+
+msgid "button_layout.saved_as"
+msgstr "{0} として保存しました。"
+
+msgid "button_layout.overwrite"
+msgstr "上書き"
+
+msgid "button_layout.delete"
+msgstr "削除"
+
+msgid "button_layout.keep_it"
+msgstr "残す"
+
+msgid "button_layout.overwrite_heading"
+msgstr "{0} を上書きしますか？"
+
+msgid "button_layout.overwrite_text"
+msgstr "{0} に今の配置（{1}）が入ります。以前の配置（{2}）は失われます。今の配置はそのままです。"
+
+msgid "button_layout.delete_heading"
+msgstr "{0} を削除しますか？"
+
+msgid "button_layout.delete_text"
+msgstr "{0}（{1}）は空になり、元に戻せません。今の配置はそのままです。"
+
+msgid "button_layout.delete_in_use_text"
+msgstr "{0}（{1}）は空になり、元に戻せません。今の配置はそのままですが、保存はされなくなります。"
+
+msgid "button_layout.overwritten"
+msgstr "{0} に今の配置が入りました。"
+
+msgid "button_layout.deleted"
+msgstr "{0} を削除しました。スロットは空です。配置はそのままです。"
+
+msgid "button_layout.refused_game"
+msgstr "ゲーム中です。配置を変えるには、ゲームを終えるか抜けてください。"
+
+msgid "button_layout.refused_menu"
+msgstr "配置を変えるには、メインメニューから開いてください。"
 
 msgid "button_layout.custom"
 msgstr "カスタム"
@@ -7717,7 +8487,7 @@ msgid "button_layout.waiting"
 msgstr "ボタンを押してください..."
 
 msgid "button_layout.press_cancel"
-msgstr "スティックを動かすか Start を押すとキャンセルします。"
+msgstr "スティックを動かすか Esc を押すとキャンセルします。"
 
 msgid "button_layout.assigned"
 msgstr "{0} を {1} に割り当てました。"
@@ -9127,32 +9897,26 @@ msgstr "画面の大きさ"
 msgid "settings.picture_size_detail"
 msgstr "観戦中の試合の画面の大きさです。マウスでつまみをドラッグして変えることもできます。"
 
-msgid "settings.tab.player"
-msgstr "プレイヤー"
+msgid "settings.training_width"
+msgstr "トレーニング操作の幅"
 
-msgid "settings.tab.matches"
-msgstr "対戦"
+msgid "settings.training_width_detail"
+msgstr "F6 のトレーニング操作を開いたときの幅です。自動では大きな画面ですべてのタブが表示され、小さな画面は今までどおりです。"
+
+msgid "settings.training_width.auto"
+msgstr "自動"
 
 msgid "settings.tab.interface"
 msgstr "インターフェース"
 
+msgid "settings.tab.audio"
+msgstr "オーディオ"
+
 msgid "settings.tab.accessibility"
 msgstr "アクセシビリティ"
 
-msgid "settings.tab.online"
-msgstr "オンライン"
-
-msgid "settings.tab.about"
-msgstr "情報"
-
-msgid "settings.group.look"
-msgstr "外観"
-
 msgid "settings.group.sounds"
 msgstr "サウンド"
-
-msgid "settings.group.text"
-msgstr "文字と言語"
 
 msgid "settings.group.help"
 msgstr "画面のヘルプ"
@@ -9168,6 +9932,45 @@ msgstr "パネルを開く"
 
 msgid "settings.panel.close_action"
 msgstr "パネルを閉じる"
+
+msgid "settings.tab.controls"
+msgstr "操作"
+
+msgid "settings.tab.gameplay"
+msgstr "ゲームプレイ"
+
+msgid "settings.tab.system"
+msgstr "システム"
+
+msgid "settings.tab.account"
+msgstr "アカウント"
+
+msgid "settings.group.controller"
+msgstr "コントローラー"
+
+msgid "settings.group.buttons"
+msgstr "ボタン"
+
+msgid "settings.group.advanced"
+msgstr "詳細"
+
+msgid "settings.group.screen"
+msgstr "画面と文字"
+
+msgid "settings.group.watched"
+msgstr "観戦中の試合"
+
+msgid "settings.group.privacy"
+msgstr "プライバシー"
+
+msgid "settings.group.connections"
+msgstr "連携"
+
+msgid "settings.group.support"
+msgstr "サポート"
+
+msgid "settings.link_detail"
+msgstr "この設定は {0} · {1} にあります。選択するとそこへ移動します。"
 
 msgid "class.developer"
 msgstr "開発"
@@ -9219,9 +10022,6 @@ msgstr "フレンドも参加可"
 
 msgid "room.v2.listed"
 msgstr "公開ルームに掲載"
-
-msgid "room.v2.type_message"
-msgstr "メッセージを入力"
 
 msgid "room.v2.more"
 msgstr "その他…"
@@ -9315,6 +10115,12 @@ msgstr "チャットフィルター"
 
 msgid "settings.chat_filter_detail"
 msgstr "ルームチャットの暴言や差別的な言葉を、自分の画面でだけ * で隠します。メッセージは書かれたとおりに送信されます。"
+
+msgid "settings.chat_results"
+msgstr "チャットの対戦結果"
+
+msgid "settings.chat_results_detail"
+msgstr "ルームチャットに勝利やセット獲得の行を表示します。オフにすると自分の画面でだけ隠れ、オンに戻すとまた表示されます。"
 
 msgid "settings.fight_chat"
 msgstr "対戦中のチャット"
@@ -10261,38 +11067,35 @@ msgstr "筐体 {0} と {1}"
 msgid "training.combo_check"
 msgstr "コンボチェック"
 
-msgid "training.combo_check.detail"
-msgstr "あなたのコンボを他のキャラクターをダミーにして立ち・しゃがみで再生し、それぞれに何ヒットしたかを表示します。"
-
 msgid "training.combo_check.record"
 msgstr "あなたのコンボ"
 
 msgid "training.combo_check.record.detail"
-msgstr "選んでから1Pでコンボを入れてください。最後の入力から1秒で記録が終わり、当たったヒット数を数えます。"
+msgstr "選んでから1Pでコンボを入れ、2秒間すべて離すと保存されます。保存位置がない場合、Emberが今の位置を先に保存します。"
 
 msgid "training.combo_check.recording"
 msgstr "記録中"
+
+msgid "training.combo_check.prompt.begin"
+msgstr "コンボチェック：1Pでコンボを入れてください"
+
+msgid "training.combo_check.prompt.begin_detail"
+msgstr "そのあと{0}秒間すべて離すと保存されます"
+
+msgid "training.combo_check.prompt.recording"
+msgstr "記録中：{0}ヒット"
+
+msgid "training.combo_check.prompt.keeping"
+msgstr "ニュートラルで保存：{0}"
+
+msgid "training.combo_check.prompt.kept"
+msgstr "コンボを保存：{0}ヒット"
 
 msgid "training.combo_check.none"
 msgstr "まだありません"
 
 msgid "training.combo_check.hits"
 msgstr "{0}ヒット"
-
-msgid "training.combo_check.start_from"
-msgstr "開始位置"
-
-msgid "training.combo_check.start_from.detail"
-msgstr "各回の開始時に両キャラクターが立つ位置。間合いは記録したときのままです。"
-
-msgid "training.combo_check.start_from.recorded"
-msgstr "記録した位置"
-
-msgid "training.combo_check.start_from.middle"
-msgstr "中央"
-
-msgid "training.combo_check.start_from.corner"
-msgstr "画面端"
 
 msgid "training.combo_check.fighters"
 msgstr "ダミーキャラクター"
@@ -10340,7 +11143,7 @@ msgid "training.combo_check.start"
 msgstr "チェック開始"
 
 msgid "training.combo_check.start.detail"
-msgstr "各キャラクターを順にダミーとして読み込み、コンボを再生します。ダミーの設定は終了後に元に戻ります。"
+msgstr "各キャラクターを順にダミーとして読み込み、保存位置からコンボを再生します。画面端で試すには、画面端で位置を保存してください。ダミーの設定は終了後に元に戻ります。"
 
 msgid "training.combo_check.stop"
 msgstr "チェック停止"
@@ -10574,7 +11377,7 @@ msgid "public.failure.sanctioned"
 msgstr "モデレーターの措置により公開ルームに入れません。理由は公開ルームで確認できます。"
 
 msgid "public.failure.discord_required"
-msgstr "公開ルームにはDiscordアカウントの連携が必要です。先に「設定 > オンライン > Discord」でDiscordを連携してください。"
+msgstr "公開ルームにはDiscordアカウントの連携が必要です。先に「設定 > アカウント > 連携」でDiscordを連携してください。"
 
 msgid "public.failure.discord_too_new"
 msgstr "あなたのDiscordアカウントは公開ルームには新しいすぎます。数日後に再試行してください。"
@@ -10583,7 +11386,7 @@ msgid "public.failure.steam_required"
 msgstr "公開ルームにはSteamアカウントが必要です。Steamからゲームを起動してください。"
 
 msgid "public.failure.account_required"
-msgstr "公開ルームにはSteamアカウントか、連携済みのDiscordアカウントが必要です。Steamからゲームを起動するか、「設定 > オンライン > Discord」でDiscordを連携してください。"
+msgstr "公開ルームにはSteamアカウントか、連携済みのDiscordアカウントが必要です。Steamからゲームを起動するか、「設定 > アカウント > 連携」でDiscordを連携してください。"
 
 msgid "public.failure.name_refused"
 msgstr "そのルーム名は使用できません。別の名前を選んでください。"

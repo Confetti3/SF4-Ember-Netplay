@@ -11,8 +11,10 @@
 #include "sf4e__ReplayStore.hxx"
 #include "sf4e__ReplayTakeover.hxx"
 #include "sf4e__SelfTest.hxx"
+#include "sf4e__StartFight.hxx"
 #include "sf4e__UserApp.hxx"
 #include "../training/TrainingRuntime.hxx"
+#include "../ui/TrainingPanel.hxx"
 #include "sf4e__NetplayFacade.hxx"
 #include "../common/TrainingPad.hxx"
 #include "../common/TrainingCallInput.hxx"
@@ -148,13 +150,15 @@ void fSystem::UpdateInputs() {
     // behind: the pads are polled there for it. The request holds the pads at
     // once, so the press is cleared below before the game or the fight reads it.
     // Over a fight the same request closes the menu when it is shown
-    // (input::StartPress, input::AnswerStart).
+    // (input::StartPress, input::AnswerStart). A Start that is the fight's over
+    // a match asks for none (StartFight::HoldsStart).
     static sf4e::input::StartPress startPress;
     static int ownerType=-1,ownerIndex=-1;
-    const bool startAllowed=connected&&sf4e::input::ControllerOpensMenu(snapshot.menuContext)&&
+    const bool startAllowed=connected&&sf4e::input::ControllerOpensMenu(snapshot.menuContext)&&!sf4e::StartFight::HoldsStart(snapshot,device.type,device.index)&&
         snapshot.inputCapture==sf4e::input::Capture::Idle&&ownerType==device.type&&ownerIndex==device.index;
     if(startPress.Update(startAllowed,physical))sf4e::Overlay::RequestMainControls();
-    // Offline Training: the pad's Back and Start (TrainingPad.hxx). Each press
+    // Offline Training: the pad's Back and Start (TrainingPad.hxx): Start
+    // alone taps the Training menu open or shut, and held is the game's pause. Each press
     // keeps the battle and pad owner it went down under, and the position
     // events it makes are posted in order for the drawing thread with them.
     // The chord opens or closes the controls in their controller at once, and
@@ -169,10 +173,12 @@ void fSystem::UpdateInputs() {
     static sf4e::input::TrainingButtonPresses trainingButtons;
     static bool trainingPadOwned=false;
     std::uint32_t ownedByGesture=0;
+    bool startToGame=false;
     const bool training=(focused||callOffered)&&connected&&snapshot.menuContext==sf4e::input::MenuContext::OfflineTraining&&
         snapshot.inputCapture==sf4e::input::Capture::Idle&&ownerType==device.type&&ownerIndex==device.index;
     if(!training) {
         trainingPad.Reset(); trainingButtons.Reset();
+        sf4e::Overlay::TrainingControls().SetStartHeld(-1);
         if(trainingPadOwned) sf4e::Overlay::DropTrainingPad();
         trainingPadOwned=false;
     }
@@ -189,28 +195,43 @@ void fSystem::UpdateInputs() {
         sf4e::input::PadOwner owner;owner.generation=place.generation;owner.epoch=focus.epoch;
         // The player's controls button (R3 unless bound) is the quick way to the
         // controls on an Xbox pad only: other pads have none (TrainingButtonsFor, TrainingPad.hxx).
-        const auto result=trainingPad.Update(physical,sf4e::Overlay::TrainingControls(),GetTickCount64()/1000.0,call,owner,place.x,sf4e::training::ChordStartsRecording(),paused,snapshot.trainingButtons[sf4e::gamepads::TrainingControlsButton].mask);
+        // Back is the fight's with Training's View on the pad off or an attack on View in the layout.
+        const bool backFights=sf4e::gamepads::BackFights(sf4e::ui::TrainingPadBackOn(),snapshot.trainingButtons.viewFights);
+        // The corner chord reads the directions the fight does (the mapped word's
+        // first four bits, the stick's too), on top of the pad's own.
+        // Shortcut Settings: Start's tap and hold are the gesture's rules; the other shortcuts drop their event below.
+        const auto shortcuts=sf4e::ui::TrainingShortcuts();
+        trainingPad.SetStartRules(shortcuts.menuTap,shortcuts.gameMenu);
+        auto result=trainingPad.Update(physical|(mapped&0xFu),sf4e::Overlay::TrainingControls(),GetTickCount64()/1000.0,call,owner,place.x,sf4e::training::ChordStartsRecording(),paused,snapshot.trainingButtons[sf4e::gamepads::TrainingControlsButton].mask,
+            backFights);
+        sf4e::input::ApplyShortcutFlags(result.events,shortcuts);
         const auto& events=result.events;
         ownedByGesture=events.owned;
+        startToGame=events.startHold;
+        if(events.startTap) spdlog::info("Training: Start tapped, the menu {}",events.open?"opens":events.close?"closes":"stays as it was");
+        if(events.startHold) spdlog::info("Training: Start held, the game's pause menu gets it");
+        // Start alone held towards the game's pause: the HUD fills its bar meanwhile.
+        sf4e::Overlay::TrainingControls().SetStartHeld(events.startHeld);
         // View's go now is accepted, as the chord is, only under the focus
         // period its press was sampled in, and only for the call offered then.
         if(events.goNow) spdlog::info("Training: go now on the pad was {}{}",
             sf4e::Overlay::TrainingControls().PressGoNow(result.owner.epoch,offeredCall,goNowGate,sf4e::input::GoNowGate::Source::Pad,free)?"taken":"not taken",
             focused?"":" behind another window");
         // The player's own Training buttons, beside the gesture, take the owner and place they go down under.
-        const auto pressed=trainingButtons.Update(physical,snapshot.trainingButtons,sf4e::Overlay::TrainingControls().Open(),call,free);
+        const auto pressed=trainingButtons.Update(physical,snapshot.trainingButtons,sf4e::Overlay::TrainingControls().Open(),call,free,backFights);
         using Kind=sf4e::input::TrainingPadEvent::Kind;
-        using Source=sf4e::input::TrainingPadEvent::Source;
-        const auto post=[](Kind kind,Source source,const sf4e::input::PadOwner& by,const float (&at)[2]) {
+        const auto post=[&events](Kind kind,const sf4e::input::PadOwner& by,const float (&at)[2]) {
             sf4e::input::TrainingPadEvent event;
-            event.kind=kind;event.source=source;event.generation=by.generation;event.epoch=by.epoch;
+            event.kind=kind;event.generation=by.generation;event.epoch=by.epoch;
             event.place[0]=at[0];event.place[1]=at[1];
+            if(kind==Kind::Corner){event.wall=events.wall;event.backToWall=events.backToWall;}
             sf4e::Overlay::PostTrainingPad(event);
         };
-        if(events.reset) post(Kind::Reset,Source::View,result.owner,result.place);
-        if(events.save) post(Kind::Save,Source::View,result.owner,result.place);
-        if(events.record) post(Kind::Record,Source::View,result.owner,result.place);
-        for(const auto kind:pressed) post(kind,Source::Bound,owner,place.x);
+        if(events.reset) post(Kind::Reset,result.owner,result.place);
+        if(events.save) post(Kind::Save,result.owner,result.place);
+        if(events.wall) post(Kind::Corner,result.owner,result.place);
+        if(events.record) post(Kind::Record,result.owner,result.place);
+        for(const auto kind:pressed) post(kind,owner,place.x);
     }
     ownerType=device.type;ownerIndex=device.index;
     // A fight this PC fights in: the only updates the withheld counts are kept for.
@@ -226,9 +247,10 @@ void fSystem::UpdateInputs() {
     // goes to the game, to a fight's GGPO input and to the dummy in Training
     // at once (MenuInputCapture, GatePad).
     const auto gate=sf4e::input::GatePad(capture.Update(sf4e::input::PadHolderOf(captured,hidden),held),
-        (ownedByGesture&sf4e::input::PhysicalStart)?sf4e::input::NativeStart:0u,clearedBehind,fighting);
+        sf4e::input::GestureWithheld(ownedByGesture),clearedBehind,fighting);
     inputBlocked=gate.blocked;
     sf4e::input::WithholdNativeInputs(this,gate.withheld);
+    sf4e::StartFight::AfterGate(*this,gate,snapshot,startToGame);
     // Counted for the netplay log window (Netplay [...] withheld=): these
     // updates give GGPO's local input less than the pad held, with no other trace.
     using Reason=sf4e::input::WithheldReason;

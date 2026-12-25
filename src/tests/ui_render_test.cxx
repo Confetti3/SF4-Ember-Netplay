@@ -2,6 +2,7 @@
 #include "../ui/ApplicationShell.hxx"
 #include "../ui/Theme.hxx"
 #include "../ui/TrainingPanel.hxx"
+#include "../ui/TrainingRows.hxx"
 #include "../ui/OverlayPresentation.hxx"
 #include "../ui/OverlayLayers.hxx"
 #include "../ui/FighterSelector.hxx"
@@ -51,7 +52,8 @@ bool WindowDrawn(const char* name) {
 namespace {
 // What lies behind a training shot's panel: the game as it is, or under the dimming a
 // confirmation modal draws (ModalWindowDimBg is the palette's ink, 72% opaque; see MenuDialogs.cxx).
-enum class Background { Plain, ModalDim };
+// FullWindow is the SF6-style Training look, which dims the whole fight on purpose by any amount up to the ink.
+enum class Background { Plain, ModalDim, FullWindow };
 constexpr unsigned GameBackground = 0x2d2f31, ModalInk = 0x141312;
 constexpr float ModalDimAlpha = static_cast<int>(.72f * 255) / 255.f;
 inline unsigned ExpectedBackground(bool dimmed, float ratio) {
@@ -73,7 +75,22 @@ inline bool GameBackgroundHolds(unsigned first, unsigned second, bool dimmed, fl
             if (std::abs(static_cast<int>((pixel >> shift) & 0xff) - static_cast<int>((want >> shift) & 0xff)) > tolerance) return false;
     return true;
 }
+// The corner is the game background pulled toward the ink by one amount in every channel (0 to 1), within a rounding step.
+inline bool GameDimmedHolds(unsigned first, unsigned second) {
+    const auto channel = [](unsigned pixel, int shift) { return static_cast<int>((pixel >> shift) & 0xff); };
+    if (std::abs(channel(first, 16) - channel(second, 16)) > 2 || std::abs(channel(first, 8) - channel(second, 8)) > 2 || std::abs(channel(first, 0) - channel(second, 0)) > 2) return false;
+    const int game = channel(GameBackground, 16), ink = channel(ModalInk, 16);
+    const float amount = static_cast<float>(game - channel(first, 16)) / static_cast<float>(game - ink);
+    if (amount < -.05f || amount > 1.05f) return false;
+    for (int shift = 0; shift <= 16; shift += 8) {
+        const float g = static_cast<float>(channel(GameBackground, shift)), i = static_cast<float>(channel(ModalInk, shift));
+        if (std::fabs(g + (i - g) * amount - static_cast<float>(channel(first, shift))) > 2.5f) return false;
+    }
+    return true;
+}
 inline void CheckBackgroundExpectation() {
+    Require(GameDimmedHolds(GameBackground, GameBackground) && GameDimmedHolds(ModalInk, ModalInk) && GameDimmedHolds(ExpectedBackground(true, .5f), ExpectedBackground(true, .5f)), "Full-window dim was refused");
+    Require(!GameDimmedHolds(0x000000, 0x000000) && !GameDimmedHolds(0x2d2f31 + 0x000a00, 0x2d2f31 + 0x000a00) && !GameDimmedHolds(ModalInk, GameBackground) && !GameDimmedHolds(0xffffff, 0xffffff), "Something other than the dim passed outside the full-window look");
     const unsigned dim = ExpectedBackground(true, 1.f);
     Require(GameBackgroundHolds(GameBackground, GameBackground, false, 0) && !GameBackgroundHolds(dim, dim, false, 0), "Plain background check is not exact");
     Require(GameBackgroundHolds(dim, dim, true, 1.f) && GameBackgroundHolds(ExpectedBackground(true, .3f), ExpectedBackground(true, .3f), true, .3f), "Intended modal dim was refused");
@@ -156,7 +173,7 @@ struct Renderer {
             const auto at=[&](int x,int y){return *reinterpret_cast<const unsigned*>(static_cast<const char*>(pixels.pBits)+y*pixels.Pitch+x*4)&0xffffff;};
             // A modal dim is drawn at DimBgRatio of its full alpha, which is still rising a few frames in.
             const float ratio=background==Background::ModalDim?GImGui->DimBgRatio:0.f;
-            if(!GameBackgroundHolds(at(5,5),at(width-6,height-6),background==Background::ModalDim,ratio)){
+            if(!(background==Background::FullWindow?GameDimmedHolds(at(5,5),at(width-6,height-6)):GameBackgroundHolds(at(5,5),at(width-6,height-6),background==Background::ModalDim,ratio))){
                 char hex[32];std::snprintf(hex,sizeof(hex),"%06x/%06x",at(5,5),at(width-6,height-6));
                 throw std::runtime_error("Training rendering altered the game outside its panel: "+name+" corners="+hex);}
         }
@@ -386,6 +403,7 @@ void StressAtlas(Renderer& renderer, int iterations, unsigned seed) {
 #include "ui_render_room_points.hxx"
 #include "ui_render_random_card.hxx"
 #include "ui_render_training.hxx"
+#include "ui_render_training_look.hxx"
 #include "ui_render_overlay.hxx"
 #include "ui_render_training_room.hxx"
 #include "ui_render_replays.hxx"
@@ -603,7 +621,7 @@ void CheckAboutReader(sf4e::ui::ApplicationShell& shell,const Draw& draw,const P
 template<class Draw,class Page>
 void CheckLanguageChoice(sf4e::ui::ApplicationShell& shell,const Draw& draw,const Page& page) {
     using namespace sf4e;using namespace ui;
-    page("tab-access/text");
+    page("tab-interface/screen");
     for(int i=0;i<20&&shell.Navigation().Focus()!="language";++i){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
     draw(nullptr,MenuInput::Select,1);draw("language-choice");
     Require(shell.Navigation().Choosing(),"Select on Language did not open the list");
@@ -626,7 +644,7 @@ void CheckControllerStatusHint(sf4e::ui::ApplicationShell& shell,sf4e::ui::Shell
 template<class Draw,class Page>
 void CheckSettingsSaveErrorAndPortraitRetry(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& view,const Draw& draw,const Page& page) {
     using namespace sf4e;using namespace ui;
-    view.settingsError="The settings directory is temporarily unavailable.";page("tab-player");draw("save-error");
+    view.settingsError="The settings directory is temporarily unavailable.";page("tab-controls");draw("save-error");
     page("main-character");
     for(int i=0;i<50&&shell.Navigation().Focus()!="retry-save";++i){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
     // Down preserves the grid column; the short final row may require
@@ -806,14 +824,14 @@ int main(int argc, char** argv) {
                             view.publicRooms.admission.room.id=ticket.roomId;
                         }
                         return true;},[&]{selector.Draw(pick,true,art.get(),availability,&stage,view.canEditSelection,{},&stagePool,selectorContent,false,&randomPick);});
-                    else if(mode==1)DrawTrainingFlyout(training,[&](training::Command c){trainingCommand=c;return acceptTraining;},{},cameraMusic);
+                    else if(mode==1){DrawTrainingHoldIndicator(trainingStartHeld);DrawTrainingFlyout(training,[&](training::Command c){trainingCommand=c;return acceptTraining;},{},netplay::TrainingWidthAuto,cameraMusic);}
                     else if(mode==4)DrawRecoveryMenu(recoveryMenu,recoveryState,recoveryMessage,recoveryUpdates,Tone::Error,false,true,&recoveryPick,recoveryReport);
                     if(mode==8)DrawReportPreviewMode(reportPanel,reportState);
                     else if(mode!=0&&mode!=4) {
                         if(mode!=7)overlayLayers=OverlayRenderLayers(mode,matchStrip);
                         (void)DrawOverlayLayers(overlayLayers,training);
-                        // As the overlay: the views the panel offers here and the shell it lends the screen from; F12 is the panel's.
-                        if(cameraCover)DrawShellCover();DrawCameraPanel(CameraPanelFrame(OfferedViews(cameraAvailable,cameraBar.on,false),cameraAvailable,true,cameraShell),{},cameraBar,cameraMusic);
+                        // As the overlay: the views the panel offers here and the shell it lends the screen from; its key is the panel's.
+                        if(cameraCover)DrawShellCover();DrawCameraPanel(CameraPanelFrame(OfferedViews(cameraAvailable,cameraBar.on,false),cameraAvailable,true,cameraShell,netplay::TrainingWidthAuto),{},cameraBar,cameraMusic);
                         if(mode==9)DrawMatchKeysNotice({"training.match.checkpoint_disabled","training.match.end_hint"});
                         if(mode==10)DrawMatchKeysNotice({"runtime.watching_hint"});
                     }
@@ -831,10 +849,14 @@ int main(int argc, char** argv) {
                     }
                     if(mode==1){
                         auto* flyout=FindWindow("###TrainingControls");
-                        Require(flyout->Size.x<=size.w*.8f+1&&flyout->Size.y<=size.h*.8f+1,"Training flyout covers too much game");
-                        Require(std::abs(flyout->Pos.x*2+flyout->Size.x-size.w)<=2&&std::abs(flyout->Pos.y*2+flyout->Size.y-size.h)<=2,"Training flyout is not centred");
+                        // The row table's pages take the whole screen (the SF6-style look); Music,
+                        // the phone remote and the readers keep the centred window.
+                        const bool whole=flyout->Pos.x<=1&&flyout->Pos.y<=1&&flyout->Size.x>=size.w-1&&flyout->Size.y>=size.h-1;
+                        Require(whole||(flyout->Size.x<=size.w*.8f+1&&flyout->Size.y<=size.h*.8f+1),"Training flyout covers too much game");
+                        Require(whole||(std::abs(flyout->Pos.x*2+flyout->Size.x-size.w)<=2&&std::abs(flyout->Pos.y*2+flyout->Size.y-size.h)<=2),"Training flyout is not centred");
                         // Laid out to the window's edges, its hint bar over the bottom padding.
-                        Require(flyout->ScrollMax.y<flyout->WindowPadding.y+1,"Training footer displaced by overflowing content");
+                        if(flyout->ScrollMax.y>=flyout->WindowPadding.y+1)throw std::runtime_error("Training footer displaced by overflowing content on "+TrainingNavigation().Screen()+
+                            (shot?std::string(" (")+shot+")":std::string())+" by "+std::to_string(flyout->ScrollMax.y)+" pixels");
                         for(auto* window:GImGui->Windows){
                             if(window->LastFrameActive!=ImGui::GetFrameCount()||window->RootWindow!=flyout)continue;
                             Require(window->Pos.x>=flyout->Pos.x-1&&window->Pos.y>=flyout->Pos.y-1&&
@@ -853,17 +875,17 @@ int main(int argc, char** argv) {
                             ((std::string(shot)=="table-delay-checking" || std::string(shot)=="table-delay-retry" ||
                               std::string(shot)=="table-recover-updating" || std::string(shot)=="table-recover-leaving") &&
                              ((size.w==1280&&size.dpi==1) || (size.w==1920&&size.dpi==1.5f) || size.w==640))))
-                        renderer.Capture(output+shot+"-"+localePass.name+"-"+std::to_string(size.w)+"-"+std::to_string(static_cast<int>(size.dpi*100))+".bmp",size.w,size.h,mode==1||mode==2,mode==1&&TrainingNavigation().Confirming()?Background::ModalDim:Background::Plain);
+                        renderer.Capture(output+shot+"-"+localePass.name+"-"+std::to_string(size.w)+"-"+std::to_string(static_cast<int>(size.dpi*100))+".bmp",size.w,size.h,mode==1||mode==2,(mode==1||mode==2)&&training_rows::HasPage(TrainingNavigation().Screen())&&!TrainingNavigation().Reading()?Background::FullWindow:mode==1&&TrainingNavigation().Confirming()?Background::ModalDim:Background::Plain);
                 }
             };
-            // A Settings panel's screen ("tab-matches/training-replays") is shot without its slash.
+            // A Settings panel's screen ("tab-gameplay/defaults") is shot without its slash.
             const auto page=[&](const char* screen){shell.Navigation().Home();if(std::string(screen)!="home")shell.Navigation().Push(screen);
                 std::string shot=screen;std::replace(shot.begin(),shot.end(),'/','-');draw(shot.c_str());};
             SetMenuGlyphs(3,0x40000,0x20000);
             ShootGameSettingsCard(view,draw);
-            for(const char* screen:{"home","profile","main-character","online","create","join","tab-player","player","tab-matches/defaults","tab-matches/training-replays","tab-interface/match-hud","tab-interface/room-layout","tab-access/speech","tab-access/text","tab-online/discord","tab-online/friends","about"})page(screen);
+            for(const char* screen:{"home","profile","main-character","online","create","join","tab-controls","player","tab-gameplay/defaults","tab-interface/watched","tab-interface/match-hud","tab-interface/room-layout","tab-access/speech","tab-access/help","tab-audio/music","tab-interface/screen","tab-account/privacy","tab-account/connections","tab-account/friends","tab-system/updates","about"})page(screen);
             // A Settings panel reaches the right end of the tabs over it wherever it shows beside its rail (a narrow window shows the rail alone).
-            {float tabsEnd=0;SetMenuCardProbe([&](const char* id,ImVec2,ImVec2 max){if(std::string(id)=="tabs")tabsEnd=max.x;});page("tab-access/text");SetMenuCardProbe({});
+            {float tabsEnd=0;SetMenuCardProbe([&](const char* id,ImVec2,ImVec2 max){if(std::string(id)=="tabs")tabsEnd=max.x;});page("tab-interface/screen");SetMenuCardProbe({});
              if(!ui::v2::Narrow(FindWindow("EmberShell")->Size.x,ui::Scale())){const auto* rows=FindWindow("settings rows");
               Require(std::abs(rows->Pos.x+rows->Size.x-tabsEnd)<=1,"A Settings panel stops short of the tabs' right end");}}
             ShootButtonPrompts(shell,view,mode,draw,page);
@@ -875,7 +897,7 @@ int main(int argc, char** argv) {
             // The two 0.70 sizes are swept there already (Interface size .7 at 1280x720 and 1920x1080), so they are not drawn again here.
             if(size.dpi>=1.f)ShootNews(shell,view,draw,page,[&](float interfaceSize){if(ApplyTheme(size.dpi,interfaceSize))renderer.Invalidate();},size.dpi==1.f&&(size.w==1280||size.w==1920),size.w,size.h,size.dpi);
             ShootReportScreens(shell,view,draw,page,reportPanel,reportState,mode);
-            view.preferences.autoInputDelay=true;page("tab-matches/defaults");view.preferences.autoInputDelay=false;
+            view.preferences.autoInputDelay=true;page("tab-gameplay/defaults");view.preferences.autoInputDelay=false;
             page("home");
             for(int i=0;i<8;++i){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
             draw("home-last-row");
@@ -1072,10 +1094,10 @@ int main(int argc, char** argv) {
                 Require(shell.Navigation().Focus()==control,"Delay control is unreachable at this viewport/DPI");
                 draw((std::string("table-delay-focus-")+control).c_str());
             }
-            // Auto on the focused delay row: the delay it resolves to and its bounds.
-            draw(nullptr,MenuInput::Up,1);draw(nullptr,0,1);
+            // Auto on the focused delay row: the delay it resolves to and its bounds. Up passes Opponent's delay first.
+            for(int i=0;i<2&&shell.Navigation().Focus()!="input-delay";++i){draw(nullptr,MenuInput::Up,1);draw(nullptr,0,1);}
             Require(shell.Navigation().Focus()=="input-delay","Delay control is unreachable at this viewport/DPI");
-            // Auto before its check, Auto once the opponent is measured, then one step Right: 0 frames.
+            // Auto before its check, Auto once the opponent is measured, then one step Right: the floor.
             view.preferences.autoInputDelay=true;view.autoDelayMeasured=false;view.selectedDelay=2;draw("table-delay-auto-unmeasured");
             view.autoDelayMeasured=true;draw("table-delay-auto-measured");
             view.preferences.autoInputDelay=false;view.autoDelayMeasured=false;view.selectedDelay=0;draw("table-delay-auto-then-zero");
@@ -1134,7 +1156,23 @@ int main(int argc, char** argv) {
              if(WindowDrawn("Watched game")){auto* pip=FindWindow("Watched game");
               Require(pip->Pos.x>=-1&&pip->Pos.y>=-1&&pip->Pos.x+pip->Size.x<=size.w+1&&pip->Pos.y+pip->Size.y<=size.h+1,"The watched game's picture left the screen");
               Require(!(pip->Flags&ImGuiWindowFlags_NoMouseInputs)&&(pip->Flags&ImGuiWindowFlags_NoNav)==ImGuiWindowFlags_NoNav,"The watched game's picture lets the pointer through to the rows it hides, or takes navigation");}
-             view.watchedPicture={};page("room-table");
+             // The room's other screens keep the corner picture; the Main Menu and Settings stay clear of it.
+             page("room-chat");Require(WindowDrawn("Watched game"),"The watched game's picture is missing on a room screen");
+             page("home");Require(!WindowDrawn("Watched game"),"The watched game's picture covers the Main Menu");
+             page("settings");Require(!WindowDrawn("Watched game"),"The watched game's picture covers Settings");
+             const auto selectorFrom=[&](const char* screen){page(screen);shell.Navigation().Push("selection");draw();};
+             // The fighter selector opened from the room is the room's: it keeps the picture. Home's does not.
+             selectorFrom("room");Require(WindowDrawn("Watched game"),"The watched game's picture is missing on the room's fighter selector");
+             selectorFrom("home");Require(!WindowDrawn("Watched game"),"The watched game's picture covers Home's fighter selector");
+             // With no picture (Off, or the capture failed) only room screens show the match through the menu.
+             view.watchedPicture={};
+             const auto shellAlpha=[&]{const auto* w=FindWindow("EmberShell");Require(w&&w->DrawList->VtxBuffer.Size>0,"The shell drew no window background");return static_cast<int>(w->DrawList->VtxBuffer[0].col>>24);};
+             const int seeThroughMax=static_cast<int>(ui::WatchedMatchWindowAlpha*255)+1;
+             page("room");Require(shellAlpha()<=seeThroughMax,"The room's menu does not show the watched game through it");
+             page("home");Require(shellAlpha()>seeThroughMax,"The Main Menu is see-through over the watched game");
+             page("settings");Require(shellAlpha()>seeThroughMax,"Settings is see-through over the watched game");
+             selectorFrom("room");Require(shellAlpha()<=seeThroughMax,"The room's fighter selector does not show the watched game through it");
+             page("room-table");
              view.watchedGame={};view.session.match=match;view.room.tables[0].phase=phase;view.room.tables[0].matchGeneration=generation;}
             // The start held for this locked-in spectator: the card and the
             // lock-in row say the game waits for them.
@@ -1319,6 +1357,7 @@ int main(int argc, char** argv) {
             }
             CheckHomeRendering(shell,view,mode,size,draw);
             ShootTraining(training,fighters,trainingCommand,acceptTraining,mode,size,draw,io,[&](float dpi){ApplyTheme(dpi);renderer.Invalidate();});
+            ShootTrainingLook(training,trainingCommand,mode,size,draw);
             CheckOverlayVisibility(training,overlayLayers,overlayTooltip,mode,draw);
             ShootReplayControls(training,overlayLayers,mode,size.h,draw);
             ShootCameraPanel(cameraAvailable,cameraCover,cameraBar,cameraMusic,cameraShell,overlayLayers,mode,draw);

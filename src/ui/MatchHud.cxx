@@ -114,15 +114,9 @@ void DrawStateLine(const MatchStripView& view,ImDrawList* draw,float x,float w,f
     const auto line=FitText(state,w-16*s,16*s);
     draw->AddText(DiagnosticFont(),16*s,ImVec2(x+8*s,top+(h-16*s)*.5f),colors[(std::max)(0,(std::min)(2,severity))],line.c_str());
 }
-// The game keeps 16:9 inside the window: its image, as a corner and the scale of its 720p units.
-struct GameFrame{float x0,y0,scale;};
-GameFrame FrameOf(const Screen& screen){
-    const float gs=(std::min)(screen.size.y/720.f,screen.size.x/1280.f);
-    return {screen.pos.x+(screen.size.x-1280*gs)*.5f,screen.pos.y+(screen.size.y-720*gs)*.5f,gs};
-}
 // The viewport scale at which a Top center panel `height` tall (at the Large size) fills the band.
 float TopCenterFit(const MatchStripView& view,const Screen& screen,float height){
-    return (TopCenterBandEnd+view.nameOffset-TopCenterGap)*FrameOf(screen).scale/height;
+    return (TopCenterBandEnd+view.nameOffset-TopCenterGap)*GameHudFrameOf(screen.pos,screen.size).sy/height;
 }
 // `stateApart`: the state line is not under or over the panel (Top center).
 struct PanelSpot{ImVec2 pos;float stateTop=0;bool stateApart=false;};
@@ -135,10 +129,10 @@ PanelSpot PlacePanel(const MatchStripView& view,const Screen& screen,float w,flo
     const ImVec2 pos=screen.pos,size=screen.size;
     const int anchor=(std::max)(0,(std::min)(netplay::MaxMatchHudAnchor,view.anchor));
     if(anchor==TopCenter){
-        const auto frame=FrameOf(screen);
+        const auto frame=GameHudFrameOf(screen.pos,screen.size);
         PanelSpot spot;spot.stateApart=true;
-        spot.pos=ImVec2(pos.x+(size.x-w)*.5f,frame.y0+TopCenterGap*frame.scale);
-        spot.stateTop=(std::min)(frame.y0+(TopCenterStateTop+view.nameOffset)*frame.scale,pos.y+size.y-MatchStateHeight*s);
+        spot.pos=ImVec2(pos.x+(size.x-w)*.5f,frame.y0+TopCenterGap*frame.sy);
+        spot.stateTop=(std::min)(frame.y0+(TopCenterStateTop+view.nameOffset)*frame.sy,pos.y+size.y-MatchStateHeight*s);
         return spot;
     }
     const float gap=(view.raised?48.f:12.f)*ViewportScale(size.y);
@@ -310,10 +304,10 @@ struct SplitPlaced {
 };
 SplitPlaced PlaceSplit(const MatchStripView& view,const Screen& screen){
     NoteUserText(view.names[0]);NoteUserText(view.names[1]);
-    // The game keeps 16:9 inside the window: measure from its image so the names
-    // stay beside the life bars on an ultrawide screen.
-    const auto frame=FrameOf(screen);
-    const float gs=frame.scale,gx0=frame.x0,gy0=frame.y0;
+    // Measured from the game's HUD on the window (GameHudFrameOf), so the names stay on its labels
+    // on an ultrawide screen and on a 16:10 or 4:3 one.
+    const auto frame=GameHudFrameOf(screen.pos,screen.size);
+    const float sx=frame.sx,sy=frame.sy,gx0=frame.x0,gy0=frame.y0;
     SplitPlaced out;
     // Each plate covers the game's own PLAYER label (measured on a 720p versus frame: "PLAYER 1"
     // at x 151..248, "PLAYER 2" at 1030..1130, both y 76..93) and runs toward the timer, short of
@@ -321,17 +315,17 @@ SplitPlaced PlaceSplit(const MatchStripView& view,const Screen& screen){
     // The plate always fills y 74..95 and at least the label's width, and the name is the
     // label's size (20 units) whatever the HUD size setting, which scales only the panel.
     // USF4's own HUD position option moves the label row; the player's name offset follows it.
-    const float k=gs*20.f/SplitName;
-    const float y=gy0+(74+view.nameOffset)*gs,height=21*gs,maxName=274*gs,minName=108*gs;
-    out.plates[0]=MakePlate(view,0,gx0+146*gs,y,k,maxName,minName,height);
-    out.plates[1]=MakePlate(view,1,gx0+1134*gs,y,k,maxName,minName,height);
+    const float k=frame.scale*20.f/SplitName;
+    const float y=gy0+(74+view.nameOffset)*sy,height=21*sy,maxName=274*sx,minName=108*sx;
+    out.plates[0]=MakePlate(view,0,gx0+146*sx,y,k,maxName,minName,height);
+    out.plates[1]=MakePlate(view,1,gx0+1134*sx,y,k,maxName,minName,height);
     // A top-anchored panel and its state line end above the plates. On a short screen
     // the band above them is too low for that at the usual scale, so the viewport term
     // shrinks until the Large footprint fits; the three sizes stay distinct. When names
     // moved up leave less than half the usual scale, the panel goes to the bottom corner
     // on its side instead, where it stays readable. Top center fits the band above the K.O.
     // sign the same way, and goes to Bottom center.
-    const float topLimit=y-4*gs,usual=ViewportScale(screen.size.y);
+    const float topLimit=y-4*sy,usual=ViewportScale(screen.size.y);
     float viewport=usual;
     auto placed=view;
     if(view.anchor==TopCenter){
@@ -417,11 +411,54 @@ SplitPlaced PlaceCaptionPlates(const ExportCaptionView& view,const Screen& scree
     return PlaceSplit(plates,screen);
 }
 }
+GameHudFrame GameHudFrameOf(ImVec2 screenPos,ImVec2 screenSize){
+    const float sx=screenSize.x/1280.f,sy=screenSize.y/720.f;
+    return {screenPos.x,screenPos.y,sx,sy,(std::min)(sx,sy)};
+}
 std::array<MatchStripBox,2> ExportCaptionPlates(const ExportCaptionView& view,ImVec2 screenPos,ImVec2 screenSize){
     const auto placed=PlaceCaptionPlates(view,{screenPos,screenSize});
     std::array<MatchStripBox,2> boxes;
     for(int side=0;side<2;++side){const auto& p=placed.plates[side];if(!p.name.empty())boxes[side]={p.x0,p.y0,p.x1,p.y1,true};}
     return boxes;
+}
+namespace {
+// Everything the caption's line and mark need to be drawn, from one place: the boxes the test
+// reads and the sizes and origins the drawing reads, so neither keeps layout numbers of its own.
+struct CaptionPlacement{
+    MatchStripBox line,mark;std::string text;
+    float lineSize=0,lineTextX=0,lineTextY=0;
+    float markSize=0,logoSize=0,logoX=0,logoY=0,nameX=0,nameY=0;
+    float radius=0,shadow=0;
+    std::string name;
+};
+CaptionPlacement PlaceCaptionParts(const ExportCaptionView& view,const Screen& screen){
+    const auto frame=GameHudFrameOf(screen.pos,screen.size);
+    const float gs=frame.scale;
+    CaptionPlacement out;out.radius=4*gs;out.shadow=gs;
+    if(!view.line.empty()){
+        // Over the timer, in the band above the K.O. sign (which starts 43 units down).
+        const float size=16*gs,pad=10*gs,height=24*gs;
+        out.text=FitText(view.line,520*gs,size);
+        const float width=TextWidth(size,out.text)+2*pad,x=frame.x0+640*frame.sx-width*.5f,y=frame.y0+10*frame.sy;
+        out.line={x,y,x+width,y+height,true};
+        out.lineSize=size;out.lineTextX=x+pad;out.lineTextY=y+(height-size)*.5f;
+    }
+    if(view.mark){
+        // Bottom right, below the gauges (which end at y 672): Ember's mark beside its name.
+        const float size=14*gs,pad=7*gs,logo=20*gs,gap=6*gs,height=26*gs;
+        out.name="Ember Netplay";
+        const float width=pad+logo+gap+TextWidth(size,out.name)+pad;
+        const float x=frame.x0+1280*frame.sx-width-8*gs,y=frame.y0+720*frame.sy-height-6*gs;
+        out.mark={x,y,x+width,y+height,true};
+        out.markSize=size;out.logoSize=logo;out.logoX=x+pad;out.logoY=y+(height-logo)*.5f;
+        out.nameX=x+pad+logo+gap;out.nameY=y+(height-size)*.5f;
+    }
+    return out;
+}
+}
+ExportCaptionParts ExportCaptionMarks(const ExportCaptionView& view,ImVec2 screenPos,ImVec2 screenSize){
+    const auto placed=PlaceCaptionParts(view,{screenPos,screenSize});
+    return {placed.line,placed.mark,placed.text};
 }
 void DrawExportCaption(const ExportCaptionView& view) {
     const auto screen=MainScreen();
@@ -433,35 +470,24 @@ void DrawExportCaption(const ExportCaptionView& view) {
     ImGui::PopStyleVar(2);
     if(!begun){ImGui::End();return;}
     auto* draw=ImGui::GetWindowDrawList();
-    // The game's 16:9 image inside the window, in its 720p units, as PlaceSplit measures it.
-    const float gs=(std::min)(screen.size.y/720.f,screen.size.x/1280.f);
-    const float gx0=screen.pos.x+(screen.size.x-1280*gs)*.5f,gy0=screen.pos.y+(screen.size.y-720*gs)*.5f;
     const auto placed=PlaceCaptionPlates(view,screen);
+    const auto parts=PlaceCaptionParts(view,screen);
     for(const auto& plate:placed.plates)if(!plate.name.empty())DrawPlate(draw,plate,false);
     auto* font=DiagnosticFont();
-    const auto boxed=[&](const std::string& text,float size,float x,float y,float padX,float height,ImU32 color){
-        draw->AddRectFilled(ImVec2(x,y),ImVec2(x+TextWidth(size,text)+2*padX,y+height),IM_COL32(20,19,18,235),4*gs);
-        draw->AddText(font,size,ImVec2(x+padX+gs,y+(height-size)*.5f+gs),IM_COL32(0,0,0,190),text.c_str());
-        draw->AddText(font,size,ImVec2(x+padX,y+(height-size)*.5f),color,text.c_str());
+    const auto box=[&](const MatchStripBox& b){draw->AddRectFilled(ImVec2(b.x0,b.y0),ImVec2(b.x1,b.y1),IM_COL32(20,19,18,235),parts.radius);};
+    const auto text=[&](float size,float x,float y,ImU32 color,const std::string& t){
+        draw->AddText(font,size,ImVec2(x+parts.shadow,y+parts.shadow),IM_COL32(0,0,0,190),t.c_str());
+        draw->AddText(font,size,ImVec2(x,y),color,t.c_str());
     };
-    if(!view.line.empty()){
-        // Over the timer, in the band above the K.O. sign (which starts 43 units down).
+    if(parts.line.valid){
         NoteUserText(view.line);
-        const float size=16*gs,pad=10*gs;
-        const auto text=FitText(view.line,520*gs,size);
-        boxed(text,size,gx0+640*gs-TextWidth(size,text)*.5f-pad,gy0+10*gs,pad,24*gs,palette::Ivory);
+        box(parts.line);
+        text(parts.lineSize,parts.lineTextX,parts.lineTextY,palette::Ivory,parts.text);
     }
-    if(view.mark){
-        // Bottom right, below the gauges (which end at y 672): Ember's mark
-        // beside its name in plain text, on the same dark ground as the line.
-        const float size=14*gs,pad=7*gs,height=26*gs,logo=20*gs,gap=6*gs;const std::string name="Ember Netplay";
-        const float width=pad+logo+gap+TextWidth(size,name)+pad;
-        const float x=gx0+1280*gs-width-8*gs,y=gy0+720*gs-height-6*gs;
-        draw->AddRectFilled(ImVec2(x,y),ImVec2(x+width,y+height),IM_COL32(20,19,18,235),4*gs);
-        v2::BrandMark(draw,ImVec2(x+pad,y+(height-logo)*.5f),logo);
-        const ImVec2 at(x+pad+logo+gap,y+(height-size)*.5f);
-        draw->AddText(font,size,ImVec2(at.x+gs,at.y+gs),IM_COL32(0,0,0,190),name.c_str());
-        draw->AddText(font,size,at,palette::Ivory,name.c_str());
+    if(parts.mark.valid){
+        box(parts.mark);
+        v2::BrandMark(draw,ImVec2(parts.logoX,parts.logoY),parts.logoSize);
+        text(parts.markSize,parts.nameX,parts.nameY,palette::Ivory,parts.name);
     }
     ImGui::End();
 }

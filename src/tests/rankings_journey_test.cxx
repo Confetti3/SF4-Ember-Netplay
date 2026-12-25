@@ -86,6 +86,18 @@ void StandingJourney() {
   "The listing was not sent as rooms show it");
  Check(j.row("rk-standing") && j.row("rk-standing")->label == "B+", "The card does not name the class");
  for (const char* id : {"rk-board-as", "rk-players", "rk-stop", "rk-how"}) Check(j.row(id) != nullptr, (std::string("Missing row ") + id).c_str());
+ // The standing's own pane stays with the pad on the tab strip and again on the way down: the screen is still about the same row.
+ {
+  auto& nav = j.h.shell.Navigation();
+  nav.Prefer("rk-standing"); j.h.Frame(0, 2);
+  const bool pane = j.h.shell.CustomDetail();
+  Check(pane && nav.Row() == "rk-standing", "The standing is not drawn as its own pane");
+  for (int i = 0; i < 12 && !nav.TabsFocused(); ++i) j.h.Press(MenuInput::Up);
+  j.h.Frame(0, 2);
+  Check(nav.TabsFocused() && nav.Row() == "rk-standing" && j.h.shell.CustomDetail(), "Up onto the tab strip dropped the standing's pane");
+  j.h.Press(MenuInput::Down); j.h.Frame(0, 2);
+  Check(!nav.TabsFocused() && nav.Row() == "rk-standing" && j.h.shell.CustomDetail(), "Down from the tab strip lost the standing's pane");
+ }
  AnswerChoice(j, Ranked(6, true, true));
  Check(j.row("rk-board-as")->value == "Player 1", "On the board as does not show the bridge's listing");
  // A refresh of a listed standing sends nothing more.
@@ -95,6 +107,19 @@ void StandingJourney() {
  // Online play shows the class at a glance.
  j.h.Screen("online");
  Check(j.row("rankings") && j.row("rankings")->value == "B+", "Online play does not show the class");
+}
+
+// LB and RB step Rankings' three pages, wrapping.
+void TabJourney() {
+ Journey j; Open(j);
+ AnswerStanding(j, Ranked(6, true));
+ const char* order[] = {"rankings", "rankings-board", "rankings-points"};
+ for (int i = 1; i <= 3; ++i) {
+  j.h.Press(MenuInput::NextTab);
+  Check(j.h.shell.Navigation().Screen() == order[i % 3], "RB did not step to the next Rankings page");
+ }
+ j.h.Press(MenuInput::PrevTab);
+ Check(j.h.shell.Navigation().Screen() == order[2], "LB did not step to the previous Rankings page");
 }
 
 void ChoiceJourney() {
@@ -259,6 +284,13 @@ void BoardJourney() {
  // Back on Rankings, nothing is read again; Options on the board reads the board.
  j.h.Press(MenuInput::Options);
  Check(Sent(j, Op::RankingBoard).size() == 2, "Options did not read the board again");
+ // A board that arrives while the pad is on the tab strip leaves it there, and lands on the class as the pad comes down.
+ for (int i = 0; i < 12 && !nav.TabsFocused(); ++i) j.h.Press(MenuInput::Up);
+ Check(nav.TabsFocused(), "Up did not reach the board's tabs");
+ ++status.board.finished; j.h.Frame(0, 2);
+ Check(nav.TabsFocused(), "A board that arrived took the pad off the tabs");
+ j.h.Press(MenuInput::Down); j.h.Frame(0, 2);
+ Check(!nav.TabsFocused() && nav.Focus().rfind("rkb-", 0) == 0, "Down from the tabs did not come back to the board");
  j.h.Press(MenuInput::Back);
  j.h.Press(MenuInput::Back);
  Check(nav.Screen() == "rankings" && Sent(j, Op::RankingStanding).size() == 1, "Coming back from the board read the standing again");
@@ -370,7 +402,7 @@ void ProfileReadJourney() {
 int main() {
  try {
   ProfileReadJourney();
-  StandingJourney(); ChoiceJourney(); DeveloperJourney(); LeaveDuringChoiceJourney(); FreshnessJourney(); HiddenDuringChoiceJourney(); NoAccountJourney(); UnavailableJourney(); BoardJourney(); PointsJourney();
+  StandingJourney(); TabJourney(); ChoiceJourney(); DeveloperJourney(); LeaveDuringChoiceJourney(); FreshnessJourney(); HiddenDuringChoiceJourney(); NoAccountJourney(); UnavailableJourney(); BoardJourney(); PointsJourney();
   std::cout << "Rankings journeys passed.\n";
   return 0;
  } catch (const std::exception& e) { std::cerr << e.what() << "\n"; return 1; }

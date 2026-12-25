@@ -45,12 +45,13 @@ struct Room {
 		transport->Push(connection, message);
 		CHECK(server.Step() == 0);
 	}
-	void Act(session::Connection connection, room::ActionKind kind, int delay = 2) {
+	void Act(session::Connection connection, room::ActionKind kind, int delay = 2, int opponentDelay = SafeOpponentDelayChoice) {
 		const auto snapshot = *server.RoomSnapshot();
 		room::Action action;
 		action.kind = kind; action.roomEpoch = snapshot.roomEpoch; action.revision = snapshot.revision;
 		action.tableRevision = snapshot.tables[0].revision; action.actionId = ++actionId;
 		action.inputDelay = static_cast<std::uint8_t>(delay);
+		action.opponentDelay = static_cast<std::int8_t>(opponentDelay);
 		protocol::RoomActionMessage message; message.action = action;
 		Send(connection, json(message));
 	}
@@ -103,12 +104,38 @@ void TestProjectionBothWays() {
 	CHECK(own.Table().ready[0] && own.Table().ready[1]);
 	CheckProjected(own, 1, 4);
 
-	// The lower seat is the second one, too.
+	// The lower seat is the second one, too. A Ready at 0 against an
+	// opponent who asked Safe plays at Safe's frame (room::GrantedDelay).
 	Room reversed(room::DelayPolicy::Own);
 	reversed.Seat();
 	reversed.Act(1, room::ActionKind::Ready, 3);
 	reversed.Act(2, room::ActionKind::Ready, 0);
-	CheckProjected(reversed, 3, 0);
+	CheckProjected(reversed, 3, SafeInputDelay(false));
+}
+
+// Each fighter's Ready asks the least delay the other plays at, and each seat
+// is projected at its own: the floor when both ask 0 (0 is never played), a
+// seat raised to what the opponent asked, in either policy.
+void TestOpponentDelayPerSide() {
+	Room zero(room::DelayPolicy::Own);
+	zero.Seat();
+	zero.Act(1, room::ActionKind::Ready, 0, 0);
+	zero.Act(2, room::ActionKind::Ready, 0, 0);
+	CHECK(zero.Table().opponentDelay[0] == 0 && zero.Table().opponentDelay[1] == 0);
+	CheckProjected(zero, SafeInputDelay(false), SafeInputDelay(false));
+
+	Room shared(room::DelayPolicy::Shared);
+	shared.Seat();
+	shared.Act(1, room::ActionKind::Ready, 2, 4);
+	shared.Act(2, room::ActionKind::Ready, 0);
+	CHECK(shared.Table().opponentDelay[0] == 4 && shared.Table().opponentDelay[1] == SafeOpponentDelayChoice);
+	CheckProjected(shared, 2, 4);
+
+	Room own(room::DelayPolicy::Own);
+	own.Seat();
+	own.Act(1, room::ActionKind::Ready, MaximumInputDelay);
+	own.Act(2, room::ActionKind::Ready, 0, 3);
+	CheckProjected(own, MaximumInputDelay, SafeInputDelay(false));
 }
 
 // A public (server-owned) room takes the policy the same way.
@@ -123,6 +150,7 @@ void TestServerOwnedRoom() {
 
 int main() {
 	TestProjectionBothWays();
+	TestOpponentDelayPerSide();
 	TestServerOwnedRoom();
 	std::puts("Delay policy projection passed.");
 	return 0;

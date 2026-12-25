@@ -1,0 +1,27 @@
+# Vulkan (DXVK): Sidecar.dll carries the pinned DXVK build (cmake/dxvk-pin.json)
+# as a resource, and writes it out on first use (src/sf4e/sf4e__Dxvk.cxx). It is
+# not a package file: the oldest Stable updater refuses files it does not know
+# (scripts/Packaging.ps1). Without SF4E_DXVK_DLL the build carries none and the
+# Vulkan setting falls back to Direct3D 9, saying so.
+set(SF4E_DXVK_DLL "$ENV{SF4E_DXVK_DLL}" CACHE FILEPATH "The pinned DXVK d3d9.dll (scripts/dxvk/build-dxvk.sh) for Sidecar to carry")
+if(SF4E_DXVK_DLL)
+    file(READ "${CMAKE_SOURCE_DIR}/cmake/dxvk-pin.json" dxvk_pin)
+    string(JSON dxvk_tag GET "${dxvk_pin}" tag)
+    string(JSON dxvk_sha GET "${dxvk_pin}" sha256)
+    if(NOT EXISTS "${SF4E_DXVK_DLL}")
+        message(FATAL_ERROR "SF4E_DXVK_DLL does not exist: ${SF4E_DXVK_DLL}")
+    endif()
+    file(SHA256 "${SF4E_DXVK_DLL}" dxvk_found_sha)
+    if(NOT dxvk_found_sha STREQUAL dxvk_sha)
+        message(FATAL_ERROR "SF4E_DXVK_DLL's SHA-256 ${dxvk_found_sha} is not the pinned ${dxvk_sha} (cmake/dxvk-pin.json)")
+    endif()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${SF4E_DXVK_DLL}" "${CMAKE_SOURCE_DIR}/cmake/dxvk-pin.json")
+    file(TO_CMAKE_PATH "${SF4E_DXVK_DLL}" dxvk_rc_path)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/SidecarDxvk.rc" "SF4E_DXVK RCDATA \"${dxvk_rc_path}\"\n")
+    target_sources(Sidecar PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated/SidecarDxvk.rc")
+    set_property(SOURCE "${CMAKE_CURRENT_BINARY_DIR}/generated/SidecarDxvk.rc" APPEND PROPERTY OBJECT_DEPENDS "${SF4E_DXVK_DLL}")
+    target_compile_definitions(sf4e PRIVATE "SF4E_DXVK_VERSION=\"${dxvk_tag}\"" "SF4E_DXVK_SHA256=\"${dxvk_sha}\"")
+    message(STATUS "Sidecar carries DXVK ${dxvk_tag}")
+else()
+    message(STATUS "Sidecar carries no DXVK (set SF4E_DXVK_DLL); Vulkan falls back to Direct3D 9")
+endif()

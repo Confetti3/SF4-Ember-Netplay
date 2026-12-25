@@ -1,12 +1,14 @@
 // The replay controls' rules (common/ReplayTransport.hxx): the cadence at
-// each speed, pause and step, the game's own Select folded into the speed,
-// the round reset, when the controls may act, the meter fed only on frames
+// each speed, pause and step, the game's own Select opening the side picker
+// (and folded into the speed where Ember's controls resume), the round reset, when the controls may act, the meter fed only on frames
 // that moved on, and the pad and keyboard mappings.
 
 #include "../common/ReplayTransport.hxx"
 
 #include <cstring>
 #include <initializer_list>
+#include <utility>
+#include <vector>
 
 #include "test_support.hxx"
 
@@ -174,7 +176,8 @@ void TestGuard() {
 }
 
 void TestFate() {
-	const Command transport[] = {Command::TogglePause, Command::Step, Command::Slower, Command::Faster, Command::CycleSpeed};
+	const Command transport[] = {Command::TogglePause, Command::Step, Command::Slower, Command::Faster, Command::CycleSpeed, Command::StepBack,
+		Command::ToStart, Command::ToEnd, Command::PreviousRound, Command::NextRound};
 	const Command takeovers[] = {Command::TakeoverPrimary, Command::TakeoverSecondary, Command::TakeoverOther};
 	const Context replay = Replay();
 	for (Command command : transport) {
@@ -189,7 +192,7 @@ void TestFate() {
 		CHECK(FateOf(command, Route::Original, replay) == Fate::Refuse);
 	}
 	// The layers show or hide anywhere in the playback.
-	for (Command command : {Command::Meter, Command::Inputs})
+	for (Command command : {Command::Meter, Command::Inputs, Command::HideBar})
 		for (Route route : {Route::Transport, Route::Takeover, Route::Original}) CHECK(FateOf(command, route, replay) == Fate::Take);
 	// An export and the pause menu keep every key.
 	Context busy = replay; busy.exporting = true;
@@ -349,75 +352,198 @@ void TestSessionQueue() {
 	for (std::size_t i = 0; i < CommandQueue::kMost + 4; i++) queue.Submit(Command::Step, Device::Pad, 3);
 	CHECK(queue.Take(3).size() == CommandQueue::kMost);
 	// The game's pause menu: what the pad does under it asks for nothing, and
-	// once it closes a button held through it needs a fresh press, an RT held
-	// from under it included.
+	// once it closes a button held through it needs a fresh press, a held
+	// direction included.
 	{
 		ReplayPad paused;
 		Command made[kMostPadCommands];
+		const std::uint32_t left = sf4e::input::PhysicalLeft;
 		paused.Reset(0);
-		CHECK(paused.Sample(xinput::RT, 0, PadMode::Blocked, made) == 0 && paused.Sample(xinput::RT | xinput::RB, 0, PadMode::Blocked, made) == 0);
-		for (unsigned i = 0; i < kRepeatDelay * 2; i++) CHECK(paused.Sample(xinput::RT | xinput::RB, 0, PadMode::Blocked, made) == 0);
-		// The menu closes with RT and RB still down: nothing.
-		for (unsigned i = 0; i < kRepeatDelay * 2; i++) CHECK(paused.Sample(xinput::RT | xinput::RB, 0, PadMode::Transport, made) == 0);
+		CHECK(paused.Sample(left, 0, PadMode::Blocked, made) == 0 && paused.Sample(left | xinput::A, .1, PadMode::Blocked, made) == 0);
+		// The menu closes with Left and A still down: nothing, however long they are held.
+		for (int i = 0; i < 60; i++) CHECK(paused.Sample(left | xinput::A, .2 + i / 60.0, PadMode::Transport, made) == 0);
 		// Let go and pressed again: the press acts.
-		CHECK(paused.Sample(0, 0, PadMode::Transport, made) == 0 && paused.Sample(xinput::RT, 0, PadMode::Transport, made) == 1 && made[0] == Command::Step);
+		CHECK(paused.Sample(0, 2, PadMode::Transport, made) == 0 && paused.Sample(left, 2.1, PadMode::Transport, made) == 1 && made[0] == Command::StepBack);
 	}
-	// A held RT does not repeat into the next session: the pad starts over.
+	// A held direction does not repeat into the next session: the pad starts over.
 	ReplayPad pad;
 	Command out[kMostPadCommands];
 	pad.Reset(0);
-	pad.Sample(xinput::RT, 0, PadMode::Transport, out);
-	for (unsigned i = 0; i < kRepeatDelay - 1; i++) pad.Sample(xinput::RT, 0, PadMode::Transport, out);
-	pad.Reset(xinput::RT);
-	for (unsigned i = 0; i < kRepeatDelay * 2; i++) CHECK(pad.Sample(xinput::RT, 0, PadMode::Transport, out) == 0);
+	pad.Sample(sf4e::input::PhysicalRight, 0, PadMode::Transport, out);
+	pad.Reset(sf4e::input::PhysicalRight);
+	for (int i = 0; i < 60; i++) CHECK(pad.Sample(sf4e::input::PhysicalRight, i / 30.0, PadMode::Transport, out) == 0);
 }
 
+// The bar as SF6 lays out its replay controls: A pause or play, Left and Right a frame back or on (held, again at
+// the menus' pace), LT the start, LB the previous round, RB the next, RT the end, RS hides the bar; Y the speed.
+// Back (the game's Select), Start, X, B and Up ask for nothing: the lanes and the other fighter are the Replay tab's.
 void TestPad() {
+	using sf4e::input::PhysicalLeft; using sf4e::input::PhysicalRight; using sf4e::input::PhysicalUp; using sf4e::input::PhysicalDown;
 	ReplayPad pad;
 	Command out[kMostPadCommands];
-	const auto sample = [&](std::uint32_t physical) { return pad.Sample(physical, 0, PadMode::Transport, out); };
-	// Start, View (the game's Select), A, B, X and Y ask for nothing.
-	CHECK(sample(xinput::Start | xinput::View | xinput::A | xinput::B | xinput::X | xinput::Y) == 0);
+	double now = 0;
+	const auto sample = [&](std::uint32_t physical) { now += 1.0 / 60; return pad.Sample(physical, now, PadMode::Transport, out); };
+	CHECK(sample(xinput::Start | xinput::View | xinput::X | PhysicalDown) == 0);
 	CHECK(sample(0) == 0);
+	CHECK(sample(xinput::B) == 0 && sample(0) == 0 && sample(PhysicalUp) == 0 && sample(0) == 0);
 	// Presses, not holds.
-	CHECK(sample(xinput::RB) == 1 && out[0] == Command::TogglePause);
-	CHECK(sample(xinput::RB) == 0);
-	CHECK(sample(0) == 0);
-	CHECK(sample(xinput::LB) == 1 && out[0] == Command::CycleSpeed);
-	CHECK(sample(xinput::LB | xinput::LT) == 1 && out[0] == Command::Inputs);
-	CHECK(sample(0) == 0);
-	// RT steps on the press, then again after 300 ms, ten times a second.
-	CHECK(sample(xinput::RT) == 1 && out[0] == Command::Step);
-	int steps = 0, firstRepeat = -1;
-	for (int tick = 1; tick <= 60; tick++) {
-		const int n = sample(xinput::RT);
-		if (n) { CHECK(n == 1 && out[0] == Command::Step); steps++; if (firstRepeat < 0) firstRepeat = tick; }
+	CHECK(sample(xinput::A) == 1 && out[0] == Command::TogglePause);
+	CHECK(sample(xinput::A) == 0 && sample(0) == 0);
+	const std::pair<std::uint32_t, Command> buttons[] = {{xinput::LT, Command::ToStart}, {xinput::LB, Command::PreviousRound}, {xinput::RB, Command::NextRound},
+		{xinput::RT, Command::ToEnd}, {xinput::RS, Command::HideBar}, {xinput::Y, Command::CycleSpeed}};
+	for (const auto& [button, command] : buttons) {
+		CHECK(sample(button) == 1 && out[0] == command);
+		for (int i = 0; i < 60; i++) CHECK(sample(button) == 0);
+		CHECK(sample(0) == 0);
 	}
-	CHECK(firstRepeat == static_cast<int>(kRepeatDelay));
-	CHECK(steps == 1 + (60 - static_cast<int>(kRepeatDelay)) / static_cast<int>(kRepeatEvery));
-	// Released and pressed again: one step, the delay starts over.
-	CHECK(sample(0) == 0 && sample(xinput::RT) == 1);
-	CHECK(sample(xinput::RT) == 0);
-	// Several at once.
-	pad.Reset();
-	CHECK(sample(xinput::RB | xinput::RT | xinput::LB | xinput::LT) == 4);
-	CHECK(out[0] == Command::TogglePause && out[1] == Command::Step && out[2] == Command::CycleSpeed && out[3] == Command::Inputs);
+	// L3 and R3 take a side only in the picker: RS is the bar's.
+	CHECK(sample(xinput::LS) == 0 && sample(0) == 0);
+	// Left steps back on the press, then again after the menus' delay and at their pace.
+	constexpr double delay = sf4e::input::DirectionRepeat::RepeatDelay, every = sf4e::input::DirectionRepeat::RepeatInterval;
+	now = 10;
+	CHECK(pad.Sample(PhysicalLeft, now, PadMode::Transport, out) == 1 && out[0] == Command::StepBack);
+	CHECK(pad.Sample(PhysicalLeft, now + delay / 2, PadMode::Transport, out) == 0);
+	CHECK(pad.Sample(PhysicalLeft, now + delay + .001, PadMode::Transport, out) == 1 && out[0] == Command::StepBack);
+	CHECK(pad.Sample(PhysicalLeft, now + delay + every / 2, PadMode::Transport, out) == 0);
+	CHECK(pad.Sample(PhysicalLeft, now + delay + every + .002, PadMode::Transport, out) == 1);
+	// Right steps on, and a diagonal still steps.
+	CHECK(pad.Sample(0, 12, PadMode::Transport, out) == 0);
+	CHECK(pad.Sample(PhysicalRight, 12.1, PadMode::Transport, out) == 1 && out[0] == Command::Step);
+	CHECK(pad.Sample(PhysicalRight | PhysicalDown, 12.2, PadMode::Transport, out) == 0);
+	CHECK(pad.Sample(0, 13, PadMode::Transport, out) == 0);
+	CHECK(pad.Sample(PhysicalLeft | PhysicalDown, 13.1, PadMode::Transport, out) == 1 && out[0] == Command::StepBack);
+	CHECK(pad.Sample(0, 14, PadMode::Transport, out) == 0);
+	// Several at once, in the bar's order, then the others.
+	CHECK(pad.Sample(xinput::LT | xinput::A | xinput::RT | xinput::Y, 15, PadMode::Transport, out) == 4);
+	CHECK(out[0] == Command::ToStart && out[1] == Command::TogglePause && out[2] == Command::ToEnd && out[3] == Command::CycleSpeed);
 	// Buttons held when the playback starts are not presses.
-	pad.Reset(xinput::RB | xinput::LT);
-	CHECK(sample(xinput::RB | xinput::LT) == 0);
-	CHECK(sample(0) == 0 && sample(xinput::RB) == 1);
-	// L3, R3 and Up ask for a takeover, each once a press.
-	pad.Reset();
-	CHECK(sample(xinput::LS) == 1 && out[0] == Command::TakeoverPrimary);
-	CHECK(sample(xinput::LS) == 0);
-	CHECK(sample(xinput::RS) == 1 && out[0] == Command::TakeoverSecondary);
-	CHECK(sample(sf4e::input::PhysicalUp) == 1 && out[0] == Command::TakeoverOther);
-	CHECK(sample(0) == 0);
+	pad.Reset(xinput::A | PhysicalLeft);
+	CHECK(pad.Sample(xinput::A | PhysicalLeft, 16, PadMode::Transport, out) == 0 && pad.Sample(xinput::A | PhysicalLeft, 17, PadMode::Transport, out) == 0);
+	CHECK(pad.Sample(0, 17.1, PadMode::Transport, out) == 0 && pad.Sample(xinput::A, 17.2, PadMode::Transport, out) == 1);
 	// Every control at once fits.
-	CHECK(sample(xinput::RB | xinput::RT | xinput::LB | xinput::LT | xinput::LS | xinput::RS | sf4e::input::PhysicalUp) == kMostPadCommands);
+	pad.Reset();
+	std::uint32_t every_ = PhysicalLeft | PhysicalRight;
+	for (const auto& b : kBarButtons) every_ |= b.button;
+	for (const auto& b : kOtherButtons) every_ |= b.button;
+	CHECK(pad.Sample(every_, 20, PadMode::Transport, out) == kMostPadCommands);
 	// Under the pause menu nothing, and what is held there is no press after.
-	CHECK(pad.Sample(0, 0, PadMode::Blocked, out) == 0 && pad.Sample(xinput::RB, 0, PadMode::Blocked, out) == 0);
-	CHECK(sample(xinput::RB) == 0);
+	CHECK(pad.Sample(0, 21, PadMode::Blocked, out) == 0 && pad.Sample(xinput::A, 21.1, PadMode::Blocked, out) == 0);
+	CHECK(pad.Sample(xinput::A, 21.2, PadMode::Transport, out) == 0);
+}
+
+// The bar's jumps: a frame back as far as the round's earliest snapshot; the start; the previous round, or this
+// round's start when well into it; the next round; the end.
+void TestJump() {
+	JumpFrom from;
+	from.roundFrames[0] = 2698; from.roundFrames[1] = 1778; from.roundFrames[2] = 1200;
+	from.earliest[0] = 0; from.earliest[1] = 5;
+	from.at = {1, 500};
+	JumpGoal goal;
+	CHECK(Jump(Command::StepBack, from, goal) && goal.to.round == 1 && goal.to.frame == 499 && !goal.play);
+	from.at.frame = 5;
+	CHECK(!Jump(Command::StepBack, from, goal));
+	from.at.frame = 500;
+	CHECK(Jump(Command::ToStart, from, goal) && goal.to.round == 0 && goal.to.frame == 0 && goal.play);
+	from.paused = true;
+	CHECK(Jump(Command::ToStart, from, goal) && !goal.play);
+	from.paused = false;
+	// Well into the round, LB goes to its start; near it, to the previous round's.
+	CHECK(Jump(Command::PreviousRound, from, goal) && goal.to.round == 1 && goal.to.frame == 5);
+	from.at.frame = 5 + kRoundStartReach;
+	CHECK(Jump(Command::PreviousRound, from, goal) && goal.to.round == 0 && goal.to.frame == 0);
+	// The first round has no earlier one: its start, unless already there.
+	from.at = {0, 30};
+	CHECK(Jump(Command::PreviousRound, from, goal) && goal.to.round == 0 && goal.to.frame == 0);
+	from.at.frame = 0;
+	CHECK(!Jump(Command::PreviousRound, from, goal));
+	// The next round plays from its start; from the last, RB goes to the end as RT does.
+	CHECK(Jump(Command::NextRound, from, goal) && goal.to.round == 1 && goal.to.frame == 0 && goal.play);
+	from.at = {2, 100};
+	CHECK(Jump(Command::NextRound, from, goal) && goal.to.round == 2 && goal.to.frame == 1199 && !goal.play);
+	from.at = {0, 100};
+	CHECK(Jump(Command::ToEnd, from, goal) && goal.to.round == 2 && goal.to.frame == 1199 && !goal.play);
+	from.at = {2, 1199};
+	CHECK(!Jump(Command::ToEnd, from, goal));
+	// Without a snapshot of the round a frame back has nowhere to go.
+	JumpFrom none; none.roundFrames[0] = 100; none.at = {0, 50};
+	CHECK(!Jump(Command::StepBack, none, goal) && !Jump(Command::ToStart, none, goal) && !Jump(Command::PreviousRound, none, goal));
+	CHECK(Jump(Command::ToEnd, none, goal) && goal.to.frame == 99);
+	CHECK(!Jump(Command::TogglePause, from, goal));
+}
+
+// A frame back, played as the game runs it: the flags a battle update starts
+// with decide whether it simulates a frame; the cadence, during the update,
+// writes the freeze bit for the next one (clear while a jump plays); a jump
+// back loads its snapshot before an update, which plays the snapshot's frame,
+// so it plays at least one, and lands after the update that reaches its goal.
+// Each press has to stand one frame further back, paused, and stay there:
+// without LandedFlags the update after the landing played on and every press
+// jumped to the same frame; without SnapshotFor and Reachable a press onto the
+// snapshot's own frame stood one past it, on the frame it began from.
+struct FrameBackBattle {
+	Transport transport;
+	unsigned flags = 0;
+	int frame = 0;
+	// One battle update; `seeking` while a jump plays.
+	void Update(bool seeking) {
+		if (!(flags & kReplayFreeze)) ++frame;
+		if (transport.Hold() && !seeking) flags |= kReplayFreeze; else flags &= ~kReplayFreeze;
+	}
+	// A StepBack press, from the snapshot at `snapshot` of the round, and the ticks after it.
+	bool StepBack(int snapshot) {
+		JumpFrom from;
+		from.at = {0, frame}; from.paused = transport.Paused();
+		from.roundFrames[0] = 1000; from.earliest[0] = Reachable(snapshot);
+		JumpGoal goal;
+		if (!Jump(Command::StepBack, from, goal)) return false;
+		// The playback loads the latest snapshot the goal is reached from; the round has only this one.
+		if (snapshot > SnapshotFor(goal.to.frame)) return false;
+		if (!goal.play && !transport.Paused()) transport.Apply(Command::TogglePause);
+		// The update the press is taken in runs as its flags say and clears the bit for the next; then the snapshot loads.
+		Update(true);
+		frame = snapshot; flags = 0;
+		do Update(true); while (frame < goal.to.frame);
+		flags = LandedFlags(flags, goal.play);
+		for (int tick = 0; tick < 10; ++tick) Update(false);
+		return true;
+	}
+};
+void TestFrameBackLands() {
+	FrameBackBattle battle;
+	for (int i = 0; i < 300; ++i) battle.Update(false);
+	CHECK(battle.frame == 300 && !battle.transport.Paused());
+	// From a playing replay and then paused: one frame back each press, and it stays there.
+	for (int expect = 299; expect > 290; --expect) {
+		CHECK(battle.StepBack(120));
+		CHECK(battle.frame == expect && battle.transport.Paused());
+	}
+	// One frame after the round's first snapshot is as far back as it goes, and a press there stays.
+	battle.frame = 122;
+	CHECK(battle.StepBack(120) && battle.frame == 121);
+	CHECK(!battle.StepBack(120) && battle.frame == 121);
+	CHECK(SnapshotFor(121) == 120 && Reachable(120) == 121 && Reachable(-1) == -1);
+	// A jump that plays on leaves the flags as the cadence wrote them.
+	CHECK(LandedFlags(0, true) == 0 && LandedFlags(kPauseOrHold, true) == kPauseOrHold);
+	CHECK(LandedFlags(0, false) == kReplayFreeze && LandedFlags(kPauseOrHold, false) == (kPauseOrHold | kReplayFreeze));
+}
+
+// The strip shows the glyphs of the device last used: a click on the strip or the panel (Pointer) says nothing of it.
+void TestShownDevice() {
+	CHECK(ShownDevice(Device::Keyboard, Device::Pad) == Device::Pad && ShownDevice(Device::Pad, Device::Keyboard) == Device::Keyboard);
+	CHECK(ShownDevice(Device::Pad, Device::Pointer) == Device::Pad && ShownDevice(Device::Keyboard, Device::Pointer) == Device::Keyboard);
+}
+
+// Snapshots show the game's save icon: taken with the video editor open, at each round's start, while the controls
+// are in use and on a jump's last stretch, and not while the replay only plays.
+void TestSnapshotWanted() {
+	CHECK(!SnapshotWanted(false, false, false, 1, -1, -1, 120));
+	CHECK(!SnapshotWanted(false, false, false, 1, kStripSeconds + 1, -1, 120));
+	CHECK(SnapshotWanted(true, false, false, 1, -1, -1, 120));
+	CHECK(SnapshotWanted(false, true, false, 1, -1, -1, 120));
+	CHECK(SnapshotWanted(false, false, true, 1, -1, -1, 120));
+	CHECK(SnapshotWanted(false, false, false, 2, -1, -1, 120));
+	CHECK(SnapshotWanted(false, false, false, 1, 1, -1, 120));
+	CHECK(SnapshotWanted(false, false, false, 1, -1, 120, 120) && !SnapshotWanted(false, false, false, 1, -1, 121, 120));
 }
 
 void TestTakeoverPad() {
@@ -434,10 +560,10 @@ void TestTakeoverPad() {
 	// A tap of Back retries as it is let go.
 	CHECK(at(back, 1.0) == 0);
 	CHECK(at(0, 1.2) == 1 && out[0] == Command::TakeoverPrimary);
-	// Held half a second, as Training's Back saves, it goes back to the replay once; its release does nothing.
-	CHECK(at(back, 2.0) == 0 && at(back, 2.3) == 0);
-	CHECK(at(back, 2.5) == 1 && out[0] == Command::TakeoverSecondary);
-	CHECK(at(back, 2.9) == 0 && at(0, 3.0) == 0);
+	// Held half a second, as Training's Back saves, it goes back to the replay once, as it is let go.
+	CHECK(at(back, 2.0) == 0 && at(back, 2.3) == 0 && at(back, 2.5) == 0 && at(back, 2.9) == 0);
+	CHECK(at(0, 3.0) == 1 && out[0] == Command::TakeoverSecondary);
+	CHECK(at(0, 3.1) == 0);
 	// Not taking over, or under the pause menu, it asks for nothing, and a Back held then is no press after.
 	for (const PadMode mode : {PadMode::Transport, PadMode::Blocked}) {
 		CHECK(pad.Sample(back, 4.0, mode, out) == 0);
@@ -445,15 +571,23 @@ void TestTakeoverPad() {
 	}
 }
 
-// The pad's mode: the pause menu blocks it, then a takeover in any phase owns it.
+// The pad's mode: the pause menu blocks it, then a takeover in any phase owns
+// it, then Ember's panel blocks it: the video editor (mouse and keys only) or the Replay tab, which reads the pad itself.
+// A takeover's fighter keeps the pad over either.
 void TestPadMode() {
 	using sf4e::takeover::Phase;
-	CHECK(PadModeOf(false, Phase::Off) == PadMode::Transport);
-	for (const Phase phase : {Phase::Playing, Phase::RoundOver}) {
-		CHECK(PadModeOf(false, phase) == PadMode::Takeover);
-		CHECK(PadModeOf(true, phase) == PadMode::Blocked);
+	CHECK(PadModeOf(false, Phase::Off, false) == PadMode::Transport);
+	CHECK(PadModeOf(false, Phase::Off, true) == PadMode::Picker);
+	CHECK(PadModeOf(false, Phase::Off, false, true) == PadMode::Blocked);
+	CHECK(PadModeOf(false, Phase::Off, true, true) == PadMode::Blocked);
+	for (const bool picker : {false, true}) {
+		for (const Phase phase : {Phase::Playing, Phase::RoundOver}) {
+			CHECK(PadModeOf(false, phase, picker) == PadMode::Takeover);
+			CHECK(PadModeOf(false, phase, picker, true) == PadMode::Takeover);
+			CHECK(PadModeOf(true, phase, picker) == PadMode::Blocked);
+		}
+		CHECK(PadModeOf(true, Phase::Off, picker) == PadMode::Blocked);
 	}
-	CHECK(PadModeOf(true, Phase::Off) == PadMode::Blocked);
 }
 
 // One mode acts at a time, and a change of mode starts the pad over: what is
@@ -463,11 +597,13 @@ void TestPadModeChange() {
 	ReplayPad pad;
 	Command out[kMostPadCommands];
 	const std::uint32_t back = sf4e::input::PhysicalBack;
-	const std::uint32_t every = xinput::RB | xinput::RT | xinput::LB | xinput::LT | xinput::LS | xinput::RS | sf4e::input::PhysicalUp;
-	// R3 takes Player 2; held into the takeover, it is the fighter's, and neither it nor RT acts.
-	CHECK(pad.Sample(xinput::RS, 0, PadMode::Transport, out) == 1 && out[0] == Command::TakeoverSecondary);
-	CHECK(pad.Sample(xinput::RS | xinput::RT, .1, PadMode::Takeover, out) == 0);
-	for (int tick = 0; tick < static_cast<int>(kRepeatDelay) * 2; tick++) CHECK(pad.Sample(every, .2, PadMode::Takeover, out) == 0);
+	std::uint32_t every = sf4e::input::PhysicalLeft | sf4e::input::PhysicalRight;
+	for (const auto& b : kBarButtons) every |= b.button;
+	for (const auto& b : kOtherButtons) every |= b.button;
+	// R3 takes Player 2 in the picker; held into the takeover, it is the fighter's, and neither it nor Left acts.
+	CHECK(pad.Sample(xinput::RS, 0, PadMode::Picker, out) == 1 && out[0] == Command::TakeoverSecondary);
+	CHECK(pad.Sample(xinput::RS | sf4e::input::PhysicalLeft, .1, PadMode::Takeover, out) == 0);
+	for (int tick = 0; tick < 40; tick++) CHECK(pad.Sample(every, .2 + tick / 60.0, PadMode::Takeover, out) == 0);
 	// Back held from the replay into the takeover is no press: neither a hold nor its release acts.
 	CHECK(pad.Sample(0, 1.0, PadMode::Transport, out) == 0 && pad.Sample(back, 1.1, PadMode::Transport, out) == 0);
 	CHECK(pad.Sample(back, 1.2, PadMode::Takeover, out) == 0 && pad.Sample(back, 2.0, PadMode::Takeover, out) == 0);
@@ -478,26 +614,152 @@ void TestPadModeChange() {
 	CHECK(pad.Sample(0, 4.1, PadMode::Takeover, out) == 0);
 	// A tap still retries, and asks for one command.
 	CHECK(pad.Sample(back | every, 5.0, PadMode::Takeover, out) == 0 && pad.Sample(0, 5.1, PadMode::Takeover, out) == 1 && out[0] == Command::TakeoverPrimary);
-	// Every control held as the takeover ends acts in the replay only once pressed again; RT does not repeat.
+	// Every control held as the takeover ends acts in the replay only once pressed again; a held direction does not repeat.
 	CHECK(pad.Sample(every, 6.0, PadMode::Takeover, out) == 0);
-	for (int tick = 0; tick < static_cast<int>(kRepeatDelay) * 2; tick++) CHECK(pad.Sample(every, 6.1, PadMode::Transport, out) == 0);
-	CHECK(pad.Sample(0, 7.0, PadMode::Transport, out) == 0 && pad.Sample(every, 7.1, PadMode::Transport, out) == kMostPadCommands);
-	// A press made on the sample the mode changes is the new mode's: L3 as the takeover ends acts in the replay.
+	for (int tick = 0; tick < 60; tick++) CHECK(pad.Sample(every, 6.1 + tick / 60.0, PadMode::Transport, out) == 0);
+	CHECK(pad.Sample(0, 7.5, PadMode::Transport, out) == 0 && pad.Sample(every, 7.6, PadMode::Transport, out) == kMostPadCommands);
+	// A press made on the sample the mode changes is the new mode's: A as the takeover ends acts in the replay.
 	CHECK(pad.Sample(0, 8.0, PadMode::Takeover, out) == 0);
-	CHECK(pad.Sample(xinput::LS, 8.1, PadMode::Transport, out) == 1 && out[0] == Command::TakeoverPrimary);
+	CHECK(pad.Sample(xinput::A, 8.1, PadMode::Transport, out) == 1 && out[0] == Command::TogglePause);
+}
+
+// Select is the game's half speed flag changing under Ember's controls: it
+// opens the picker and leaves the speed alone. Where the controls resume, a
+// changed flag is the game's half speed and becomes Ember's, as before.
+void TestSelectPressed() {
+	Transport t;
+	CHECK(!t.SelectPressed(false, false));
+	CHECK(t.SelectPressed(true, false) && t.Divisor() == 1);
+	// The flag written back is Ember's speed, so the press is seen once.
+	CHECK(!t.SlowFlag() && !t.SelectPressed(false, false));
+	// At 1/2 Ember writes the flag set; Select clears it: a press, and the speed stays.
+	t.Apply(Command::Slower);
+	CHECK(t.SlowFlag() && !t.SelectPressed(true, false));
+	CHECK(t.SelectPressed(false, false) && t.Divisor() == 2);
+	// Resumed after the game's cadence: the half speed set there is taken as a speed.
+	Transport resumed;
+	CHECK(!resumed.SelectPressed(true, true) && resumed.Divisor() == 2 && resumed.SlowFlag());
+}
+
+void TestPicker() {
+	using sf4e::takeover::Step;
+	Transport t;
+	Picker picker;
+	Step step = Step::Retry;
+	// Shut, its moves do nothing.
+	CHECK(!picker.Apply(Command::PickerRight, t, step) && !picker.Apply(Command::PickerConfirm, t, step) && !picker.Shown() && picker.Side() == 0);
+	// Select opens it on Player 1 and pauses the replay where it is.
+	CHECK(!picker.Apply(Command::Select, t, step) && picker.Shown() && picker.Side() == 0 && t.Paused());
+	CHECK(Releases(t, 10) == 0);
+	CHECK(!picker.Apply(Command::PickerRight, t, step) && picker.Side() == 1);
+	CHECK(!picker.Apply(Command::PickerLeft, t, step) && picker.Side() == 0);
+	CHECK(!picker.Apply(Command::PickerRight, t, step));
+	// Confirm takes the side chosen and shuts it; the replay plays to the takeover.
+	CHECK(picker.Apply(Command::PickerConfirm, t, step) && step == Step::TakePlayer2 && !picker.Shown() && !t.Paused());
+	// The side chosen stays chosen; Select again shuts it, and the replay plays on.
+	CHECK(!picker.Apply(Command::Select, t, step) && picker.Shown() && picker.Side() == 1 && t.Paused());
+	CHECK(!picker.Apply(Command::Select, t, step) && !picker.Shown() && !t.Paused());
+	// Close shuts it too; a replay paused before it opened stays paused.
+	t.Apply(Command::TogglePause);
+	CHECK(!picker.Apply(Command::Select, t, step) && picker.Shown() && t.Paused());
+	CHECK(!picker.Apply(Command::PickerClose, t, step) && !picker.Shown() && t.Paused());
+	t.Apply(Command::TogglePause);
+	// Shut from outside (a side taken by its own key, the controls leaving) plays on as well.
+	picker.Apply(Command::Select, t, step);
+	picker.Shut(t);
+	CHECK(!picker.Shown() && !t.Paused());
+	picker.Shut(t);
+	CHECK(!t.Paused());
+	picker.Reset();
+	CHECK(!picker.Shown() && picker.Side() == 0);
+}
+
+// The picker's commands act under Ember's controls only, and Select during a takeover retries it.
+void TestPickerCommands() {
+	using sf4e::takeover::Phase;
+	using sf4e::takeover::Step;
+	const Command picker[] = {Command::Select, Command::PickerLeft, Command::PickerRight, Command::PickerConfirm, Command::PickerClose};
+	const Context replay = Replay();
+	for (Command command : picker) {
+		CHECK(KindOf(command) == Kind::Picker);
+		CHECK(Meaning(command, Phase::Off) == command);
+		CHECK(FateOf(command, Route::Transport, replay) == Fate::Take);
+		CHECK(FateOf(command, Route::Original, replay) == Fate::Refuse);
+		CHECK(FateOf(command, Route::Takeover, replay) == Fate::Drop);
+		Context busy = replay; busy.pauseMenu = true;
+		CHECK(FateOf(command, Route::Original, busy) == Fate::Drop);
+	}
+	for (Phase phase : {Phase::Playing, Phase::RoundOver}) {
+		const Command select = Meaning(Command::Select, phase);
+		CHECK(select == Command::TakeoverPrimary && FateOf(select, Route::Takeover, replay) == Fate::Take && StepOf(select, phase) == Step::Retry);
+		CHECK(Meaning(Command::PickerConfirm, phase) == Command::PickerConfirm);
+	}
+}
+
+// The pad while the picker is open: Left and Right choose, A takes, B shuts,
+// L3 and R3 take at once; Back is the game's, and Up asks for nothing.
+void TestPickerPad() {
+	ReplayPad pad;
+	Command out[kMostPadCommands];
+	const auto sample = [&](std::uint32_t physical) { return pad.Sample(physical, 0, PadMode::Picker, out); };
+	CHECK(sample(0) == 0);
+	CHECK(sample(sf4e::input::PhysicalRight) == 1 && out[0] == Command::PickerRight);
+	CHECK(sample(sf4e::input::PhysicalRight) == 0);
+	CHECK(sample(sf4e::input::PhysicalLeft) == 1 && out[0] == Command::PickerLeft);
+	CHECK(sample(xinput::A) == 1 && out[0] == Command::PickerConfirm);
+	CHECK(sample(xinput::B) == 1 && out[0] == Command::PickerClose);
+	CHECK(sample(xinput::LS) == 1 && out[0] == Command::TakeoverPrimary);
+	CHECK(sample(xinput::RS) == 1 && out[0] == Command::TakeoverSecondary);
+	CHECK(sample(sf4e::input::PhysicalUp) == 0);
+	// The bar's buttons, Back and Start ask for nothing here.
+	CHECK(sample(0) == 0 && sample(xinput::RB | xinput::RT | xinput::LB | xinput::LT | xinput::X | xinput::Y | xinput::View | xinput::Start) == 0);
+	// Every control at once fits.
+	CHECK(sample(0) == 0);
+	CHECK(sample(sf4e::input::PhysicalLeft | sf4e::input::PhysicalRight | sf4e::input::PhysicalUp | xinput::A | xinput::B | xinput::LS | xinput::RS) == 6);
+	// A press held as the picker opens is no press in it: A held from the replay, where it paused, does not take a side.
+	pad.Reset();
+	CHECK(pad.Sample(xinput::A, 0, PadMode::Transport, out) == 1 && sample(xinput::A) == 0);
+	CHECK(sample(0) == 0 && sample(xinput::A) == 1);
 }
 
 void TestKeys() {
-	for (unsigned key : {kKeyF1, kKeyF2, kKeyF3, kKeyF4, kKeyF5, kKeyF6, kKeyF7, kKeyF8, kKeyF9}) {
+	for (unsigned key : {kKeyF1, kKeyF2, kKeyF6, kKeyF7}) {
 		CHECK(KeepsKey(true, kKeyDown, key) && KeepsKey(true, kKeyUp, key));
 		// Only while a replay plays.
 		CHECK(!KeepsKey(false, kKeyDown, key));
 		// With Alt they are system keys and reach the game: Alt+F4 closes it.
 		CHECK(!KeepsKey(true, 0x104, key) && !KeepsKey(true, 0x105, key));
 	}
-	// F6 to F8 are takeover's here (Training's are off in a replay), F10 the
-	// shell's, F11 and F12 nobody's.
-	for (unsigned key : {0x79u, 0x7Au, 0x7Bu, 0x41u, 0x0Du}) CHECK(!KeepsKey(true, kKeyDown, key));
+	// F6 and F7 are takeover's here (Training's are off in a replay), F10 the
+	// shell's; F3 to F5, F8, F9, F11 and F12 are nobody's (the speed, the meter,
+	// the lanes and the other fighter are the Replay tab's).
+	for (unsigned key : {0x72u, 0x73u, 0x74u, 0x77u, 0x78u, 0x79u, 0x7Au, 0x7Bu, 0x41u, 0x0Du}) CHECK(!KeepsKey(true, kKeyDown, key));
+}
+
+// The Replay tab's rows ask for the commands the strip and the keys did: the speed slower to the left, faster to the
+// right and round on A; the other fighter through its four, back to the left (three on); the rest switch whatever
+// the step.
+void TestReplayOptions() {
+	using V = std::vector<Command>;
+	CHECK(OptionCommands(ReplayOption::Speed, -1) == V{Command::Slower} && OptionCommands(ReplayOption::Speed, 1) == V{Command::Faster} &&
+		OptionCommands(ReplayOption::Speed, 0) == V{Command::CycleSpeed});
+	for (int step : {-1, 0, 1}) {
+		CHECK(OptionCommands(ReplayOption::Lanes, step) == V{Command::Inputs});
+		CHECK(OptionCommands(ReplayOption::Meter, step) == V{Command::Meter});
+		CHECK(OptionCommands(ReplayOption::Bar, step) == V{Command::HideBar});
+	}
+	CHECK(OptionCommands(ReplayOption::Other, 1) == V{Command::TakeoverOther} && OptionCommands(ReplayOption::Other, 0) == V{Command::TakeoverOther});
+	const V back = OptionCommands(ReplayOption::Other, -1);
+	sf4e::takeover::Other other = sf4e::takeover::Other::Stand;
+	for (Command command : back) { CHECK(command == Command::TakeoverOther); other = sf4e::takeover::NextOther(other); }
+	CHECK(other == sf4e::takeover::Other::FollowReplay);
+	// Every row but the Takeover countdown asks for something, and the layers' are taken at any point of the playback.
+	// The countdown is the player's saved choice, which the tab keeps itself.
+	for (int row = 0; row < kReplayOptions; ++row) {
+		const ReplayOption option = static_cast<ReplayOption>(row);
+		for (int step : {-1, 0, 1}) CHECK(OptionCommands(option, step).empty() == (option == ReplayOption::Countdown));
+	}
+	CHECK(KindOf(Command::HideBar) == Kind::Layer && KindOf(Command::Inputs) == Kind::Layer && KindOf(Command::Meter) == Kind::Layer);
 }
 
 void TestStrip() {
@@ -531,10 +793,19 @@ int main() {
 	TestPauseMenuReleasesFreeze();
 	TestSessionQueue();
 	TestPad();
+	TestJump();
+	TestFrameBackLands();
+	TestShownDevice();
+	TestSnapshotWanted();
 	TestTakeoverPad();
 	TestPadMode();
 	TestPadModeChange();
+	TestSelectPressed();
+	TestPicker();
+	TestPickerCommands();
+	TestPickerPad();
 	TestKeys();
+	TestReplayOptions();
 	TestStrip();
 	return 0;
 }

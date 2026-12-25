@@ -444,6 +444,11 @@ struct Runtime {
 	bool offlineRequested = false;
 	// Launcher --host-public-room: the shell keeps a public room open.
 	bool hostPublicRoom = false;
+	// Its control panel's table asks (Launcher --stream-table), the newest
+	// and how many came; the shell saves it (PlayerPreferences::streamTable).
+	platform::SlotMailbox<platform::StreamTableSlot> streamTables{platform::StreamTableSectionName(), platform::StreamTableEventName()};
+	int streamTableAsked = 0;
+	std::uint64_t streamTableSequence = 0;
 	// Room links from the browser (ember://join/...): the launcher's start
 	// argument, or one a later launcher handed over. The newest waits here
 	// as the https link for the Join screen; the sequence tells it apart.
@@ -720,6 +725,8 @@ input::MenuButtons MenuButtonsFor(int deviceType, int deviceIndex);
 // save and the controls'): those its pad's Ember layout names, none for a pad
 // without one, and R3 for the controls on an Xbox pad the layer does not serve.
 input::TrainingButtons TrainingButtonsFor(int deviceType, int deviceIndex);
+// Each XInput slot whose pad's Ember layout gives Start an attack.
+std::array<bool, 4> StartFightSlots();
 
 // The published snapshot, errors and Discord (sf4e__NetplayRuntime__Status.cxx).
 void FillNetworkDiagnostics(platform::DiagnosticsView& view);

@@ -38,8 +38,13 @@ public:
     // serves both: a draft changed since (sent, or a new room) is handed to the field again.
     // `writable`: the room has a box for this member now, so a draft written here counts as typing.
     ChatDraftField Field(const char* id, float width, bool takeKeyboard, bool writable, double now);
-    // The player is writing a message, which the room is told: a writable field was drawn this
-    // frame, over a draft edited in the last 4 seconds and not on its way.
+    // The menu's text editor holds the draft this frame (the board's message row, the message box a
+    // shortcut opens over a menu): it is the draft as it is typed, so Back keeps what was written, and
+    // it counts as typing as a writable field does. Only a change of the editor's is taken, as Field
+    // takes only its own edit.
+    void Follow(const std::string& text, double now);
+    // The player is writing a message, which the room is told: a writable field or editor was drawn
+    // this frame, over a draft edited in the last 4 seconds and not on its way.
     bool Typing(double now) const;
 
     // Enter: holds the draft for the room, which Flush sends. False, with nothing held, when there is
@@ -77,6 +82,8 @@ private:
     int writableFrame_ = -1;
     // The text a message field last held. ImGui ignores the buffer it is given while a field has the keyboard.
     std::string fieldText_;
+    // The menu editor's text as Follow last took it.
+    std::string followedText_;
     std::optional<Pending> pending_;
     std::optional<Queued> queued_;
 };

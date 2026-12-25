@@ -12,7 +12,7 @@ namespace {
 void ListJourney(){
  Journey j;auto& h=j.h;
  h.Screen("online");Check(j.row("public-rooms")&&j.row("public-rooms")->enabled,"Online play does not offer Public rooms");
- Check(j.row("relay")&&j.row("relay")->info&&j.row("network")&&j.row("network")->info,"The route rows lost their information role");
+ Check(!j.row("relay")&&j.row("network")&&j.row("network")->info,"The route is not one information row");
  h.Choose("public-rooms");h.Frame(0,2);
  // Home already asks for the trusted services in the background; Public rooms
  // waits for that answer rather than asking again.
@@ -301,6 +301,50 @@ void TemplateJourney(){
  h.Choose("host");j.Admit("","b");
  const auto* join=Last<commands::JoinRoom>(h.actions);
  Check(join&&join->createdRules&&*join->createdRules==saved.tables,"The room's join did not carry the template's tables");
+}
+// Create keeps its rows as a template without opening a room: the same name
+// saves over it, and the new template is offered on the next visit.
+void SaveTemplateFromCreateJourney(){
+ Journey j;auto& h=j.h;
+ h.view.preferences.roomName="Casuals";h.view.preferences.roomCapacity=12;h.view.preferences.publicTableRules.format=room::SetFormat::Ft5;
+ // A player whose private rooms are Hidden; the template saved on Public keeps that choice.
+ h.view.preferences.roomFriendsHidden=true;
+ j.OpenList();j.List({});h.Frame(0,2);
+ h.Choose("pr-none");
+ Check(j.row("save-template")&&!j.row("template"),"Create offered no way to save before any template exists");
+ const auto save=[&](const char* name){
+  h.Choose("save-template");
+  Check(h.shell.Navigation().Editing(),"Save as template did not open its editor");
+  h.shell.Navigation().Draft(name);
+  auto* editor=ImGui::FindWindowByName("###EditText");Check(editor!=nullptr,"The template editor was not drawn");
+  if(auto* input=ImGui::GetInputTextState(editor->GetID("##Draft")))input->ReloadUserBufAndMoveToEnd();
+  h.Frame();h.Press(MenuInput::Select);
+  h.Frame(0,40);
+  const auto* saved=Last<commands::SavePreferences>(h.actions);
+  Check(saved!=nullptr,"Saving a template did not save the preferences");
+  if(saved)h.view.preferences=saved->preferences;
+  h.Frame(0,2);
+ };
+ save("Friday casuals");
+ const auto& templates=h.view.preferences.roomTemplates;
+ Check(templates.size()==1&&templates[0].name=="Friday casuals"&&templates[0].roomName=="Casuals"&&templates[0].capacity==12&&templates[0].isPublic&&
+  templates[0].tables==netplay::TableSetup::Same(templates[0].tables.rules[0])&&templates[0].tables.rules[0].format==room::SetFormat::Ft5,"The template did not keep Create's rows");
+ Check(j.joins()==0&&!Last<commands::HostRoom>(h.actions),"Saving a template opened a room");
+ Check(j.row("template")&&j.row("template")->value=="Friday casuals","The saved template was not offered on Create");
+ Check(templates[0].friendsHidden,"A template saved on Public lost the Hidden choice");
+ // The same name, with a changed row, saves over the template instead of being refused.
+ h.FocusOn("capacity");h.Press(MenuInput::Left);
+ const int capacity=std::stoi(j.row("capacity")->value);
+ Check(capacity!=12,"The capacity row did not change");
+ save("Friday casuals");
+ Check(h.view.preferences.roomTemplates.size()==1&&h.view.preferences.roomTemplates[0].capacity==capacity,"The same name did not save over the template");
+ // The row shows the template just saved. Picking it again leaves the player's Hidden default as it was.
+ Check(j.row("template")&&j.row("template")->value=="Friday casuals","The template saved was not the one shown");
+ h.FocusOn("template");h.Press(MenuInput::Right);h.Press(MenuInput::Right);
+ Check(j.row("template")->value=="Friday casuals","The template could not be picked again");
+ h.Frame(0,40);
+ const auto* picked=Last<commands::SavePreferences>(h.actions);
+ Check(picked&&picked->preferences.roomFriendsHidden&&picked->preferences.roomCapacity==capacity,"Picking a public template reset the Hidden default");
 }
 void OwnDelayJourney(){
  Journey j;auto& h=j.h;j.OpenList();
@@ -697,5 +741,5 @@ void RankedNoticeJourney(){
  h.Choose("pr-create");
  Check(!j.row("ranked-note"),"Create kept the line once a Discord account was linked");
 }
-int main(){try{ListJourney();RankedNoticeJourney();JoinJourney();CreateJourney();TemplateJourney();OwnDelayJourney();CreateWithRulesJourney();RestoredCreateJourney();AbandonedRequestJourney();AbandonedCreateJourney();RoomJourney();RoomLostJourney();RunPublicRoomsFilterJourneys();AutoRefreshJourney();CreateOpeningJourney();CurrentRoomJourney();QuickPickJourney();HostedRoomJourney();HostedLastRoomJourney();RunPublicRoomsSetupJourneys();RunPublicRoomsModerationJourneys();std::cout<<"Public rooms journeys passed.\n";return 0;}
+int main(){try{ListJourney();RankedNoticeJourney();JoinJourney();CreateJourney();TemplateJourney();SaveTemplateFromCreateJourney();OwnDelayJourney();CreateWithRulesJourney();RestoredCreateJourney();AbandonedRequestJourney();AbandonedCreateJourney();RoomJourney();RoomLostJourney();RunPublicRoomsFilterJourneys();AutoRefreshJourney();CreateOpeningJourney();CurrentRoomJourney();QuickPickJourney();HostedRoomJourney();HostedLastRoomJourney();RunPublicRoomsSetupJourneys();RunPublicRoomsModerationJourneys();std::cout<<"Public rooms journeys passed.\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

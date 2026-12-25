@@ -36,6 +36,9 @@ void Announce(const std::optional<watch::Report>& report) {
 	case watch::ReportKind::Recovered:
 		spdlog::info("Battle load: first frame after {} s", Seconds(report->elapsedMs));
 		break;
+	case watch::ReportKind::Abandoned:
+		spdlog::info("Battle load: closed without a first frame after {} s", Seconds(report->elapsedMs));
+		break;
 	}
 }
 
@@ -83,9 +86,13 @@ void sf4e::battleload::FirstFrame() {
 }
 
 void sf4e::battleload::Closed() {
-	std::lock_guard<std::mutex> guard(s_lock);
-	s_watch.BattleClosed(GetTickCount64());
-	s_emberSetUp = false;
+	std::optional<watch::Report> report;
+	{
+		std::lock_guard<std::mutex> guard(s_lock);
+		report = s_watch.BattleClosed(GetTickCount64());
+		s_emberSetUp = false;
+	}
+	Announce(report);
 }
 
 void sf4e::battleload::Tick() {

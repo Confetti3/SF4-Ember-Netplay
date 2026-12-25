@@ -195,6 +195,14 @@ bool fSystem::SaveState::Load(SaveState* src) {
         diag::ScopedTimer _t(diag::OP_LOAD_COPY_INTO_PLACE);
         CopyIntoPlace(src);
     }
+    // The record of the tasks the memento just put back as suspended or
+    // running (TaskHold.hxx). Here, not in CopyIntoPlace, which Free also runs
+    // with the live timeline. Every load puts it back, GGPO's too: the record
+    // belongs with the tasks, and in netplay nothing holds them mid-match, so
+    // the saved and live values are the same.
+    if (!sf4e::Game::MementoFailure::restore) {
+        *rSystem::GetTasksHeld(rSystem::staticMethods.GetSingleton()) = src->d.tasksHeld;
+    }
     // Preserve samples on the retained timeline and discard speculative
     // outcomes after the restored GGPO state. Corrected saves refill them.
     // Free() only round-trips storage and must not rewind this history.
@@ -365,6 +373,7 @@ bool fSystem::SaveState::Save(SaveState* dst, bool temporary) {
 
     memcpy_s(&dst->d.gameManager, sizeof(GameManager), (system->*rSystem::publicMethods.GetGameManager)(), sizeof(GameManager));
     sf4e::replay::Capture(*Dimps::Game::Battle::ReplaySystem::staticMethods.GetSingleton(), dst->d.replayRecorder);
+    dst->d.tasksHeld = *rSystem::GetTasksHeld(system);
     if (!temporary && sf4e::crash::HeapCheckEnabled()) sf4e::crash::HeapCheckpoint("save", SimulatedFrame());
     return true;
 }

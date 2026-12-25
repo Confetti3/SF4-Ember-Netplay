@@ -15,10 +15,12 @@ class BattlePauseState {
 public:
     void Publish(bool paused) { paused_.store(paused); }
     bool Paused() const { return paused_.load(); }
-    void StartBattle() { Publish(false); }
-    void CloseBattle() { Publish(false); }
+    void StartBattle() { Publish(false); open_.store(true); }
+    void CloseBattle() { Publish(false); open_.store(false); }
+    // A battle runs: from its start flow to its close, rounds and pauses included.
+    bool InBattle() const { return open_.load(); }
 private:
-    std::atomic<bool> paused_{false};
+    std::atomic<bool> paused_{false}, open_{false};
 };
 inline BattlePauseState battlePause;
 // Render tests exercise visibility without constructing a native System.

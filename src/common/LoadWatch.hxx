@@ -17,7 +17,7 @@ namespace loadwatch {
 constexpr std::uint64_t FirstStallMs = 20000;
 constexpr std::uint64_t SecondStallMs = 60000;
 
-enum class ReportKind { StalledAt20s, StillStalledAt60s, Recovered };
+enum class ReportKind { StalledAt20s, StillStalledAt60s, Recovered, Abandoned };
 
 struct Report {
 	ReportKind kind;
@@ -41,7 +41,14 @@ public:
 	}
 
 	// The battle closed, so a load that never produced a frame is over.
-	void BattleClosed(std::uint64_t) { state_ = Idle{}; }
+	// Abandoned when a stall had been reported for this load.
+	std::optional<Report> BattleClosed(std::uint64_t nowMs) {
+		std::optional<Report> report;
+		if (const auto* reported = std::get_if<Reported>(&state_))
+			report = Report{ ReportKind::Abandoned, Since(reported->since, nowMs) };
+		state_ = Idle{};
+		return report;
+	}
 
 	// Called every frame: the next report that is due, if any.
 	std::optional<Report> Tick(std::uint64_t nowMs) {

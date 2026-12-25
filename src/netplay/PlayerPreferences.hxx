@@ -3,8 +3,11 @@
 #include <cstdio>
 #include <string>
 #include <map>
+#include <algorithm>
 #include <utility>
 #include <vector>
+#include "DxvkPreferences.hxx"
+#include "PanelKeyPreference.hxx"
 #include "../common/ButtonPrompts.hxx"
 #include "../common/ChoiceTable.hxx"
 #include "../common/Area.hxx"
@@ -70,6 +73,23 @@ struct SpeechPreferences {
 constexpr int MaxMatchHudNameOffset = 60;
 // The Interface size, in steps of 0.05: below 1.00x fits more on a large monitor.
 constexpr float MinInterfaceScale = .7f, MaxInterfaceScale = 1.5f, InterfaceScaleStep = .05f;
+// The Training controls' width (F6): Auto (0) fits their tabs, or a share of
+// the screen from 40% to 80% in steps of 5.
+// TrainingWidths lists them in the order Left and Right step through.
+constexpr int TrainingWidthAuto = 0, MinTrainingWidth = 40, MaxTrainingWidth = 80, TrainingWidthStep = 5;
+inline const std::vector<int>& TrainingWidths() {
+    static const std::vector<int> widths = [] {
+        std::vector<int> list{TrainingWidthAuto};
+        for (int width = MinTrainingWidth; width <= MaxTrainingWidth; width += TrainingWidthStep) list.push_back(width);
+        return list;
+    }();
+    return widths;
+}
+inline bool TrainingWidthValid(int width) {
+    const auto& widths = TrainingWidths();
+    return std::find(widths.begin(), widths.end(), width) != widths.end();
+}
+inline int TrainingWidthOrAuto(int width) { return TrainingWidthValid(width) ? width : TrainingWidthAuto; }
 // `scale` as saved, or 1.00x when it is outside the range (an older or hand-edited file).
 inline float InterfaceScaleOrDefault(float scale) { return scale >= MinInterfaceScale && scale <= MaxInterfaceScale ? scale : 1.f; }
 // The match HUD positions run from 0 (bottom center) to this one (top center).
@@ -81,6 +101,7 @@ constexpr int PictureSmall = 0, PictureBig = 1, PictureOff = 2;
 constexpr int MinRoomColumn = 28, MaxRoomColumn = 60, DefaultRoomColumn = 36, RoomColumnStep = 4;
 constexpr int MinRoomSplit = 26, MaxRoomSplit = 74, DefaultRoomSplit = 56, RoomSplitStep = 6;
 
+struct PlayerPreferences;
 // A room saved to open again (Create › Template, Room settings › Save as
 // template): the room's own settings and each table's rules and name.
 struct RoomTemplate {
@@ -98,6 +119,9 @@ struct RoomTemplate {
     // Whether the room, a private one, is hidden from its members' friends (room::Snapshot::friendsHidden).
     bool friendsHidden = false;
     TableSetup tables;
+    // Create's rows as a template, and a template back onto them; one pair so a new room rule is added in both.
+    static RoomTemplate FromCreate(const PlayerPreferences& p, bool practice, TableSetup tables, std::string name);
+    void ApplyTo(PlayerPreferences& p) const;
     bool Valid() const {
         if (name.empty() || name.size() > 32 || roomName.empty() || roomName.size() > 64 || capacity < 2 || capacity > static_cast<int>(room::MaxMembers) ||
             (isPublic && practice) || tableCount < 1 || tableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(maxPingMs) || !tables.Valid()) return false;
@@ -189,12 +213,17 @@ struct PlayerPreferences {
     bool autoInputDelay = true;
     // How Auto uses the recommendation (AutoDelayStyle), Balanced unless chosen.
     int autoDelayStyle = 0;
+    // The least delay Ready asks the opponent to play at: Safe
+    // (SafeOpponentDelayChoice) until the player chooses a number.
+    int opponentDelay = SafeOpponentDelayChoice;
     // On by default so a stall or rollback spike is visible, but Small: the standard strip drew the eye mid-fight.
     bool showMatchHud = true;
     int matchHudSize = 0;
     bool matchHudRaised = false;
     // "F10 or Start" for a few seconds each time Ember's menu closes.
     bool showShortcutHint = true;
+    // The key that opens the Video, Camera and Music panel: an index into PanelKeyName (Home).
+    int panelKey = DefaultPanelKey;
     // Where the strip sits: 0 bottom center, 1 bottom left, 2 bottom right, 3 top left, 4 top right,
     // 5 top center (above the game's round timer).
     int matchHudAnchor = 0;
@@ -256,6 +285,9 @@ struct PlayerPreferences {
     // Room chat is shown with listed words hidden (ui::FilterChat). Only this
     // player's screen changes; the room still holds what was written.
     bool chatFilter = true;
+    // Room chat shows its lines for games and sets won (ui::ChatLine::Result).
+    // Off, the transcript still keeps them, so turning it on shows them again.
+    bool chatResults = true;
     // The training frame meter over the player's own matches and those they
     // watch. It only reads the game and shows confirmed frames.
     bool matchFrameMeter = false;
@@ -294,10 +326,15 @@ struct PlayerPreferences {
     // (sf4e__FullscreenFit.hxx). Read at startup, like borderless. Only this
     // PC's picture changes.
     bool fullscreenActualSize = false;
+    // Vulkan (DXVK) and its options (DxvkPreferences.hxx). Read at startup,
+    // like borderless. Only this PC's picture changes.
+    DxvkPreferences dxvk;
     gamepads::ButtonPrompts buttonPrompts = gamepads::ButtonPrompts::Automatic;
     bool controllerLayer = true;
     std::map<std::string, std::string> controllerMappings;
     std::vector<gamepads::StoredLayout> buttonLayouts;
+    // Layouts saved to use again on any controller (Button layout's Layout list).
+    gamepads::LayoutProfiles layoutProfiles;
     // A match this PC only watches is recorded too, like one it plays
     // (sf4e__UserApp.cxx: StartMatchFromLobby).
     bool recordWatched = true;
@@ -333,19 +370,20 @@ struct PlayerPreferences {
     // so every player is asked again.
     bool sendProblemReports = false;
     float interfaceScale = 1.f;
+    int trainingWidth = TrainingWidthAuto;
     // Takes `from`'s settings a room leaves open, as they change nothing about
-    // play: the button layouts, the room board's layout, the chat filter, fight
-    // chat and the watched game's picture, which the board's grips, Hide and Show, More… and
-    // Settings › Interface › Room layout change in a room
+    // play: the button layouts and layout profiles, the room board's layout, the chat filter, fight
+    // chat, the watched game's picture and a stream PC's locked table, which the board's grips,
+    // Hide and Show, More…, Lock the stream and Settings › Interface › Room layout change in a room
     // (commands::RoomSettings). The shell sends these alone while a room
     // locks the rest (OnlyRoomSettingsChanged), and the runtime saves these
     // alone then (SaveRoomSettings), both while netplay::RoomSettingsOpen holds.
     void CopyRoomSettings(const PlayerPreferences& from) {
-        buttonLayouts = from.buttonLayouts;
+        buttonLayouts = from.buttonLayouts; layoutProfiles = from.layoutProfiles;
         roomColumn = from.roomColumn; roomSplit = from.roomSplit;
         roomShowMembers = from.roomShowMembers; roomShowChat = from.roomShowChat; roomTableGrid = from.roomTableGrid;
-        roomCharacterPictures = from.roomCharacterPictures; chatFilter = from.chatFilter; fightChat = from.fightChat;
-        pictureMode = from.pictureMode; pictureSpot = from.pictureSpot;
+        roomCharacterPictures = from.roomCharacterPictures; chatFilter = from.chatFilter; chatResults = from.chatResults; fightChat = from.fightChat;
+        pictureMode = from.pictureMode; pictureSpot = from.pictureSpot; streamTable = from.streamTable;
     }
     SpeechPreferences speech;
     FightChatPreferences fightChat;
@@ -382,6 +420,9 @@ struct PlayerPreferences {
     room::RoomType publicRoomType = room::RoomType::Classic;
     int publicArcadeTables = static_cast<int>(room::TableCount);
     std::string publicRoomTemplate;
+    // The table a stream PC shows by choice (1 to TableCount), 0 to follow
+    // the room's games (room::NextLockedTable).
+    int streamTable = 0;
     static std::string HexOf(std::uint32_t value) { char text[9]; std::snprintf(text, sizeof text, "%X", static_cast<unsigned>(value)); return text; }
     // The first check that fails, named for the log; empty when every one passes.
     std::string InvalidPart() const {
@@ -391,22 +432,24 @@ struct PlayerPreferences {
             const auto& layout = buttonLayouts[i];
             const auto bad = gamepads::ForeignButton(layout.buttons);
             if (bad != layout.buttons.size()) return "button layout " + std::to_string(i) + ": button " + std::to_string(bad) + " holds mask 0x" + HexOf(layout.buttons[bad]);
-            if (!gamepads::ValidBoundButtons(layout.bound)) return "button layout " + std::to_string(i) + ": bound buttons";
-            if (!gamepads::ValidExtraCopies(layout.extras)) return "button layout " + std::to_string(i) + ": extra copies";
+            if (!gamepads::ValidProfile(layout)) return "button layout " + std::to_string(i) + ": bound buttons, extra copies or View and Start";
         }
+        if (!gamepads::ValidProfiles(layoutProfiles)) return "layout profiles";
         if (!gamepads::Valid(buttonPrompts)) return "button prompts";
         if (displayName.empty() || displayName.size() >= 32) return "display name length";
-        if (mainFighter<0 || mainFighter>=selection::FighterCount || inputDelay < MinimumInputDelay || inputDelay > MaximumInputDelay || autoDelayStyle < 0 || autoDelayStyle >= AutoDelayStyles) return "main fighter or delay";
-        if (matchHudSize < 0 || matchHudSize > 2 || matchHudAnchor < 0 || matchHudAnchor > MaxMatchHudAnchor || matchHudLayout < 0 || matchHudLayout > 1 || pictureSpot < 0 || pictureSpot > 11 || pictureMode < PictureSmall || pictureMode > PictureOff || roomColumn < MinRoomColumn || roomColumn > MaxRoomColumn || roomSplit < MinRoomSplit || roomSplit > MaxRoomSplit || matchHudNameOffset < -MaxMatchHudNameOffset || matchHudNameOffset > MaxMatchHudNameOffset || readySoundVolume < 10 || readySoundVolume > 100 || !(interfaceScale >= MinInterfaceScale && interfaceScale <= MaxInterfaceScale)) return "interface or match HUD setting";
+        if (mainFighter<0 || mainFighter>=selection::FighterCount || inputDelay < MinimumInputDelay || inputDelay > MaximumInputDelay ||
+            (opponentDelay != SafeOpponentDelayChoice && opponentDelay < MinimumInputDelay) || opponentDelay > MaximumInputDelay || autoDelayStyle < 0 || autoDelayStyle >= AutoDelayStyles) return "main fighter or delay";
+        if (!ValidPanelKey(panelKey) || matchHudSize < 0 || matchHudSize > 2 || matchHudAnchor < 0 || matchHudAnchor > MaxMatchHudAnchor || matchHudLayout < 0 || matchHudLayout > 1 || pictureSpot < 0 || pictureSpot > 11 || pictureMode < PictureSmall || pictureMode > PictureOff || roomColumn < MinRoomColumn || roomColumn > MaxRoomColumn || roomSplit < MinRoomSplit || roomSplit > MaxRoomSplit || matchHudNameOffset < -MaxMatchHudNameOffset || matchHudNameOffset > MaxMatchHudNameOffset || readySoundVolume < 10 || readySoundVolume > 100 || !(interfaceScale >= MinInterfaceScale && interfaceScale <= MaxInterfaceScale)) return "interface or match HUD setting";
         if (!lobby.Valid()) return "lobby settings";
         if (roomName.empty() || roomName.size() > 64 || roomCapacity < 2 || roomCapacity > static_cast<int>(room::MaxMembers) ||
-            roomTableCount < 1 || roomTableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(roomMaxPingMs) || publicRoomType > room::RoomType::King || publicArcadeTables < 1 || publicArcadeTables > static_cast<int>(room::TableCount) || publicRoomTemplate.size() > 32) return "room defaults";
+            roomTableCount < 1 || roomTableCount > static_cast<int>(room::TableCount) || !room::MaxPingValid(roomMaxPingMs) || publicRoomType > room::RoomType::King || publicArcadeTables < 1 || publicArcadeTables > static_cast<int>(room::TableCount) || publicRoomTemplate.size() > 32 || streamTable < 0 || streamTable > static_cast<int>(room::TableCount)) return "room defaults";
         for (unsigned char c : displayName) if (c < 32 || c == 127) return "display name characters";
         for (unsigned char c : roomName) if (c < 32 || c == 127) return "room name characters";
         if (cardDevice < 0 || cardDevice > 5 || (cardLooking & ~profiles::LookingBitsAll) != 0 || profiles::LookingCount(cardLooking) > profiles::MaxLooking ||
             cardPins.size() > profiles::MaxPins) return "player card";
         for (std::size_t i = 0; i < cardPins.size(); ++i)
             if (!profiles::FamilyIdShaped(cardPins[i]) || std::find(cardPins.begin(), cardPins.begin() + i, cardPins[i]) != cardPins.begin() + i) return "player card pins";
+        if (!TrainingWidthValid(trainingWidth)) return "training controls width";
         if (!country.Valid()) return "country";
         if (!area.Valid()) return "area";
         if (!speech.Valid()) return "speech";
@@ -418,6 +461,22 @@ struct PlayerPreferences {
     }
     bool Valid() const { return InvalidPart().empty(); }
 };
+
+inline RoomTemplate RoomTemplate::FromCreate(const PlayerPreferences& p, bool practice, TableSetup tables, std::string name) {
+    RoomTemplate t;
+    t.name = std::move(name); t.roomName = p.roomName; t.capacity = p.roomCapacity; t.isPublic = p.roomPublic;
+    t.practice = !p.roomPublic && practice; t.delayPolicy = p.roomDelayPolicy; t.tableCount = p.roomTableCount;
+    t.wiredOnly = p.roomWiredOnly; t.maxPingMs = p.roomMaxPingMs; t.friendsHidden = p.roomFriendsHidden;
+    t.tables = std::move(tables);
+    return t;
+}
+// Practice is Create's own row, not a saved preference. A public room has no Hidden choice, so the player's own stays.
+inline void RoomTemplate::ApplyTo(PlayerPreferences& p) const {
+    p.roomName = roomName; p.roomCapacity = capacity; p.roomPublic = isPublic; p.roomDelayPolicy = delayPolicy;
+    p.roomTableCount = tableCount; p.roomWiredOnly = wiredOnly; p.roomMaxPingMs = maxPingMs;
+    if (!isPublic) p.roomFriendsHidden = friendsHidden;
+    (isPublic ? p.publicTableRules : p.tableRules) = tables.rules[0];
+}
 
 // Share my replays' cutoff once `sharing` is taken over a cutoff of `since`
 // (0 while it was off): off clears it; on keeps the one it has, or starts one

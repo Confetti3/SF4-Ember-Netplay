@@ -9,6 +9,8 @@
 #include "../common/FighterCatalog.hxx"
 #include "../common/TrainingEntry.hxx"
 #include "../common/GameDisplayConfig.hxx"
+#include "../common/DxvkConfig.hxx"
+#include "../common/MusicPlan.hxx"
 #include "../discord/Presence.hxx"
 #include "../netplay/InputAssignment.hxx"
 #include "../netplay/TableSetup.hxx"
@@ -81,6 +83,10 @@ struct ShellView {
     bool canReplaceRoom = false;
     // Launcher --host-public-room: keep a public room open (UpdateHostedPublicRoom).
     bool hostPublicRoom = false;
+    // Its control panel's newest table ask (Launcher --stream-table, 0 to
+    // follow the room); the sequence tells a new ask apart.
+    int streamTableAsked = 0;
+    std::uint64_t streamTableSequence = 0;
     // canChangeUltra: canEditSelection, or over the WIN until the post-match
     // prompt is answered (RuntimeGates::canChangeUltra).
     bool canEditSelection = false, canChangeUltra = false;
@@ -93,9 +99,9 @@ struct ShellView {
     // on the same rule (SaveRoomSettings). Every row, grip and picture for those
     // fields asks this; button layouts ask CanEditLayout, at the main menu only.
     bool CanEditRoomSettings() const {
-        return canEditPreferences || netplay::RoomSettingsOpen(session.room, session.match);
+        return canEditPreferences || netplay::RoomSettingsOpen(session.room, session.match, watchedGame.Active());
     }
-    int selectedDelay=2, recommendedDelay=-1, opponentDelay=-1;
+    int selectedDelay=2, recommendedDelay=-1;
     bool autoDelayMeasured=false;
     bool delayLocked=false, canProbe=false, canApplyDelay=false;
     std::string probeStatus;
@@ -145,6 +151,9 @@ struct ShellView {
     // Menu speech was turned off at this start after a crash in a Windows speech
     // engine (the runtime did it); the menu says so once.
     bool speechCrashedOff = false;
+    // How this start draws (Vulkan through DXVK or Direct3D 9) and what it
+    // started with, for Settings' Vulkan panels and the fallback notice.
+    dxvk::Status dxvk;
     std::vector<netplay::MemberView> members;
     netplay::NetworkAvailability network = netplay::NetworkAvailability::Starting;
     platform::ServiceSnapshot services;
@@ -153,6 +162,8 @@ struct ShellView {
     std::uint64_t padHintUntil = 0;
     gamepads::Layer padLayer = gamepads::Layer::Active;
     bool padLayerPending = false, runningControllerLayer = true;
+    // What the music player reports (MusicPanel.hxx), for Settings' Music panel.
+    music::Status music;
     // The themes in <game>\ember\themes with each part (netplay::GameThemePart), by name.
     std::array<std::vector<std::string>, netplay::GameThemePartCount> gameThemes;
     // What Ember knows about some of those themes (netplay::GameThemeNote), by name.
@@ -219,9 +230,9 @@ struct ShellView {
     // The room game this PC fights: its table and generation, kept when an
     // Arcade room moves the set's loser on, and the WIN's result.
     netplay::FoughtGame foughtGame;
-    // That game's picture, for the menu's top right corner over an opaque
-    // menu (PlayerPreferences::pictureMode); null when it is not wanted or
-    // could not be taken.
+    // That game's picture, for the room screens' top right corner over an
+    // opaque menu (PlayerPreferences::pictureMode); null when it is not wanted
+    // or could not be taken. The shell scopes it, and SeeThrough, to room screens.
     ImTextureID watchedPicture{};
     // Ember's menu shows the watched game through itself, dimmed, instead.
     bool SeeThrough() const { return watchedGame.Active() && !watchedPicture; }

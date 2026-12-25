@@ -24,8 +24,11 @@
 #include "BuildIdentity.hxx"
 #include "sf4e__Platform.hxx"
 #include "../training/RemoteServer.hxx"
+#include "../training/TrainingRuntime.hxx"
 #include "sf4e__Borderless.hxx"
 #include "sf4e__FullscreenFit.hxx"
+#include "sf4e__Dxvk.hxx"
+#include "sf4e__SelfTest.hxx"
 #include "sf4e__StartupLog.hxx"
 #include "../platform/ModulePin.hxx"
 #include "sf4e__RenderStream.hxx"
@@ -76,6 +79,7 @@ void fPlatform::Install() {
 }
 
 void fD3D::Install() {
+    sf4e::dxvk::Install();
     void (fD3D:: * _fDestroy)() = &fD3D::Destroy;
     DWORD(fD3D:: * _fReset)() = &fD3D::Reset;
     void(fD3D:: * _fRunScene_Render)(rPlatform::CommandBuffer*) = &fD3D::RunScene_Render;
@@ -243,6 +247,11 @@ void fD3D::CancelFrameShift() {
 }
 
 int fD3D::LimitFrame(float frameDelta) {
+    // With the game's rendering thread on, a scene is replayed a pass after it was recorded, while the
+    // game thread simulates the next step, so the newest boxes were a frame ahead of the fighters. The
+    // thread is between two replays here: the game thread waited for this pass's replay to end before it
+    // presented (0x77CDFC) and starts the next only in the next pass (0x77CDDD).
+    sf4e::training::PicturePresented();
     sf4e::battleload::Tick();
     const unsigned long long previousExit = *rD3D::GetLastLimiterExit(this);
     // A fast export (sf4e__ReplayCapture.hxx: Fast) plays as fast as the
@@ -339,7 +348,13 @@ void fD3D::BuildPresentParameters() {
 }
 
 DWORD fD3D::CreateDevice() {
-    const DWORD out = (this->*rD3D::privateMethods.CreateDevice)();
+    DWORD out = (this->*rD3D::privateMethods.CreateDevice)();
+    // DXVK made the Direct3D but not the device: once more on the system's.
+    if (IDirect3D9* system = sf4e::dxvk::SystemAfterFailedDevice(lpD3D, static_cast<long>(out))) {
+        lpD3D = system;
+        if (adapterOrdinal >= system->GetAdapterCount()) adapterOrdinal = 0;
+        out = (this->*rD3D::privateMethods.CreateDevice)();
+    }
     if (out == 0) sf4e::fullscreenfit::AfterDevice(this);
     return out;
 }
@@ -351,13 +366,14 @@ void fD3D::RunScene_Render(rPlatform::CommandBuffer* sceneCommandList) {
     // the picture is taken, and then the rest of Ember, so its menu and HUD
     // never reach the video (sf4e__Overlay.hxx: DrawOverlay).
     IDirect3DDevice9* const device = lpD3DDevice;
-    Overlay::DrawOverlay([device] { sf4e::replaycapture::Frame(device); });
+    Overlay::DrawOverlay([device] { sf4e::replaycapture::Frame(device); sf4e::selftest::Picture(device); });
     sf4e::fullscreenfit::Show(this);
 }
 
 void fD3D::Destroy() {
     sf4e::training::remote::Stop();  // its threads must be over before the process ends
     sf4e::replaycapture::Release();
+    sf4e::selftest::ReleasePictures();
     Overlay::FreeOverlay();
     sf4e::fullscreenfit::BeforeRelease();
     (this->*rD3D::privateMethods.Destroy)();
@@ -369,6 +385,7 @@ DWORD fD3D::Reset() {
     // the game's own reset, and after Ember's overlay is back.
     sf4e::crash::NoteMatchBoundary("device_reset_begin");
     sf4e::replaycapture::Release();
+    sf4e::selftest::ReleasePictures();
     Overlay::FreeOverlay();
     sf4e::fullscreenfit::BeforeRelease();
     DWORD out = (this->*rD3D::privateMethods.Reset)();
@@ -447,7 +464,9 @@ int fMain::Initialize(void* a, void* b, void* c) {
 	// reference ends when Initialize returns; the game's own reference, released
 	// in Main::Destroy (0x77E6C0), keeps the apartment for the session.
 	const MultithreadedApartment apartment;
-	sf4e::Gamepads::Start();
+	// The layouts and setups StartHelper read, not a second read of the settings.
+	const auto started = sf4e::NetplayFacade::GetRuntimeSnapshotShared();
+	sf4e::Gamepads::Start(started->preferences.buttonLayouts, started->preferences.controllerMappings);
     if (sf4e::hSyncEvent != NULL) {
         SetEvent(sf4e::hSyncEvent);
         CloseHandle(sf4e::hSyncEvent);
@@ -547,9 +566,19 @@ int fMain::ApplyStartupParams(void* params) {
     const auto snapshot = sf4e::NetplayFacade::GetRuntimeSnapshotShared();
     sf4e::borderless::Choose(snapshot->preferences.borderless);
     sf4e::fullscreenfit::Choose(snapshot->preferences.fullscreenActualSize);
-    return s_display.renderingThread.ApplyThenStart(snapshot->preferences.fasterDisplay,
+    sf4e::dxvk::Choose(snapshot->preferences.dxvk);
+    bool fasterDisplay = snapshot->preferences.fasterDisplay;
+#ifdef SF4E_SELFTEST
+    // A self-test run with SF4E_SELFTEST_RENDER_THREAD=1 draws on the game's rendering thread, as a player with
+    // Faster display off and RenderingThread=ON in config.ini does.
+    if (sf4e::selftest::Environment(L"SF4E_SELFTEST_RENDER_THREAD") == L"1") { fasterDisplay = false; *rMain::StartupRenderingThread(params) = 1; }
+#endif
+    const int result = s_display.renderingThread.ApplyThenStart(fasterDisplay,
         *rMain::StartupRenderingThread(params),
         [&] { return (this->*rMain::privateMethods.ApplyStartupParams)(params); });
+    // On its rendering thread the game replays a scene a pass after the step that recorded it.
+    sf4e::training::ReplayPicturesLate(s_display.renderingThread.RenderThread());
+    return result;
 }
 
 void fMain::Destroy() {

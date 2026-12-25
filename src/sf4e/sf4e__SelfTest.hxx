@@ -2,12 +2,14 @@
 
 #include <string>
 
+#include "../common/PictureThumb.hxx"
 #include "../training/FrameMeter.hxx"
 
 // The in-game self-test (docs/development/IN_GAME_SELFTEST.md), for what a
 // unit test cannot reach. SF4E_SELFTEST names the test; every step's outcome
 // goes to the log and to the file SF4E_SELFTEST_RESULT names, and the game
 // closes itself at the end. Without the variable nothing here runs.
+struct IDirect3DDevice9;
 namespace sf4e { namespace ui { class MenuNavigation; } }
 namespace sf4e { namespace selftest {
 
@@ -56,12 +58,20 @@ void MatchInput(int side, unsigned& mapped, unsigned& raw);
 // Overlay thread, each frame before the menu reads its input: the menu test
 // adds the buttons its walk presses. True while the walk wants the menu shown.
 bool MenuFrame(const ui::MenuNavigation& nav, unsigned& buttons);
+// The device's thread, each frame once the game's scene is drawn and before
+// Ember's menu and HUD: while a test wants pictures (WantPictures), a small
+// grey copy of it is kept (LatestPicture, sf4e__SelfTest__Picture.cxx).
+// ReleasePictures before the device resets or goes.
+void Picture(IDirect3DDevice9* device);
+void ReleasePictures();
 #else
 // A build without the self-test (CMake option SF4E_SELFTEST) runs none.
 inline Test Requested() { return Test::None; }
 inline void Tick(bool, const std::string&) {}
 inline void MatchInput(int, unsigned&, unsigned&) {}
 inline bool MenuFrame(const ui::MenuNavigation&, unsigned&) { return false; }
+inline void Picture(IDirect3DDevice9*) {}
+inline void ReleasePictures() {}
 #endif
 
 // A test runs: nobody sits in front of the game, so it runs on behind other
@@ -74,6 +84,12 @@ inline bool Running() { return Requested() != Test::None; }
 constexpr int kSecond = 60;
 // An environment variable, empty when it is not set.
 std::wstring Environment(const wchar_t* name);
+// The newest picture presented while pictures are wanted, and its number,
+// which grows by one a picture. False before the first. Any thread.
+void WantPictures(bool wanted);
+bool LatestPicture(picture::Thumb& out, unsigned& serial);
+// With SF4E_SELFTEST_PICTURES naming a folder, a picture goes there as <name>.pgm, to look at.
+void SavePicture(const picture::Thumb& thumb, const char* name);
 // A step's outcome, to the log and the result file.
 void Say(bool pass, const std::string& step, const std::string& detail = {});
 // The run is over: the outcome is written and the game asked to close.

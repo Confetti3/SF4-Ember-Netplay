@@ -32,12 +32,24 @@ std::vector<MenuEntry> ApplicationShell::RoomSetupRows(const ShellView& v,const 
   rows.back().userText=chosen;
   if(chosen){rows.push_back(ConfirmRow("delete-template",loc::T("room.template.delete"),loc::Tf("room.template.delete.detail",templates[createTemplate_].name),can));rows.back().detailText=DetailText::Name;}
  }
+ // The rows as they stand now, kept without opening a room (Room settings has the same row for the room it is in).
+ if(screen=="create"){
+  rows.push_back(TextRow("save-template",loc::T("room.save_template"),"",32,can));
+  rows.back().detail=std::string(loc::T("room.save_template.create_detail"))+"\n"+loc::T("menu.edit_detail");
+ }
  if(screen=="defaults")rows.push_back(preferences_.autoInputDelay?Value("delay",loc::T("settings.input_delay"),loc::T("settings.input_delay.auto"),
   AutoDelayDetail(preferences_.autoDelayStyle)+"\n"+reason,can):
-  Value("delay",loc::T("settings.input_delay"),std::to_string(preferences_.inputDelay),loc::Tf("room.selected_delay.detail",MinimumInputDelay,MaximumInputDelay)+"\n"+reason,can));
+  Value("delay",loc::T("settings.input_delay"),std::to_string(preferences_.inputDelay),loc::Tf("room.selected_delay.detail",SafeInputDelay(preferences_.lowerInputLag),MaximumInputDelay)+"\n"+reason,can));
  // Auto's style, under the delay row while Auto is chosen.
  if(screen=="defaults"&&preferences_.autoInputDelay)
-  rows.push_back(Value("auto-style",loc::T("settings.auto_delay_style"),AutoDelayStyleName(preferences_.autoDelayStyle),loc::T("settings.auto_delay_style.detail"),can));
+  rows.push_back(Value("auto-style",loc::T("settings.auto_delay_style"),AutoDelayStyleName(preferences_.autoDelayStyle),AutoDelayStyleDetail(),can));
+ // The least delay to ask of an opponent, as in a room's Battle setup.
+ // Select goes back to Safe once a number is chosen.
+ if(screen=="defaults"){
+  rows.push_back(Value("opponent-delay",loc::T("room.opponent_delay"),
+   OpponentDelayValue(preferences_.opponentDelay,preferences_.lowerInputLag),OpponentDelayDetail(preferences_.lowerInputLag)+"\n"+reason,can));
+  rows.back().opens=can&&preferences_.opponentDelay!=SafeOpponentDelayChoice;
+ }
  if(screen=="create")rows.push_back(Value("visibility",loc::T("public.visibility"),loc::T(publicRoom?"public.visibility.public":"public.visibility.private"),loc::T("public.visibility_detail"),can));
  // A private room's friends can join it, or are shown only that it is private; the choice goes with Visibility.
  if(screen=="create"&&!publicRoom)rows.push_back(PrivacyRow("privacy",preferences_.roomFriendsHidden,loc::T("room.privacy.detail"),can));
@@ -72,7 +84,11 @@ std::vector<MenuEntry> ApplicationShell::RoomSetupRows(const ShellView& v,const 
   if(!opening)rows.back().hint=loc::T(publicRoom?"public.create":"online.create");
   // Down from the foot of the Rules panel is the button, even where the Room
   // panel beside it reaches lower (a Practice room's has no round time).
-  if(rows.size()>=2)rows[rows.size()-2].down=rows.back().id;}
+  if(rows.size()>=2)rows[rows.size()-2].down=rows.back().id;
+  // Down from the foot of the Room panel is the top of the Rules panel (the
+  // board's Flow), also when a footer row such as Retry saving lies below both.
+  const auto foot=std::find_if(rows.begin(),rows.end(),[](const MenuEntry& e){return e.id=="delay-policy";});
+  if(foot!=rows.end()&&foot+1!=rows.end())foot->down=(foot+1)->id;}
  return rows;
 }
 // Opening Create, and the rows on it that start a room.
@@ -106,6 +122,7 @@ bool ApplicationShell::CreateAdjust(const MenuAction& a) {
   ApplyRoomTemplate((createTemplate_+1+(a.delta>0?1:count))%(count+1)-1);
   return true;
  }
+ if(a.id=="save-template"){if(!a.text.empty())SaveCreateTemplate(a.text);return true;}
  if(a.id=="room-type"){createType_=static_cast<room::RoomType>((std::max)(0,(std::min)(static_cast<int>(room::RoomType::King),static_cast<int>(createType_)+a.delta)));return true;}
  if(a.id=="tables"&&createType_!=room::RoomType::Classic){createArcadeTables_=(std::max)(1,(std::min)(static_cast<int>(room::TableCount),createArcadeTables_+a.delta));return true;}
  if(a.id!="practice-room")return false;
@@ -118,8 +135,7 @@ void ApplicationShell::ApplyRoomTemplate(int index) {
  // A copy: preferences_ is replaced below.
  const auto saved=preferences_.roomTemplates[index];
  auto next=preferences_;
- next.roomName=saved.roomName;next.roomCapacity=saved.capacity;next.roomPublic=saved.isPublic;next.roomDelayPolicy=saved.delayPolicy;next.roomTableCount=saved.tableCount;next.roomWiredOnly=saved.wiredOnly;next.roomMaxPingMs=saved.maxPingMs;next.roomFriendsHidden=saved.friendsHidden;
- (saved.isPublic?next.publicTableRules:next.tableRules)=saved.tables.rules[0];
+ saved.ApplyTo(next);
  if(!next.Valid()){error_=loc::T("error.invalid_value");return;}
  preferences_=std::move(next);preferencesDirty_=true;saveAt_=clock_.Now()+.45;error_.clear();
  createTemplate_=index;createTables_=saved.tables;createPractice_=saved.practice;
@@ -149,6 +165,21 @@ void ApplicationShell::SaveRoomTemplate(const room::Snapshot& room,const std::st
  saved.name=CutUtf8(name,32);saved.roomName=room.name;saved.capacity=room.capacity;saved.isPublic=room.serverOwned;saved.practice=room.practice;saved.delayPolicy=room.delayPolicy;saved.wiredOnly=room.wiredOnly;saved.maxPingMs=room.maxPingMs;saved.friendsHidden=room.friendsHidden;
  saved.tableCount=room.type!=room::RoomType::Classic?static_cast<int>(room::ClassicTableCount):static_cast<int>(room::TablesInPlay(room));
  for(const auto& table:room.tables)if(table.id<room::TableCount){saved.tables.rules[table.id]=table.rules;saved.tables.names[table.id]=table.name;}
+ StoreRoomTemplate(std::move(saved));
+}
+// Create's rows as they are now. A template picked on Create keeps its table names
+// and the rules of any table the rows did not change (CreateTables).
+void ApplicationShell::SaveCreateTemplate(const std::string& name) {
+ const auto& p=preferences_;
+ auto saved=netplay::RoomTemplate::FromCreate(p,createPractice_,CreateTables(p.roomPublic?p.publicTableRules:p.tableRules),CutUtf8(name,32));
+ const auto key=saved.name;
+ StoreRoomTemplate(std::move(saved));
+ // The row now shows the template just saved, tables included (not the one that was picked before).
+ const auto& templates=preferences_.roomTemplates;
+ const auto at=std::find_if(templates.begin(),templates.end(),[&](const netplay::RoomTemplate& t){return t.name==key;});
+ if(at!=templates.end()){createTemplate_=static_cast<int>(at-templates.begin());createTables_=at->tables;}
+}
+void ApplicationShell::StoreRoomTemplate(netplay::RoomTemplate saved) {
  if(!saved.Valid()){error_=loc::T("error.invalid_value");return;}
  auto& templates=preferences_.roomTemplates;
  // The same name is saved over; a new one needs a free place.
