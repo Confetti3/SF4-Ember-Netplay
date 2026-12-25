@@ -44,13 +44,12 @@ class Product:
     repository: str
     archive: str = ""
     preview: tuple[str, int, int] = ("og.jpg", 1200, 630)
-    download: str = "/releases/latest"
 
 
 PRODUCTS = {
     "usf4": Product("ember-emblem.png", "https://github.com/Confetti3/SF4-Ember-Netplay", MAIN.replays),
     "sfxt": Product("sfxt-ember-mark.png", "https://github.com/Ember-Netplay-Org/SFXT-Ember-Netplay",
-                    "https://sfxt-bridge.embernetplay.link/archive/", ("sfxt-wide.jpg", 920, 430), download="/releases"),
+                    "https://sfxt-bridge.embernetplay.link/archive/", ("sfxt-wide.jpg", 920, 430)),
     "sfv": Product("sfv-ember-mark.png", "https://github.com/Confetti3/SFV-Ember", preview=("sfv-wide.png", 1280, 640)),
 }
 SFXT = PRODUCTS["sfxt"]
@@ -149,7 +148,7 @@ def navigation(page, host):
             "card_link": link(host.site + "/me", sfxt=host.site + "/me?game=sfxt"),
             "install_link": link(host.site + "/docs/install", sfxt=host.site + "/sfxt#install", sfv=host.site + "/sfv#install"),
             "guide_link": link(host.site + "/docs/player-guide", sfxt=guide, sfv=sfv_guide),
-            "download_link": link(**{key: product.repository + product.download for key, product in PRODUCTS.items()}),
+            "download_link": github("/releases/latest"),
             "source_link": github(""), "releases_link": github("/releases"), "issues_link": github("/issues"),
             "credits_link": link(PRODUCTS["usf4"].repository + "/blob/HEAD/ATTRIBUTION.md",
                                  sfxt=SFXT.repository + "/blob/main/THIRD_PARTY_NOTICES.md")}

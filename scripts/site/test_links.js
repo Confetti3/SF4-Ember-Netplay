@@ -22,7 +22,7 @@ const UNKNOWN = 'brg_33333333-3333-4333-8333-333333333333';
 const MATCH = 'emt_44444444-4444-4444-8444-444444444444';
 const ROOM = '0123456789abcdef0123456789abcdef';
 const CODE = 'AAAA-BBBB-CCCC';
-const SFXT_DOWNLOAD = 'https://github.com/Ember-Netplay-Org/SFXT-Ember-Netplay/releases';
+const SFXT_DOWNLOAD = 'https://github.com/Ember-Netplay-Org/SFXT-Ember-Netplay/releases/latest';
 const SF4_DOWNLOAD = 'https://github.com/Confetti3/SF4-Ember-Netplay/releases/latest';
 
 function plain(value) {
