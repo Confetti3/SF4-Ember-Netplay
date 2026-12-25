@@ -36,7 +36,11 @@ fn start() -> std::io::Result<()> {
             drop(bootstrap);
             let endpoint = transport::bind_endpoint_with_policy(relay_only).await?;
             helper_log::endpoint::watch(&endpoint, "endpoint");
-            service::run(pipe, endpoint, relay_only).await
+            let options = service::PipeOptions {
+                relay_only,
+                check_clock: launch.check_clock,
+            };
+            service::run(pipe, endpoint, options).await
         })
 }
 

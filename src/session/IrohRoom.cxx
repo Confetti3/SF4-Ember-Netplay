@@ -891,6 +891,7 @@ void IrohRoom::Poll() {
 					event.at("stage").get<std::string>(), event.at("stalled_ms").get<std::uint64_t>());
 				continue;
 			}
+			if (type == "clock_report") { LogClockReport(event); continue; }  // once per helper run: no epoch
 			if (type == "stopped") {
 				CloseAllGames();
 				Fail("helper_stopped");

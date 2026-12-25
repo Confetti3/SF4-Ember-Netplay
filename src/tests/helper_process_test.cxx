@@ -307,6 +307,9 @@ static void CommandLineCases() {
     EXPECT(HelperCommandLine(executable, pipe, true, logs) == plain + L" --relay-only --log-dir \"" + logs + L"\"");
     EXPECT(HelperCommandLine(executable, pipe, false, L"C:\\a\"b") == plain);
     EXPECT(HelperCommandLine(executable, pipe, false, logs + L"\\") == plain);
+    EXPECT(HelperCommandLine(executable, pipe, false, {}, true) == plain + L" --check-clock");
+    EXPECT(HelperCommandLine(executable, pipe, true, logs, true) ==
+        plain + L" --relay-only --log-dir \"" + logs + L"\" --check-clock");
 }
 
 // The helper writes sf4-net.log to the folder it is given, and says there
