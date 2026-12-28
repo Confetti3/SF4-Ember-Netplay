@@ -71,8 +71,8 @@ class Guide:
 
 def collect(src):
     """The guides of the checkout at `src`, in the wiki's order, each without its own title line."""
-    known = {path: (title, section) for path, title, section in wiki.PAGES}
-    rank = {path: at for at, (path, _, _) in enumerate(wiki.PAGES)}
+    known = {page.path: (page.title, page.section) for page in wiki.PAGES}
+    rank = {page.path: at for at, page in enumerate(wiki.PAGES)}
     paths = ["README.md"] + sorted(path.relative_to(src).as_posix() for path in (src / "docs/guides").glob("*.md"))
     guides = []
     for path in sorted((p for p in paths if p == "README.md" or wiki.is_guide(p)), key=lambda p: rank.get(p, len(rank))):
