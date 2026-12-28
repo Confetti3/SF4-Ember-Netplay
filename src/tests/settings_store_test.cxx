@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <functional>
 #include <iterator>
+#include <thread>
 
 #include "test_support.hxx"
 #include "temp_root.hxx"
@@ -722,6 +723,21 @@ int main() {
     CHECK(fresh.LoadLauncher(result, error) && result.empty());
     CHECK(fresh.LoadOverlay(result, error) && result.empty());
     CHECK(!SettingsStore(L"").LoadLauncher(result, error));
+
+    // A read that meets the lock for a moment waits it out: the game's start
+    // read of the saved settings gave up, left the pads and preferences on
+    // defaults for the session, and the next save wrote those over the file.
+    {
+        const auto briefPath = root / L"brief-lock";
+        SettingsStore briefStore(briefPath.wstring());
+        CHECK(briefStore.SaveLauncher({{"displayName", "Held"}}, error));
+        HANDLE held = CreateFileW((briefPath / L"settings.lock").c_str(), GENERIC_READ | GENERIC_WRITE,
+            0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        CHECK(held != INVALID_HANDLE_VALUE);
+        std::thread release([&] { Sleep(200); CloseHandle(held); });
+        CHECK(briefStore.LoadLauncher(result, error) && result["displayName"] == "Held");
+        release.join();
+    }
 
     // Hold the cross-process lock while the UI submits many edits. They remain
     // bounded in one pending slot; releasing the lock lets the latest one save.

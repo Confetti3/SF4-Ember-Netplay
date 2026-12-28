@@ -7,6 +7,9 @@
 #include "../sf4e/sf4e__Overlay.hxx"
 #include "../sf4e/sf4e__OverlayPrefs.hxx"
 #include "../netplay/ControllerRestore.hxx"
+#include "../netplay/PlayerPreferences.hxx"
+#include "../netplay/SettingsStore.hxx"
+#include "../common/ButtonLayoutJson.hxx"
 #include <windows.h>
 #include <atomic>
 #include <chrono>
@@ -162,6 +165,36 @@ int main() {
         CHECK(loaded.deviceIdx == defaults.deviceIdx && loaded.deviceType == 3);
         CHECK(loaded.deviceIdentity && loaded.deviceIdentity->guid.empty() && loaded.deviceIdentity->serial == "s" &&
             loaded.deviceIdentity->path.empty() && loaded.deviceIdentity->name == "Saved pad");
+        prefs::UseDirectoryForTest({});
+        std::error_code ignored;
+        std::filesystem::remove_all(directory, ignored);
+    }
+    {
+        // The start read of the settings failed (here settings.lock stays held
+        // past the store's wait), so the preferences are defaults: their next
+        // save is refused, and the saved button layouts and setups stay on disk.
+        namespace prefs = sf4e::OverlayPrefs;
+        const auto directory = std::filesystem::temp_directory_path() /
+            (L"sf4e-start-read-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+        std::filesystem::create_directories(directory);
+        const std::vector<sf4e::gamepads::StoredLayout> layouts = {{{"guid", "serial", "path", "Pad"}, sf4e::gamepads::DefaultLayout, 1234}};
+        sf4e::netplay::SettingsStore store(directory.wstring());
+        std::string error;
+        CHECK(store.SaveLauncher({{"buttonLayouts", sf4e::gamepads::LayoutsToJson(layouts)}, {"controllerMappings", {{"guid", "mapping"}}}}, error));
+        prefs::UseDirectoryForTest(directory.wstring());
+        prefs::StartPersistence();
+        HANDLE lock = CreateFileW((directory / L"settings.lock").c_str(), GENERIC_READ | GENERIC_WRITE,
+            0, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        CHECK(lock != INVALID_HANDLE_VALUE);
+        nlohmann::json saved;
+        CHECK(!prefs::LoadPlayerSettings(saved, error));
+        CloseHandle(lock);
+        const sf4e::netplay::PlayerPreferences defaults;
+        CHECK(prefs::QueuePlayerPreferences(defaults) == 0 && !prefs::SavePlayerPreferences(defaults));
+        prefs::StopPersistence();
+        CHECK(store.LoadLauncher(saved, error));
+        CHECK(sf4e::gamepads::ReadLayouts(saved, [](unsigned, sf4e::gamepads::LayoutLoadError) {}) == layouts);
+        CHECK(saved["controllerMappings"]["guid"] == "mapping");
         prefs::UseDirectoryForTest({});
         std::error_code ignored;
         std::filesystem::remove_all(directory, ignored);

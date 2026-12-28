@@ -174,8 +174,11 @@ static void InventoryProjection() {
     ps.pad.type = Type::PS5; ps.pad.identity = {"guid", "serial", "path", "DualSense"};
     ps.state.buttons[static_cast<unsigned>(Button::South)] = true;
     input::Device gameplay; gameplay.type = input::PadXInput; gameplay.identity = ps.pad.identity;
+    // The game's own table reaches the row: its function on R3 keeps the automatic Training controls button off it.
+    ps.game[AutoControlsButton] = 0x2000;
     auto pads = inventory.Build(Layer::Active, {ps}, {}, {}, gameplay, ps.pad.identity, true);
     CHECK(pads.size() == 1 && pads[0].id == 1 && pads[0].gameplay && pads[0].picture == "controller_playstation5");
+    CHECK(pads[0].game == ps.game && ResolvedBound(pads[0])[TrainingControlsButton] == -1);
     CHECK(pads[0].brand == PromptBrand(Brand::PlayStation, PlayStationArt::PS5) && pads[0].held == std::vector<std::string>({"A"}));
     // Held as the game reads it: the touchpad also holds the button it copies.
     PadFrame touch = ps; touch.state = {}; touch.state.extras[static_cast<unsigned>(Extra::Touchpad)] = true;

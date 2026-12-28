@@ -333,6 +333,23 @@ void TrainingButtonRows() {
     Check(LastLayout(h).bound[TrainingControlsButton] == BoundAuto, "Clear changed the Training controls button");
     SetMenuEntriesProbe({}); SetMenuStatusProbe({});
 }
+// A function of the game's own on R3, set on its button screen: the automatic Training controls button reads Off, R3 in
+// use, and is R3 again once the game gives R3 nothing.
+void AutomaticControlsAndGameFunction() {
+    Harness h; std::vector<MenuEntry> rows;
+    SetMenuEntriesProbe([&](const std::vector<MenuEntry>& r) { rows = r; });
+    const auto controls = [&] {
+        const auto at = std::find_if(rows.begin(), rows.end(), [](const MenuEntry& e) { return e.id == "training-controls"; });
+        Check(at != rows.end(), "Training controls row missing"); return at->value;
+    };
+    Prepare(h);
+    const auto r3 = LayoutButtonNames(h.view.pads[0], h.view.preferences.buttonPrompts)[AutoControlsButton];
+    h.view.pads[0].game[AutoControlsButton] = 0x2000; h.Frame();
+    Check(controls() == loc::Tf("button_layout.auto_off", r3), "Automatic took R3 from the game's own function");
+    h.view.pads[0].game = {}; h.Frame();
+    Check(controls() == loc::Tf("button_layout.auto_on", r3), "Automatic did not take a free R3");
+    SetMenuEntriesProbe({});
+}
 }
 // Preferences that cannot be sent end in Save failed, never in Saving... for good.
 void InvalidPreferencesSaveFailed() {
@@ -346,4 +363,4 @@ void InvalidPreferencesSaveFailed() {
     Check(PadLogHas(h.actions.back(), "settings not saved: invalid display name length"), "The invalid check was not logged");
     SetMenuStatusProbe({});
 }
-void ButtonLayoutJourneys() { RedFocusAndCaptureRows(); LayoutAssignPresetReset(); LayoutEditorWarningRoom(); LayoutRoom(); LayoutCancelsAndEdges(); WizardLayoutEntry(); TargetNavigation(); GuidFallbackEdit(); MenuButtonRows(); ExtraButtonRows(); TrainingButtonRows(); InvalidPreferencesSaveFailed(); }
+void ButtonLayoutJourneys() { RedFocusAndCaptureRows(); LayoutAssignPresetReset(); LayoutEditorWarningRoom(); LayoutRoom(); LayoutCancelsAndEdges(); WizardLayoutEntry(); TargetNavigation(); GuidFallbackEdit(); MenuButtonRows(); ExtraButtonRows(); TrainingButtonRows(); AutomaticControlsAndGameFunction(); InvalidPreferencesSaveFailed(); }

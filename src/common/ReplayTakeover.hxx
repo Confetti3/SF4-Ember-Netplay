@@ -29,6 +29,27 @@ struct Plan {
 	int side = 0;
 	Other other = Other::FollowReplay;
 };
+// Battle flows (Dimps::Game::Battle::System::BattleFlow) the replay code
+// reads; sf4e__ReplayPlayback.cxx checks they agree. kFlowNone is no flow, from
+// System::restart (requestRoundStart) to the round's start.
+constexpr int kFlowNone = -1, kFlowReady = 1, kFlowFight = 2, kFlowBattleStart = 10, kFlowMatchStart = 12, kFlowRoundStart = 14;
+// Whether the battle is setting a round up: no flow, the battle's, the
+// match's or the round's start, or the round's call, where the recorder
+// starts playing the round (Flow::StartReplayForRound). A takeover's round is
+// in the fight or held at its finish, never in one of these.
+inline bool RoundSetUp(int flow) {
+	return flow == kFlowNone || flow == kFlowBattleStart || flow == kFlowMatchStart || flow == kFlowRoundStart || flow == kFlowReady;
+}
+// The phase a takeover goes on in before a battle update, from the one it is
+// in, whether the battle is in its fight, and the battle's flow. A takeover's
+// round ends at its knockout or time and is held there. A round set up under
+// a takeover ends it: the game's own Restart from the replay's pause menu
+// starts the replay over without the battle start that ends one, and the new
+// round plays as recorded.
+inline Phase PhaseBefore(Phase phase, bool fight, int flow) {
+	if (phase == Phase::Off || RoundSetUp(flow)) return Phase::Off;
+	return phase == Phase::Playing && !fight ? Phase::RoundOver : phase;
+}
 // What a takeover command does (ReplayTransport.hxx: StepOf), decided in the
 // phase the command was taken in.
 enum class Step : std::uint8_t { TakePlayer1, TakePlayer2, Retry, BackToReplay, CycleOther };

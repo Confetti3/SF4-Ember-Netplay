@@ -127,7 +127,9 @@ static void TestSpeechCrashRecovery() {
 
 static void TestExitCodeNames() {
 	CHECK(std::string(ExitCodeName(0)) == "clean exit");
-	CHECK(std::string(ExitCodeName(1)).find("GGPO assertion") != std::string::npos);
+	// Code 1 is any error exit, so the log may not name a GGPO assertion as its cause.
+	CHECK(std::string(ExitCodeName(1)).find("exit(1)") == 0);
+	CHECK(std::string(ExitCodeName(1)).find("how a GGPO assertion") == std::string::npos);
 	CHECK(std::string(ExitCodeName(3)) == "abort()");
 	CHECK(std::string(ExitCodeName(0xC0000005u)) == "access violation");
 	CHECK(std::string(ExitCodeName(0xC0000006u)).find("in-page error") == 0);
@@ -155,6 +157,18 @@ static void TestExitCodeNames() {
 	CHECK(!IsCrashExit(0xC0000135u));
 	CHECK(IsCrashExit(255));
 	CHECK(std::string(ExitCodeName(255)).find("fatal runtime error") != std::string::npos);
+}
+
+static void TestCostumePhysicsFault() {
+	// The two faults the hair and cloth loader left in reports (EMBER-102, EMBER-132).
+	CHECK(IsCostumePhysicsFault(0xC0000005u, 0x6722CAu));
+	CHECK(IsCostumePhysicsFault(0xC0000005u, 0x6722E1u));
+	// Only inside collectChain, and only an access violation.
+	CHECK(IsCostumePhysicsFault(0xC0000005u, 0x6721F0u));
+	CHECK(!IsCostumePhysicsFault(0xC0000005u, 0x6721EFu));
+	CHECK(!IsCostumePhysicsFault(0xC0000005u, 0x672330u));
+	CHECK(!IsCostumePhysicsFault(0xC0000374u, 0x6722CAu));
+	CHECK(!IsCostumePhysicsFault(0xC0000005u, 0));
 }
 
 static void TestStartFailureClassification() {
@@ -605,6 +619,7 @@ int main() {
 	TestRingKeepsTheLastLinesInOrder();
 	TestRingCutsLongLines();
 	TestExitCodeNames();
+	TestCostumePhysicsFault();
 	TestSpeechEngineModules();
 	TestSpeechCrashMarker();
 	TestSpeechCrashRecovery();

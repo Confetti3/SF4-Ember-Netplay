@@ -42,3 +42,4 @@ void DeveloperSelectors();
 void SelectorRandomTile();
 void V2AuditJourneys();
 void SettingsJourneys();
+void MenuWalkPlaysTheRoom();

@@ -204,7 +204,7 @@ input::TrainingButtons TrainingButtonsFor(int deviceType, int deviceIndex) {
         if (deviceType == input::PadXInput) buttons[TrainingControlsButton] = {input::xinput::RS, "R3"};
         return buttons;
     }
-    const auto bound = ResolveBound(pad->bound, pad->table);
+    const auto bound = ResolvedBound(*pad);
     for (unsigned action = 0; action < BoundActionCount; ++action) {
         if (!InGroup(action, BoundGroup::Training)) continue;
         auto& button = buttons[action];
@@ -219,7 +219,7 @@ namespace {
 // (ShellView::CanEditRoomSettings), read from the gates and the controller now.
 bool CanEditRoomSettingsNow() {
     const auto session = runtime->controller.GetSnapshot();
-    return CurrentGates().canEditPreferences || netplay::RoomSettingsOpen(session.room, session.match);
+    return CurrentGates().canEditPreferences || netplay::RoomSettingsOpen(session.room, session.match, WatchedGameNow().Active());
 }
 }
 

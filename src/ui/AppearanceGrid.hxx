@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cstddef>
+#include <string>
 #include <vector>
 namespace sf4e { namespace ui {
 // How the costume, colour and Ultra grids (AppearanceGallery) lay their cards out:
@@ -66,3 +67,18 @@ inline int GalleryColor(const std::vector<int>& colors, int worn) {
     return colors.empty() ? 0 : colors.front();
 }
 } }
+
+// The arc a motion is drawn along, in radians on the screen (y down: 0 is
+// forward, pi / 2 down, pi back). It follows the stick, so it starts where
+// the stick starts and ends where the stick ends: a quarter circle forward
+// (236) from down to forward, one back (214) from down to back, a half circle
+// back (63214) from forward through down to back; any other motion (360) is a
+// full circle from down, the forward way, stopping short of closing it.
+struct MotionArc { float begin, end; };
+inline MotionArc ArcOfMotion(const std::string& token) {
+    const float pi = 3.14159265f;
+    if (token == "236") return {pi / 2, 0.f};
+    if (token == "214") return {pi / 2, pi};
+    if (token == "63214") return {0.f, pi};
+    return {pi / 2, pi / 2 - 1.8f * pi};
+}

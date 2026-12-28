@@ -29,6 +29,7 @@ So (`sf4e__ReplayTakeover.cxx`):
 - **Retry:** load the save and stop the recorder again.
 - **Back to the replay:** load the save and leave the recorder playing. The save is then freed.
 - **Round over:** the first update out of the fight (a knockout or time) ends the takeover's round. The battle is held there with the freeze bit, so the game's round result, the next round and the end of the battle never run on a fight that no longer matches its recording.
+- **The game's Restart:** the replay's pause menu Restart starts the replay over (`System::restart`) without a battle start. A round set up under a takeover (no flow, then the battle's, match's or round's start or the round's call) ends it, and the hold at the round's end goes with it, so the new round plays as recorded (`takeover::PhaseBefore`).
 - **Speed:** `replaytransport::Decide` gives a takeover its own route, `Takeover`. It always runs at 1x and ignores the game's Select half speed. The transport resets each time the takeover's phase changes, as it does at a round's start, so the replay plays on at 1x afterwards. A camera jump asked for during a takeover is dropped, and one under way ends.
 - **One save:** the takeover's save sits beside the snapshot ring, about 90 memento claims next to the ring's budget, so Retry is always exact. The battle's close frees it, and "Play again" reclaims it.
 

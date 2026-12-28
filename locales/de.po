@@ -78,6 +78,9 @@ msgstr "Spiel mit Fehler beendet. Launcher-Log prüfen (%APPDATA%\\sf4e\\logs\\l
 msgid "launcher.steam_runs_as_admin"
 msgstr "Das Spiel konnte Steam nicht erreichen, weil Steam als Administrator läuft. Beenden Sie Steam, starten Sie es normal neu und versuchen Sie es erneut. Ember als Administrator zu starten geht auch, dann werden aber keine Updates installiert."
 
+msgid "launcher.start_blocked"
+msgstr "Windows oder Ihr Virenschutz hat den Start des Spiels verhindert. Erlauben Sie den Ember-Ordner und den Spielordner im Virenschutz und versuchen Sie es erneut. Die Fehlernummer steht im Launcher-Log unter %APPDATA%\\sf4e\\logs\\launcher.log."
+
 msgid "launcher.game_crashed"
 msgstr "Das Spiel ist abgestürzt. Um bei der Behebung zu helfen, wählen Sie unten Diesen Bericht senden. Oder senden Sie die Dateien aus %APPDATA%\\sf4e\\logs selbst."
 
@@ -7133,6 +7136,9 @@ msgstr "Das Spiel ist abgestürzt. Bitte die Dateien aus %APPDATA%\\sf4e\\logs (
 
 msgid "launcher.game_crashed_sending"
 msgstr "Das Spiel ist abgestürzt. Problemberichte senden ist eingeschaltet, daher wird der Bericht gesendet, mit dem kleinen Dump, wenn der Absturz einen geschrieben hat. Die Dateien liegen auch in %APPDATA%\\sf4e\\logs."
+
+msgid "launcher.costume_files_crashed"
+msgstr "Das Spiel ist beim Laden der Haar- und Stoffphysik eines Kämpfers abgestürzt. Die Dateien dieses Kostüms passen nicht zueinander, meist wegen einer Kostüm-Mod. Entfernen Sie Ihre Kostüm-Mods oder installieren Sie sie neu, oder überprüfen Sie die Spieldateien in Steam."
 
 msgid "launcher.start_failed_sending"
 msgstr "Spielstart oder Injection fehlgeschlagen. Problemberichte senden ist eingeschaltet, daher wird der Bericht gesendet. Das Launcher-Log liegt in %APPDATA%\\sf4e\\logs."

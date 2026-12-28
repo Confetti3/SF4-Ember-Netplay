@@ -34,6 +34,14 @@ inline ButtonLayout FightFunctions(ButtonLayout layout) {
     for (auto& mask : layout) mask &= FightMask;
     return layout;
 }
+// What a slot holds for a layout: a button the layout gives no fight function
+// keeps what the game's own table gives it outside them (the game's Training
+// functions on a stick click, say). A fight function on the button replaces
+// that: the slot then holds the layout's mask alone.
+inline ButtonLayout WithGameFunctions(ButtonLayout layout, const ButtonLayout& game) {
+    for (std::size_t i = 0; i < layout.size(); ++i) if (!layout[i]) layout[i] = game[i] & ~FightMask;
+    return layout;
+}
 // Ember's own actions a player binds to a layout button by pressing it on the
 // button layout page: confirm and go back in Ember's menus; record, play,
 // reset and save the position, and the controls' own button in Training. The
@@ -45,9 +53,10 @@ enum BoundAction : unsigned { MenuConfirmButton, MenuBackButton, TrainingRecordB
 enum class BoundGroup : unsigned { Menu, Training, Count };
 // Automatic, a binding only Training's controls button holds by default
 // (BoundActionInfo::unset): it is R3 (the right stick click, as the controls
-// always opened) while the layout gives R3 no fight function and no other
-// Training action has it, else off (ResolveBound). A button or -1 (off) the
-// player chooses is explicit and always wins.
+// always opened) while R3 has no function in the fight, the layout's or the
+// game's own (WithGameFunctions), and no other Training action has it, else
+// off (ResolveBound). A button or -1 (off) the player chooses is explicit and
+// always wins.
 constexpr int BoundAuto = -2, AutoControlsButton = 9;
 // Each action's key in a saved layout, its group, and its binding when the
 // layout holds none.
@@ -85,9 +94,9 @@ inline bool ValidBoundButtons(const BoundButtons& bound) {
 inline std::uint32_t LayoutButtonMask(int index, const ListedButtons& has = AllLayoutButtons) {
     return index >= 0 && index < static_cast<int>(LayoutBits.size()) && has[index] ? std::uint32_t(1) << LayoutBits[index] : 0;
 }
-// The bindings with automatic resolved against the layout's fight table: R3
-// for the controls while R3 attacks nothing and no other Training action is
-// on it, else off. Everything else is as stored.
+// The bindings with automatic resolved against the table the slot holds
+// (WithGameFunctions): R3 for the controls while R3 does nothing there and no
+// other Training action is on it, else off. Everything else is as stored.
 inline BoundButtons ResolveBound(BoundButtons bound, const ButtonLayout& table) {
     if (bound[TrainingControlsButton] == BoundAuto) {
         bool free = table[AutoControlsButton] == 0;
@@ -101,8 +110,8 @@ inline BoundButtons ResolveBound(BoundButtons bound, const ButtonLayout& table) 
 // Training action, automatic resolved) do nothing in the fight there, so a
 // press records, plays, resets, saves or opens the controls and never attacks
 // too, and the game never takes it. Everywhere else they keep what the layout
-// gives them. Automatic never takes an attack away; a player who chose a
-// Training button on an attack gets what they chose.
+// gives them. Automatic never takes an attack or a function of the game's
+// away; a player who chose a Training button on one gets what they chose.
 inline ButtonLayout TrainingTable(ButtonLayout table, const BoundButtons& stored) {
     const auto bound = ResolveBound(stored, table);
     for (unsigned action = 0; action < BoundActionCount; ++action)

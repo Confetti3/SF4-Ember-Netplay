@@ -31,8 +31,9 @@ namespace transport = sf4e::replaytransport;
 using transport::Command;
 using transport::Device;
 
-static_assert(transport::kFlowReady == rSystem::BF__READY && transport::kFlowFight == rSystem::BF__FIGHT &&
-	transport::kFlowRoundStart == rSystem::BF__ROUND_START, "ReplayTransport.hxx flows differ from the native ones");
+static_assert(sf4e::takeover::kFlowReady == rSystem::BF__READY && sf4e::takeover::kFlowFight == rSystem::BF__FIGHT &&
+	sf4e::takeover::kFlowBattleStart == rSystem::BF__BTL_START && sf4e::takeover::kFlowMatchStart == rSystem::BF__MATCH_START &&
+	sf4e::takeover::kFlowRoundStart == rSystem::BF__ROUND_START, "ReplayTakeover.hxx flows differ from the native ones");
 static_assert(transport::kPauseOrHold == rSystem::SSF_PAUSE_OR_HOLD && transport::kReplayFreeze == rSystem::SSF_REPLAY_FREEZE,
 	"ReplayTransport.hxx simulation flags differ from the native ones");
 static_assert(transport::kRecorderPlaying == sf4e::replay::RecorderPlaying && transport::kRounds == sf4e::replay::kStreams &&
@@ -68,7 +69,7 @@ std::shared_ptr<const sf4e::replaylane::Lanes> s_lanes;
 namespace camera = sf4e::training::camera;
 using fSystem = sf4e::Game::Battle::System;
 
-// Snapshots of the replay as it plays, one when the controls take it over and then one each s_snaps.Every() frames, so a
+// Snapshots of the replay while the video editor is open, one as it opens and then one each s_snaps.Every() frames, so a
 // jump back loads the nearest one before the frame and plays on from it. The memento guard's ownership table holds
 // about 2000 payloads and a state takes 86 to 90 (the 24th snapshot ran it out, 52 seconds into a fight), so the ring is
 // judged by the claims it holds, not by a count (ReplaySnapshotRing.hxx); when it is full every other one of a round is
@@ -149,11 +150,15 @@ void Cadence::Run() {
 	const sf4e::replay::Recorder* recorder = sf4e::replayplayback::OfflineRecorder();
 	context.recorderMode = recorder ? recorder->mode : sf4e::replay::RecorderStopped;
 	context.takeover = sf4e::replaytakeover::GetPhase();
+	// A takeover that ended (Back to the replay, the game's Restart) leaves the hold at its round's end behind.
+	// After the game's Restart the recorder plays nothing until the round's call, so this comes before the playback check.
+	if (context.takeover == sf4e::takeover::Phase::Off && s_takeoverSeen != sf4e::takeover::Phase::Off) *rSystem::GetSimulationFlags(system) &= ~static_cast<DWORD>(transport::kReplayFreeze);
 	if (!context.netplay && context.recorderMode == transport::kRecorderPlaying)
 		context.training = (system->*rSystem::publicMethods.GetGameMode)() == Dimps::Game::Battle::GAMEMODE_TRAINING;
 	if (!transport::Playback(context)) {
 		// Netplay, Versus, Training: the game's function and nothing else.
 		if (s_view.playback) Leave();
+		s_takeoverSeen = context.takeover;
 		camera::Phone().SetTotal(0);
 		if (camera::Phone().GetSeek() != camera::Seek::None) camera::Phone().ClearGoal();
 		NoteRoute(-1, "the game's (no replay playing)");
@@ -202,12 +207,7 @@ void Cadence::Run() {
 	if (route == transport::Route::Takeover) { int dropped = 0; phone.TakeSeek(dropped); phone.ClearGoal(); }
 	// A loop plays the span from the picked key to the next over and over: at its end the playback jumps to its start.
 	if (route == transport::Route::Transport && !context.exporting && recorder && phone.GetSeek() == camera::Seek::None && !s_transport.Paused()) {
-		const camera::Settings now = phone.Get();
-		const int n = static_cast<int>(now.keys.size());
-		if (now.loop && now.selected >= 0 && n >= 2) {
-			const int a = now.keys[now.selected < n - 1 ? now.selected : now.selected - 1].frame, b = now.keys[now.selected < n - 1 ? now.selected + 1 : now.selected].frame;
-			if (b > a && (phone.Frame() >= b || phone.Frame() < a)) phone.AskSeek(a, true);
-		}
+		phone.AskLoop(phone.Frame());
 	}
 	{ const Snap* first = recorder ? s_snaps.Earliest(recorder->round) : nullptr; phone.SetFloor(first ? first->frame : 0); }
 	int want = 0; bool play = false;
@@ -341,8 +341,8 @@ void sf4e::replayplayback::BeforeUpdate(Dimps::Game::Battle::System* system) {
 		phone.SetSeek(camera::Seek::Forward);
 		return;
 	}
-	// Only under Ember's controls, where the player is scrubbing; an export plays untouched.
-	if (!s_view.armed || s_snapsBroken || phone.GetSeek() != camera::Seek::None) return;
+	// Only under Ember's controls and while the video editor is open (the game shows an icon at each save); an export plays untouched.
+	if (!s_view.armed || s_snapsBroken || phone.GetSeek() != camera::Seek::None || !phone.Editing()) return;
 	const int frame = rSystem::GetNumFramesSimulated_FixedPoint(system)->integral;
 	if (frame < 0) return;
 	s_snaps.DropUnusable(FreeSnap);

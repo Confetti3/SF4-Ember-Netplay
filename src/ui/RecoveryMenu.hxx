@@ -49,11 +49,13 @@ inline void OfferFoundUpdate(GameMenu& menu,const platform::ServiceSnapshot& sta
 // The left column of the launch window (Recovery.dc.html): why it opened, or
 // the latest service result; the focused row's words in a box; and while an
 // update is fetched its bar and checks (Update.dc.html: found, verified,
-// installed). The rows are the cards on the right.
-inline void DrawRecoveryPane(const platform::ServiceSnapshot& state,const std::string& status,Tone tone,const MenuEntry* row) {
+// installed). The rows are the cards on the right. A known cause leads, in
+// its own colour whatever the status's tone.
+inline void DrawRecoveryPane(const platform::ServiceSnapshot& state,const std::string& status,Tone tone,const MenuEntry* row,const char* cause=nullptr) {
     const float s=Scale();
     const auto& c=v2::Colors();
     auto* d=ImGui::GetWindowDrawList();
+    if(cause){v2::Paragraph(cause,18*s,c.text);ImGui::Dummy(ImVec2(0,8*s));}
     if(!status.empty())v2::Paragraph(status,18*s,tone==Tone::Success||tone==Tone::Pending?ImGui::ColorConvertFloat4ToU32(ToneColor(tone)):c.text);
     // A box of words under a muted heading, on the frame's ground.
     const auto box=[&](const char* id,const std::string& heading,const std::string& words,DetailText kind){
@@ -127,9 +129,11 @@ inline void DrawRecoveryPane(const platform::ServiceSnapshot& state,const std::s
 // a reader from the "What's new" row.
 // `report` adds the crash report's rows after Retry: Send this report, which
 // opens its preview, and Always send, confirmed with Cancel first; or one row
-// saying how the report went.
+// saying how the report went. `cause`, when the crash's cause is known, leads
+// the status above whichever message shows.
 inline RecoveryChoice DrawRecoveryMenu(GameMenu& menu,const platform::ServiceSnapshot& state,const std::string& message,bool updates,
-    Tone messageTone=Tone::Error,bool canStart=false,bool serviceNewer=true,ChannelPick* channelPick=nullptr,const RecoveryReport& report={}) {
+    Tone messageTone=Tone::Error,bool canStart=false,bool serviceNewer=true,ChannelPick* channelPick=nullptr,const RecoveryReport& report={},
+    const char* cause=nullptr) {
     if(channelPick)channelPick->Settle(state.channel,state.pending);
     std::vector<MenuEntry> rows;
     // A row that waits while the worker is busy: the status line and the bar
@@ -189,7 +193,7 @@ inline RecoveryChoice DrawRecoveryMenu(GameMenu& menu,const platform::ServiceSna
     const std::string windowName=std::string(loc::T("recovery.window"))+"###EmberRecovery";
     ImGui::Begin(windowName.c_str(),nullptr,ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoScrollWithMouse|ImGuiWindowFlags_NoNavInputs);
     const bool service=!state.message.empty()&&(serviceNewer||message.empty());
-    const std::string& status=service?state.message:message;
+    const std::string& shown=service?state.message:message;
     const Tone tone=service?(state.pending?Tone::Pending:state.succeeded?Tone::Success:Tone::Error):
         !message.empty()?messageTone:state.pending?Tone::Pending:Tone::Neutral;
     // The words and the update's progress on the left, the rows as cards on
@@ -199,9 +203,10 @@ inline RecoveryChoice DrawRecoveryMenu(GameMenu& menu,const platform::ServiceSna
     const bool column=!v2::Narrow(width,s)&&width-2*v2::SideMargin(width,s)>=820*s;
     menu.paneLeft=menu.customDetail=true;menu.backdrop=false;menu.listWidth=520.f;
     for(auto& row:rows)row.valueHighlighted=row.id=="install"||(row.id=="retry"&&!updates);
-    const auto action=menu.Draw(updates?loc::T("updates.title"):loc::T("recovery.title"),rows,column?"":status.c_str(),[&](const std::string& id){
+    const std::string hint=column?std::string():cause?std::string(cause)+"\n\n"+shown:shown;
+    const auto action=menu.Draw(updates?loc::T("updates.title"):loc::T("recovery.title"),rows,hint.c_str(),[&](const std::string& id){
         const auto row=std::find_if(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==id;});
-        DrawRecoveryPane(state,status,tone,row==rows.end()?nullptr:&*row);
+        DrawRecoveryPane(state,shown,tone,row==rows.end()?nullptr:&*row,cause);
     },1,{},{},false,100,tone);
     ImGui::End();
     if(action.kind==MenuAction::Close)return RecoveryChoice::Close;

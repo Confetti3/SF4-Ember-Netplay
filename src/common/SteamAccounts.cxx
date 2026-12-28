@@ -84,7 +84,7 @@ std::uint32_t MostRecentAccount(const std::string& loginUsersVdf) {
 	return 0;
 }
 
-AccountSaves SaveFolders(const std::vector<fs::path>& clients, std::uint32_t registryActive, bool launched) {
+AccountSaves SaveFolders(const std::vector<fs::path>& clients, std::uint32_t gameAccount, std::uint32_t registryActive, bool launched) {
 	AccountSaves found;
 	for (const auto& client : clients) {
 		const fs::path userdata = client / L"userdata";
@@ -102,8 +102,11 @@ AccountSaves SaveFolders(const std::vector<fs::path>& clients, std::uint32_t reg
 			const fs::path saves = SavesIn(userdata / std::to_wstring(account));
 			return std::find(found.saves.begin(), found.saves.end(), saves) != found.saves.end() ? saves : fs::path();
 		};
-		found.active = has(registryActive);
-		if (found.active.empty() && launched) found.active = has(MostRecentAccount(ReadText(client / L"config" / L"loginusers.vdf")));
+		if (gameAccount) found.active = has(gameAccount);
+		else {
+			found.active = has(registryActive);
+			if (found.active.empty() && launched) found.active = has(MostRecentAccount(ReadText(client / L"config" / L"loginusers.vdf")));
+		}
 		break;
 	}
 	return found;

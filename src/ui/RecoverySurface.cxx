@@ -5,6 +5,7 @@
 #include "SelectionArt.hxx"
 #include "Theme.hxx"
 #include "V2.hxx"
+#include "../common/CrashReport.hxx"
 #include "../common/Localization.hxx"
 #include "../platform/ApplicationServices.hxx"
 #include "../platform/Utf8.hxx"
@@ -107,6 +108,9 @@ bool RunRecovery(std::string message, std::wstring& gameDirectory, bool updates,
     ProblemReportPanel reportPanel; bool reportOpen = false;
     const bool offerOnly = crash && !services.ReportCrash(*crash, reports::AutomaticCrash::Consent::Existing);
     bool sendingShown = false;
+    // A crash whose cause is known names it above whatever message shows.
+    const char* cause = crash && crash->exceptionCode && crash->address &&
+        sf4e::crash::IsCostumePhysicsFault(*crash->exceptionCode, *crash->address) ? loc::T("launcher.costume_files_crashed") : nullptr;
     if (updates) services.Request(platform::ServiceAction::CheckUpdates);
     launcher::InstallOfferGate offerGate(updates ? offer : std::nullopt);
     bool quit = false, retry = false;
@@ -175,7 +179,7 @@ bool RunRecovery(std::string message, std::wstring& gameDirectory, bool updates,
             if (intent.service==platform::ServiceAction::SendReport) services.SendReport(intent.submission);
             else if (intent.service==platform::ServiceAction::CancelReport) services.Cancel();
             if (intent.close) reportOpen=false;
-        } else choice=DrawRecoveryMenu(menu,state,message,updates,messageTone,canStart,serviceNewer,&channelPick,reportView);
+        } else choice=DrawRecoveryMenu(menu,state,message,updates,messageTone,canStart,serviceNewer,&channelPick,reportView,cause);
         switch(choice) {
         case RecoveryChoice::Report:
             if (crash && services.PrepareCrashReport(*crash)) { reportOpen=true; reportPanel.Open(services.Snapshot().reporting.preparation); }

@@ -7,7 +7,8 @@ namespace sf4e { namespace netplay {
 
 // Shared launcher/overlay storage. These are filesystem operations: call from
 // startup or a settings worker, never from a networking/simulation callback.
-// A busy writer fails without waiting; the caller may retain and retry a save.
+// A busy lock is waited out for up to half a second, then the call fails; the
+// caller may retain and retry a save.
 class SettingsStore {
 public:
     explicit SettingsStore(std::wstring directory);

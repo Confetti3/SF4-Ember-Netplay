@@ -2,7 +2,7 @@
 #include "../sf4e/sf4e__NetplayFacade.hxx"
 #include "../Dimps/Dimps.hxx"
 #include "../common/Localization.hxx"
-#include "../common/HelperFailure.hxx"
+#include "../common/StartRefusal.hxx"
 #include <cstdlib>
 #include <iostream>
 #include <type_traits>
@@ -15,11 +15,12 @@ static Dimps::GameEvents::RootEvent* UnavailableRoot() { ++rootQueries; return n
 
 int wmain(int argc, wchar_t** argv) {
 	CHECK(argc == 2);
-	// Security software that removed or refused sf4-net.exe is named; any other code stays a number.
-	CHECK(netplay::ClassifyHelperFailure(ERROR_FILE_NOT_FOUND) == netplay::HelperFailure::Missing);
-	CHECK(netplay::ClassifyHelperFailure(226) == netplay::HelperFailure::Missing);
-	CHECK(netplay::ClassifyHelperFailure(225) == netplay::HelperFailure::Blocked);
-	CHECK(netplay::ClassifyHelperFailure(ERROR_ACCESS_DENIED) == netplay::HelperFailure::Other);
+	// A start refused by security software or by the game's elevation is named; any other code stays a number.
+	CHECK(netplay::ClassifyStartRefusal(ERROR_FILE_NOT_FOUND) == netplay::StartRefusal::Missing);
+	CHECK(netplay::ClassifyStartRefusal(226) == netplay::StartRefusal::Missing);
+	CHECK(netplay::ClassifyStartRefusal(225) == netplay::StartRefusal::Blocked);
+	CHECK(netplay::ClassifyStartRefusal(ERROR_ACCESS_DENIED) == netplay::StartRefusal::Other);
+	CHECK(netplay::ClassifyStartRefusal(ERROR_ELEVATION_REQUIRED) == netplay::StartRefusal::ElevationRequired);
 	static_assert(std::is_trivially_copyable<Payload>::value, "Injected bootstrap must remain POD-copyable");
 	Payload payload = {};
 	CHECK(IsCompatiblePayload(&payload, sizeof(payload)));

@@ -176,15 +176,22 @@ void ProblemReportJourneys() {
   SetMenuEntriesProbe({});
  }
  HeadlessImGui imgui;auto& io=imgui.io;
- const std::string message=loc::T("launcher.game_crashed");
  platform::ServiceSnapshot state;RecoveryReport report;report.asking=true;
- for(const float dpi:{1.f,1.5f,2.f}){
-  ApplyTheme(dpi);io.DisplaySize=ImVec2(924*dpi,681*dpi);
-  GameMenu menu;menu.navigation=RecoveryNavigation(false);
-  for(int i=0;i<3;++i){ImGui::NewFrame();DrawRecoveryMenu(menu,state,message,false,Tone::Error,false,false,nullptr,report);ImGui::Render();}
-  const auto* window=ImGui::FindWindowByName("###EmberRecovery");
-  Check(window&&window->ScrollMax.y<window->WindowPadding.y+1,"The crash message and its report offer overflowed the launch window");
+ // Also with a known cause (EMBER-102) above the automatic send's message, in the longest catalogs.
+ for(const auto locale:{loc::Locale::En,loc::Locale::De,loc::Locale::Ru}){
+  loc::SetActive(locale);
+  for(const float dpi:{1.f,1.5f,2.f})for(const bool known:{false,true}){
+   ApplyTheme(dpi);io.DisplaySize=ImVec2(924*dpi,681*dpi);
+   GameMenu menu;menu.navigation=RecoveryNavigation(false);
+   const std::string text=loc::T(known?"launcher.game_crashed_sending":"launcher.game_crashed");
+   const char* cause=known?loc::T("launcher.costume_files_crashed"):nullptr;
+   for(int i=0;i<3;++i){ImGui::NewFrame();DrawRecoveryMenu(menu,state,text,false,Tone::Error,false,false,nullptr,report,cause);ImGui::Render();}
+   const auto* window=ImGui::FindWindowByName("###EmberRecovery");
+   Check(window&&window->ScrollMax.y<window->WindowPadding.y+1,"The crash message and its report offer overflowed the launch window");
+  }
  }
+ loc::SetActive(loc::Locale::En);
+ const std::string message=loc::T("launcher.game_crashed");
  SetMenuTextProbe({});ApplyTheme(1.f);io.DisplaySize=ImVec2(1280,960);
  GameMenu menu;menu.navigation=RecoveryNavigation(false);
  std::vector<RecoveryChoice> chosen;
@@ -213,6 +220,17 @@ void ProblemReportJourneys() {
  const auto has=[&](const char* id){return std::any_of(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==id;});};
  Check(!has("report")&&!has("report-always")&&has("report-status"),"The offer stayed while the report was sending");
  SetMenuEntriesProbe({});
+ // A known cause (EMBER-102) stays above the message after the automatic send replaces it.
+ // Narrow, so the status reaches the hint bar and its probe.
+ std::string shown;SetMenuStatusProbe([&](const char* s,Tone){shown=s;});
+ io.DisplaySize=ImVec2(640,720);
+ const char* cause=loc::T("launcher.costume_files_crashed");
+ for(const char* key:{"launcher.game_crashed","launcher.game_crashed_sending"}){
+  GameMenu narrow;narrow.navigation=RecoveryNavigation(false);platform::ServiceSnapshot idle;
+  for(int i=0;i<2;++i){ImGui::NewFrame();DrawRecoveryMenu(narrow,idle,loc::T(key),false,Tone::Error,false,false,nullptr,{},cause);ImGui::Render();}
+  Check(shown.rfind(cause,0)==0&&shown.find(loc::T(key))!=std::string::npos,"The crash's cause did not lead the recovery message");
+ }
+ SetMenuStatusProbe({});
 }
 
 // The V2 audit's menu findings (docs/reviews/2026-10-30-v2-audit-menus.md),

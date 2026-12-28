@@ -7,6 +7,7 @@
 // were opened from it) and the F6 panel's Music tab over Training.
 #include "ui_render_support.hxx"
 #include "../ui/CameraPanel.hxx"
+#include "../training/CameraControl.hxx"
 #include "../ui/TrainingPanel.hxx"
 #include "../common/InputOwners.hxx"
 #include "../common/TrainingPad.hxx"
@@ -51,6 +52,8 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
     io.AddMouseButtonEvent(0,true);draw(nullptr,0,1);io.AddMouseButtonEvent(0,false);draw(nullptr,0,1);
     io.AddMousePosEvent(-FLT_MAX,-FLT_MAX);draw("camera-panel-editor",0,2);
     Require(CameraEditorShown()&&WindowDrawn("##cameratimeline"),"The Video editor button did not bring the timeline");
+    // The playback snapshots (the game shows its save icon at each) only while this is set: it is the editor drawn.
+    Require(training::camera::Phone().Editing(),"The video editor is shown but the playback is not told");
     panel=FindWindow("##camerapanel");const auto* line=FindWindow("##cameratimeline");
     Require(panel->Pos.y+panel->Size.y<=line->Pos.y+1&&line->Pos.y+line->Size.y<=vp->Pos.y+vp->Size.y+1,
             "The camera panel and its timeline do not fit under each other");
@@ -59,7 +62,11 @@ void ShootCameraPanel(bool& available,bool& cover,sf4e::ui::ReplayBar& bar,sf4e:
     // The two sections with buttons that start shut are opened for a frame, so their labels are listed too.
     const auto sections=[&](bool open){for(const char* id:{"###views","###effects"})panel->StateStorage.SetInt(panel->GetID(id),open);};
     sections(true);draw("camera-panel-sections",0,2);sections(false);
-    press();bar={};mode=2;
+    // Closing the panel (F12) over the same replay ends it, and so does Training.
+    press();draw(nullptr,0,1);
+    Require(!training::camera::Phone().Editing(),"The playback is still told the video editor is open after F12 closed the panel");
+    bar={};mode=2;draw(nullptr,0,2);
+    Require(!training::camera::Phone().Editing(),"The playback is told the video editor is open over Training");
     // Training off shuts an open panel, and it stays shut when Training returns.
     press();available=false;draw(nullptr,0,1);
     Require(!CameraPanelOpen()&&!WindowDrawn("##camerapanel"),"The camera panel stayed with Training off");

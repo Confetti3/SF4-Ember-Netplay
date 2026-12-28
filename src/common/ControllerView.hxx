@@ -68,6 +68,8 @@ struct PadView {
     bool numberedHats = false;
     ListedButtons has = AllLayoutButtons;
     ButtonLayout table = DefaultLayout;
+    // The game's own table for the pad's slot, empty without one: what it gives a button outside the fight functions.
+    ButtonLayout game{};
     std::optional<ButtonLayout> layout;
     // The stored bound buttons (BoundAction), and the buttons that confirm and go back
     // for this pad with them (MenuButtonsFor; A and B while it has no game slot).
@@ -77,6 +79,8 @@ struct PadView {
     ListedExtras hasExtras{};
     ExtraCopies extras = NoExtraCopies;
 };
+// The pad's bound buttons, automatic resolved against what its slot holds (ResolveBound).
+inline BoundButtons ResolvedBound(const PadView& pad) { return ResolveBound(pad.bound, WithGameFunctions(pad.table, pad.game)); }
 struct PadFrame {
     Pad pad;
     State state;
@@ -87,6 +91,7 @@ struct PadFrame {
     bool numberedHats = false;
     ListedButtons has = AllLayoutButtons;
     ButtonLayout table = DefaultLayout;
+    ButtonLayout game{};
     std::optional<ButtonLayout> layout;
     BoundButtons bound = DefaultBoundButtons;
     ListedExtras hasExtras{};

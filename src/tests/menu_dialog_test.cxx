@@ -279,6 +279,23 @@ void DialogRepeat(){
  Check(typed.size()==1&&typed!="q"&&typed!="w","Holding Right on the on-screen keyboard stepped once");
  press(MenuInput::Back);Check(!menu.navigation.Editing(),"Back did not close the editor");
 }
+// Left and Right on the on-screen keyboard wrap around a row's ends.
+void KeyboardWraps(){
+ HeadlessImGui imgui;GameMenu menu;SetMenuGlyphs(3,0x40000,0x20000);
+ std::vector<MenuEntry> rows={TextRow("name","Name","",31)};
+ auto frame=[&](unsigned held=0){imgui.io.DeltaTime=1.f/60;SetMenuInput({held,0});ImGui::NewFrame();
+  ImGui::SetNextWindowPos(ImVec2(0,0));ImGui::SetNextWindowSize(imgui.io.DisplaySize);ImGui::Begin("Wrap test",nullptr,ImGuiWindowFlags_NoDecoration);
+  const auto a=menu.Draw("TEST",rows);ImGui::End();ImGui::Render();return a;};
+ auto press=[&](unsigned held){frame();const auto a=frame(held);frame();return a;};
+ frame();frame();
+ press(MenuInput::Select);frame();
+ Check(menu.navigation.Editing(),"Select did not open the editor");
+ press(MenuInput::Left);press(MenuInput::Select);
+ Check(menu.navigation.Draft()=="p","Left on q did not wrap to p");
+ press(MenuInput::Right);press(MenuInput::Select);
+ Check(menu.navigation.Draft()=="pq","Right on p did not wrap to q");
+ press(MenuInput::Back);
+}
 // A game's own backdrop (SetMenuBackdropDrawer): a full-window menu asks it
 // over the whole screen, into the menu's window, and one it draws stands
 // alone; one it does not draw leaves the menu's art as before, as does no

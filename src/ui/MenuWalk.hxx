@@ -26,8 +26,8 @@ private:
     unsigned Fail(const std::string& detail, const Say& say);
     std::size_t step_ = 0, start_ = 0;
     bool seeking_ = true, closing_ = false, done_ = false, failed_ = false;
-    int frames_ = 0, presses_ = 0, hold_ = 0, rest_ = 0;
+    int frames_ = 0, presses_ = 0, stuck_ = 0, hold_ = 0, rest_ = 0;
     unsigned holding_ = 0, direction_ = MenuInput::Down;
-    std::string from_, before_;
+    std::string from_, before_, trail_, skip_;
 };
 } }

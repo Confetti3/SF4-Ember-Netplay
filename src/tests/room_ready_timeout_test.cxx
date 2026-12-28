@@ -280,8 +280,39 @@ static void TestReadyTimeoutMemberReceipt() {
 	EXPECT(TimedOut(authority.AdvanceTime(TerminalReceiptTimeoutMs + ReadyTimeoutMs), returning, 1));
 }
 
+// In an Arcade room the fighter who did not ready leaves their cabinet, and
+// the one who readied plays whoever waited.
+static void TestReadyTimeoutArcade() {
+	RoomAuthority authority("Arcade Ready", 16, 1, Rules{}, Charter{RoomType::Arcade, false, DelayPolicy::Shared, TableCount});
+	const auto a = Join(authority, 0, true), afk = Join(authority, 1), waiting = Join(authority, 2);
+	const int cabinets[] = {0, 9, 2};
+	const MemberId members[] = {a, afk, waiting};
+	for (int i = 0; i < 3; ++i) {
+		Action sit = TableAction(authority, members[i], static_cast<std::uint8_t>(cabinets[i] % TableCount), ActionKind::Queue);
+		sit.seat = static_cast<std::int8_t>(cabinets[i] / TableCount);
+		EXPECT(authority.Apply(members[i], sit).accepted);
+	}
+	const auto& room = authority.SnapshotView();
+	const auto* seated = FindMember(room, a);
+	EXPECT(seated && seated->table >= 0);
+	if (!seated || seated->table < 0) return;
+	const auto table = static_cast<std::uint8_t>(seated->table);
+	EXPECT((room.tables[table].p1 == a && room.tables[table].p2 == afk) || (room.tables[table].p1 == afk && room.tables[table].p2 == a));
+	EXPECT(authority.Apply(a, TableAction(authority, a, table, ActionKind::Ready)).accepted);
+	EXPECT(TimedOut(authority.AdvanceTime(ReadyTimeoutMs + 1), afk, table));
+	EXPECT(CabinetOf(room, afk) < 0);
+	const auto* standing = FindMember(room, afk);
+	EXPECT(standing && standing->table == -1);
+	const auto* readied = FindMember(room, a);
+	EXPECT(readied && readied->table >= 0);
+	if (!readied || readied->table < 0) return;
+	const auto& paired = room.tables[readied->table];
+	EXPECT((paired.p1 == a && paired.p2 == waiting) || (paired.p1 == waiting && paired.p2 == a));
+}
+
 int main() {
 	TestReadyTimeout();
+	TestReadyTimeoutArcade();
 	TestNextDueMs();
 	TestNextDueMsResultDispute();
 	TestReadyTimeoutActivity();
