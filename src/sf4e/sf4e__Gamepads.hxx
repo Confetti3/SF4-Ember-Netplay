@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include "../common/ControllerView.hxx"
 #include "../common/ButtonLayoutSlots.hxx"
 
@@ -12,6 +13,10 @@ void Update();
 void Shutdown();
 void LogInventory();
 std::optional<gamepads::Identity> IdentityForSlot(int slot);
+// Right stick axes of XInput slot 0..3 in XInput coordinates (-32768..32767,
+// +x right, +y up): from SDL while the controller layer is active, or native
+// XInput when the game reads controllers itself.
+bool ReadRightStick(int slot, std::int16_t& x, std::int16_t& y);
 gamepads::PromptBrand BrandForDevice(int deviceType, int slot);
 // A copied inventory, safe for the overlay's rendering thread to read.
 std::vector<gamepads::Pad> ReadPads();

@@ -86,6 +86,10 @@ namespace Dimps {
 			static int* GetUpdating(System* s) {
 				return (int*)((unsigned int)s + 0xf4);
 			}
+			// Native input-suspension gate used by 00511110/00511640 (e.g. Steam overlay).
+			static bool InputSuspended(const System* s) {
+				return *reinterpret_cast<const int*>(reinterpret_cast<const BYTE*>(s) + 0xfc) != 0;
+			}
 			// BUTTON_MAPPING_FIGHT or BUTTON_MAPPING_MENU: the table the next
 			// update maps both sides' buttons through (PadBindingRecords.hxx).
 			// SetActiveButtonMapping writes it, and for the menu table also

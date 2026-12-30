@@ -11,8 +11,10 @@
 #include "GameFiles.hxx"
 #include "ConfirmedSamples.hxx"
 #include "DummyReply.hxx"
+#include "RightStickDummy.hxx"
 #include "TrainingCommands.hxx"
 #include <atomic>
+#include "../common/BattlePause.hxx"
 #include "../common/FighterCatalog.hxx"
 #include "../Dimps/Dimps__Game__Battle__Camera.hxx"
 #include "../Dimps/Dimps__Game__Battle__Command.hxx"
@@ -101,8 +103,8 @@ std::atomic<bool> meterContinuous{false};
 std::atomic<bool> hitBoxesShown{false};
 // Whether the Data panel is shown (ShowData): its readings are taken only then.
 std::atomic<bool> dataShown{false};
-// Hakan's oil kept at its most (the Data page's Oil always full).
-std::atomic<bool> oilFull{false};
+// Hakan's oil kept at its most (the Data page's Oil always full), and right-stick dummy control.
+std::atomic<bool> oilFull{false}, rightStickDummy{true};
 // The reply trace, one log line per frame a reply waits or the dummy is held (ReplyFrameTrace):
 // off unless SF4E_TRAINING_TRACE=1 is in the game's environment, read once.
 bool ReplyTraceOn() {
@@ -160,7 +162,7 @@ DummyWatch dummyWatch;
 ReplyDecision replies;
 ReplyTrace replyTrace;
 std::minstd_rand dummyRandom{std::random_device{}()};
-DummyControl dummyControl;
+DummyControl dummyControl; RightStickDriver rightStick;
 // Both fighters as the last update left them, which a playback's waits read
 // a hit against (AfterUpdate); a reset reseeds them from the restored state.
 std::array<FighterSample, 2> playbackSeen;
@@ -175,7 +177,7 @@ CommandQueue commands;
 // Separate ownership from the GGPO pool and the developer save slot.
 Battle::SaveState checkpoint;
 Frame output;
-thread_local bool overriding = false;
+thread_local std::uint8_t overrideMask = 0; // bit 0: P1, bit 1: P2
 bool sampling = false;
 bool commitInput = false;
 // The battle's frame before this update, once the update's commands ran; set
@@ -214,12 +216,12 @@ int* DummyOptions() {
 }
 // Player 2's control back to the one the Training menu set, as the game puts
 // it when the pause menu closes.
-void ReturnDummyControl(Native* system) {
+void ReturnDummyControl(Native* system, bool quiet = false) {
     int* control = Native::GetPlayerControl(system, 1);
     if (!control) return;
     const int was = *control;
     *control = *Native::GetMenuPlayerControl(system, 1);
-    spdlog::info("Training: Player 2's control back to {} from {}", *control, was);
+    spdlog::log(quiet ? spdlog::level::debug : spdlog::level::info, "Training: Player 2's control back to {} from {}", *control, was);
 }
 // Back to the checkpoint; false when the engine did not come back whole,
 // after which the battle is left rather than played on. The checkpoint puts
@@ -242,7 +244,7 @@ bool RestoreCheckpoint(Native* system) {
     Manager::RecorderState* recorderState = manager ? Manager::GetRecorderState(manager) : nullptr;
     if (recorderState && *recorderState == Manager::REC_PLAYING) *recorderState = Manager::REC_PLAYBACK_ARMED;
     if (dummyControl.Rewind()) ReturnDummyControl(system);
-    meter.Reset(); keptJuggle = {}; ForgetStun(dummyWatch, session, replies); replyTrace.Reset();
+    meter.Reset(); keptJuggle = {}; ForgetStun(dummyWatch, session, replies); replyTrace.Reset(); rightStick.Reset();
     if (!restored) {
         spdlog::error("Training: the checkpoint did not fully restore; leaving the battle");
         *Native::GetReadyState(system) = Native::RS_ISLEAVING;
@@ -270,13 +272,13 @@ void ReconcileDummy(Native* system) {
     if (!options || !dummyControl.Reconcile(options[Manager::OPT_ACTION])) return;
     spdlog::info("Training: dummy action set to {} in the pause menu; it stands and Ember stops playing Player 2", options[Manager::OPT_ACTION]);
     ReturnDummyControl(system);
-    session.Apply({Action::Stop, session.GetView().generation});
+    rightStick.Reset(); session.Apply({Action::Stop, session.GetView().generation});
 }
 // Each update, once its input is planned: Player 2 plays from the pad while
 // the game reads what Ember plays there and the fighters act on it
 // (DummyControl), from the update that reads its first input to the one that
 // acts on its last, and the dummy's own control is put back after.
-// supplies: InputPlan::suppliesDummy.
+// supplies: InputPlan::suppliesDummy or right-stick dummy driving.
 void FollowDummy(Native* system, bool supplies) {
     const auto& view = session.GetView();
     const Playing now{view.mode, PadPlaysDummy(view.mode) ? view.selected : view.active, view.playbackSide, session.Replying()};
@@ -285,18 +287,16 @@ void FollowDummy(Native* system, bool supplies) {
     int* control = Native::GetPlayerControl(system, 1);
     if (!options || !control) return;
     const int action = options[Manager::OPT_ACTION];
+    const auto level = view.mode == Mode::Idle ? spdlog::level::debug : spdlog::level::info;
     switch (dummyControl.Follow(supplies, action)) {
     case DummyControl::Step::Begin:
-        spdlog::info("Training: Player 2 plays from the pad (control {} to {}, action {})",
-            *control, static_cast<int>(Native::PC_PAD), action);
-        *control = Native::PC_PAD;
-        break;
+        spdlog::log(level, "Training: Player 2 plays from the pad (control {} to {}, action {})", *control, static_cast<int>(Native::PC_PAD), action);
+        *control = Native::PC_PAD; break;
     // The pause menu closing puts the menu's control back over it.
     case DummyControl::Step::Keep:
-        if (*control != Native::PC_PAD) spdlog::info("Training: Player 2's control {} set again to {}", *control, static_cast<int>(Native::PC_PAD));
-        *control = Native::PC_PAD;
-        break;
-    case DummyControl::Step::End: ReturnDummyControl(system); break;
+        if (*control != Native::PC_PAD) spdlog::log(level, "Training: Player 2's control {} set again to {}", *control, static_cast<int>(Native::PC_PAD));
+        *control = Native::PC_PAD; break;
+    case DummyControl::Step::End: ReturnDummyControl(system, view.mode == Mode::Idle); break;
     case DummyControl::Step::None: break;
     }
 }
@@ -342,7 +342,7 @@ bool Submit(Command command) {
     return commands.Push(command);
 }
 bool ReadOverride(int side, Input& result) {
-    if (!overriding || side < 0 || side >= 2) return false;
+    if (side < 0 || side >= 2 || !(overrideMask & (1u << side))) return false;
     result = output[side]; return true;
 }
 // Applies one command from the panel or the hotkeys; whether it took effect.
@@ -468,7 +468,7 @@ void StepCheck(Native* system) {
     }
 }
 void BeforeUpdate(Native* system, bool networkOwned) {
-    overriding = false; sampling = false; commitInput = false; following = false;
+    overrideMask = 0; sampling = false; commitInput = false; following = false;
     const bool available = !networkOwned && LabBattle(system);
     if (!available) {
         if (session.GetView().available) CloseBattle();
@@ -513,6 +513,7 @@ void BeforeUpdate(Native* system, bool networkOwned) {
     const bool menu = session.GetView().ready && (sf4e::Overlay::CapturesMenuInput() || sf4e::Pad::MenuInputBlocked());
     const InputPlan plan = PlanInput(session.GetView(), menu);
     sampling = plan.sample;
+    RightStickDriver::Drive rightDrive;
     if (plan.read) {
         Pad* pad = Pad::staticMethods.GetSingleton();
         Frame physical;
@@ -523,14 +524,19 @@ void BeforeUpdate(Native* system, bool networkOwned) {
         // A second side the game holds no assignment for reads every device, so
         // its presses are Player 1's: after a match as Player 2 it still names the
         // pad given back to Player 1. Two players on one keyboard are both assigned.
-        if (!menu && !sf4e::input::SideAssigned(1)) physical[1] = Input{};
+        const bool p2Assigned = sf4e::input::SideAssigned(1);
+        if (!menu && !p2Assigned) physical[1] = Input{};
         output = session.Prepare(physical);
+        std::int16_t rx = 0, ry = 0; const int* opts = DummyOptions();
+        const bool rightOn = RightStickAllowed(rightStickDummy, session.GetView(), menu, sf4e::battlePause.Paused(), comboRunner.Running(), opts ? opts[Manager::OPT_ACTION] : -1, p2Assigned);
+        rightDrive = rightStick.Update(rightOn, rightOn && sf4e::input::ReadPlayerRightStick(rx, ry) ? RightStickDirection(rx, ry) : 0u);
+        if (rightDrive.active) output[1] = Input{rightDrive.bits, rightDrive.bits, 0, 0};
         commitInput = true;
         if (session.Holding()) KeepDummyCharged(system);
         if (oilFull) FillOil(system);
-    }
-    overriding = plan.override;
-    FollowDummy(system, plan.suppliesDummy);
+    } else rightStick.Reset();
+    overrideMask = plan.override ? 3u : rightDrive.active ? 2u : 0u;
+    FollowDummy(system, plan.suppliesDummy || rightDrive.active);
 }
 // Chara::Actor +0x6ed0, Hakan's oil: frames left in 16.16, added to by the Oil Shower scripts (ETC 25: frames, then
 // the cap, MaxOil) and counted down each frame; found in the game's code. Null for any other fighter.
@@ -805,13 +811,13 @@ BoxView ReadBoxes(Native* system) {
     return result;
 }
 void AfterUpdate(Native* system) {
-    overriding = false;
+    overrideMask = 0;
     // The native integral field wraps at 16 bits. Count only one accepted
     // step; native resets/time jumps must not become recorded input frames.
     const int afterFrame = following ? Native::GetNumFramesSimulated_FixedPoint(system)->integral : beforeFrame;
     const auto delta = static_cast<std::uint16_t>(afterFrame - beforeFrame);
     // The input this update read is the next simulated frame's.
-    if (delta != 0) dummyControl.Simulated();
+    if (delta != 0) { dummyControl.Simulated(); rightStick.Simulated(); }
     // The fighters as this update left them, read once for the meter and the Data panel.
     std::array<FighterSample, 2> sampled;
     bool fightersRead = false;
@@ -821,6 +827,7 @@ void AfterUpdate(Native* system) {
         if (commitInput) for (int side = 0; side < 2; ++side) fighters[side].input = output[side].raw & FightButtons;
         // The dummy as its stun is timed, for a reply's wait now and its decision below.
         const DummySeen seen = dummyWatch.Observe(fighters[1], fighters[0].action, ScriptedFrames(system, fighters[1], playbackSeen[1]));
+        if (seen.held) rightStick.CancelTail();
         // A playback's waiting frames read the fight: the fighter playing it
         // in a neutral state, and a hit on the other one landing this frame.
         {
@@ -890,7 +897,7 @@ void AfterUpdate(Native* system) {
         capture->Record(Native::GetNumFramesSimulated_FixedPoint(system)->integral, fighters, meter.View());
     } else if (sampling && delta != 0) {
         if (ReplyTraceOn() && (replies.Pending() || session.Replying())) spdlog::info("Training: reply trace frames not consecutive, the stun watch and any pending reply forgotten");
-        meter.Reset(); ForgetStun(dummyWatch, session, replies); replyTrace.Reset();
+        meter.Reset(); ForgetStun(dummyWatch, session, replies); replyTrace.Reset(); rightStick.Reset();
         ++gapResets;
     }
     if (sampling && delta == 1) unfedUpdates = unfedNotReady = unfedMultiFrame = 0;
@@ -939,6 +946,7 @@ void SetMeterHistory(int frames, bool continuous) { meterHistory = frames; meter
 void ShowHitBoxes(bool shown) { hitBoxesShown = shown; }
 void ShowData(bool shown) { dataShown = shown; }
 void KeepOilFull(bool on) { oilFull = on; }
+void ControlDummyWithRightStick(bool on) { rightStickDummy = on; }
 bool Fast() { return comboRunner.Fast() && session.GetView().available && session.GetView().ready; }
 void ObserveMatch(Native* system, int stateFrame, int lastConfirmedInput, const unsigned* inputs) {
     if (!watching) {
@@ -974,7 +982,7 @@ void CloseBattle() {
         if (!comboRunner.BattleClosed()) EndCheck();
     }
     gapResets = 0; unfedUpdates = unfedNotReady = unfedMultiFrame = 0; leaving.Reset(comboRunner.Running());
-    overriding = false; sampling = false;
+    overrideMask = 0; sampling = false; rightStick.Reset();
     if (checkpoint.used) Battle::SaveState::Free(&checkpoint);
     if (dummyControl.Release()) if (Native* system = Native::staticMethods.GetSingleton()) ReturnDummyControl(system);
     playing = {};

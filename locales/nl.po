@@ -2856,6 +2856,12 @@ msgstr "Supermeter"
 msgid "training.dummy.revenge"
 msgstr "Revengemeter"
 
+msgid "training.dummy.right_stick"
+msgstr "Rechterstick voor dummy"
+
+msgid "training.dummy.right_stick.detail"
+msgstr "Laat de dummy lopen, bukken, springen en dashen met de rechterstick van Speler 1. Loslaten herstelt de dummy-instellingen."
+
 msgid "training.dummy.stand"
 msgstr "Staan"
 

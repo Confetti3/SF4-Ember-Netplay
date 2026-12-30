@@ -31,7 +31,7 @@ bool Pad::ReadController(int deviceType, int deviceIndex, unsigned int& held, un
 	if (!system || !devices) return false;
 	// Respect the native input-suspension gate used by 00511110/00511640
 	// (e.g. an in-process overlay can block input without changing HWND focus).
-	if (*reinterpret_cast<const int*>(system + 0xfc) != 0) return false;
+	if (System::InputSuspended(reinterpret_cast<const System*>(system))) return false;
 	// USF4 Steam build 834219: 006D9120/006D7080/006D7290 are the
 	// count, connection and cached-held getters of the combined pad provider.
 	const int count = *reinterpret_cast<const int*>(devices + 0xd00);

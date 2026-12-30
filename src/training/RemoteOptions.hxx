@@ -90,6 +90,7 @@ inline const std::vector<Option>& Options() {
             option.command = [field](int value, const View& v) { Command c; c.action = Action::DummyState; c.generation = v.generation; c.dummy.*field = value; return c; };
             all.push_back(std::move(option));
         }
+        all.push_back(Lab("rightStickDummy", "training.dummy.right_stick", Tab::Dummy, dummySection, OffOn(), Member(&Settings::meter, &MeterOptions::rightStickDummy)));
         const auto game = [&](const char* id, const char* label, int arg, std::vector<Choice> choices, std::function<int(const View&)> read, std::function<Command(int, const View&)> command) {
             Option option; option.id = id; option.label = label; option.arg = arg; option.tab = Tab::Dummy; option.section = slotsSection;
             option.choices = std::move(choices); option.read = std::move(read); option.command = std::move(command);

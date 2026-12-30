@@ -2856,6 +2856,12 @@ msgstr "Super-Leiste"
 msgid "training.dummy.revenge"
 msgstr "Revenge-Leiste"
 
+msgid "training.dummy.right_stick"
+msgstr "Rechter Stick für Dummy"
+
+msgid "training.dummy.right_stick.detail"
+msgstr "Bewege, ducke, springe und dashe den Dummy mit dem rechten Stick von Spieler 1. Loslassen gibt ihn an seine Einstellungen zurück."
+
 msgid "training.dummy.stand"
 msgstr "Stehen"
 

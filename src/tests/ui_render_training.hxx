@@ -89,10 +89,10 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
         TrainingNavigation().Home();if(std::string(screen)!="home")TrainingNavigation().Push(screen);draw((std::string("training-")+screen).c_str());
         for(const auto& row:trainingRows)Require(row.id!="about","Training guide row survived the page split");
         if(std::string(screen)=="hitboxes")Require(trainingRows.size()==4&&trainingRows[0].id=="hitboxes-shown","Hitboxes page lost its switch or one of its parts");
-        if(std::string(screen)=="dummy")Require(trainingRows.size()==6,"Dummy page lost one of its own rows");
+        if(std::string(screen)=="dummy")Require(trainingRows.size()==7&&trainingRows[6].id=="right-stick-dummy","Dummy page lost one of its own rows");
         // A row with more than On and Off offers every value, whichever one it shows (Counter hit: On, the reply and the inputs shown: Off).
         const auto choicesOf=[&](const char* id){for(const auto& row:trainingRows)if(row.id==id)return row.choices.size();return std::size_t(0);};
-        if(std::string(screen)=="dummy")Require(choicesOf("dummy-counter")==3,"Counter hit offered fewer values than it has");
+        if(std::string(screen)=="dummy")Require(choicesOf("dummy-counter")==3&&choicesOf("right-stick-dummy")==2,"Counter hit or right stick control offered fewer values than it has");
         if(std::string(screen)=="reply"){Require(choicesOf("reply")==5,"The reply's timing offered fewer values than it has");Require(choicesOf("reply-order")==2,"The reply's order offered fewer values than it has");}
         if(std::string(screen)=="hud")Require(choicesOf("hud-inputs")==static_cast<std::size_t>(training::InputDisplays),"Inputs shown offered fewer values than it has");
         if(std::string(screen)=="reply")Require(trainingRows.size()==14,"Reply page lost one of its own rows");

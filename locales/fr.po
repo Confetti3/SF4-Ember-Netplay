@@ -2856,6 +2856,12 @@ msgstr "Jauge super"
 msgid "training.dummy.revenge"
 msgstr "Jauge revenge"
 
+msgid "training.dummy.right_stick"
+msgstr "Contrôle au stick droit"
+
+msgid "training.dummy.right_stick.detail"
+msgstr "Déplacez, accroupissez, faites sauter et dasher le mannequin avec le stick droit du Joueur 1. Relâcher le rend à ses réglages."
+
 msgid "training.dummy.stand"
 msgstr "Debout"
 

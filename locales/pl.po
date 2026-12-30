@@ -2856,6 +2856,12 @@ msgstr "Pasek super"
 msgid "training.dummy.revenge"
 msgstr "Pasek revenge"
 
+msgid "training.dummy.right_stick"
+msgstr "Sterowanie prawym drążkiem"
+
+msgid "training.dummy.right_stick.detail"
+msgstr "Poruszaj manekinem, kucaj, skacz i wykonuj zrywy prawym drążkiem Gracza 1. Puszczenie przywraca ustawienia manekina."
+
 msgid "training.dummy.stand"
 msgstr "Stoi"
 

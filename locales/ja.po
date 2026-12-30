@@ -2856,6 +2856,12 @@ msgstr "スーパーゲージ"
 msgid "training.dummy.revenge"
 msgstr "リベンジゲージ"
 
+msgid "training.dummy.right_stick"
+msgstr "右スティック操作"
+
+msgid "training.dummy.right_stick.detail"
+msgstr "プレイヤー1の右スティックでダミーを移動・しゃがみ・ジャンプ・ダッシュ操作します。離すと設定に戻ります。"
+
 msgid "training.dummy.stand"
 msgstr "立ち"
 

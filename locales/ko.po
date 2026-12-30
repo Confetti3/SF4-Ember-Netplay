@@ -2856,6 +2856,12 @@ msgstr "슈퍼 게이지"
 msgid "training.dummy.revenge"
 msgstr "리벤지 게이지"
 
+msgid "training.dummy.right_stick"
+msgstr "오른쪽 스틱 조작"
+
+msgid "training.dummy.right_stick.detail"
+msgstr "플레이어 1의 오른쪽 스틱으로 더미를 이동, 앉기, 점프, 대시 조작합니다. 놓으면 원래 설정으로 돌아갑니다."
+
 msgid "training.dummy.stand"
 msgstr "서기"
 

@@ -1,5 +1,6 @@
 #include "sf4e__InputDevices.hxx"
 #include "sf4e__Gamepads.hxx"
+#include "sf4e__NetplayFacade.hxx"
 #include "../Dimps/Dimps__Pad.hxx"
 #include <spdlog/spdlog.h>
 #include <algorithm>
@@ -182,6 +183,22 @@ bool SideAssigned(int side) {
     using namespace Dimps::Pad;
     auto* pad = System::staticMethods.GetSingleton();
     return pad && side >= 0 && side <= 1 && (pad->*System::publicMethods.GetAssigmentStatusForPlayer)(side) >= 0;
+}
+bool ReadPlayerRightStick(std::int16_t& x, std::int16_t& y) {
+    using namespace Dimps::Pad;
+    auto* pad = System::staticMethods.GetSingleton();
+    if (!pad || System::InputSuspended(pad)) return false;
+    int slot = -1;
+    if (SideAssigned(0)) {
+        const int type = (pad->*System::publicMethods.GetDeviceTypeForPlayer)(0);
+        const int index = (pad->*System::publicMethods.GetDeviceIndexForPlayer)(0);
+        if (type == PADTYPE_XINPUT && index >= 0 && index < 4) slot = index;
+    } else {
+        const auto snapshot = NetplayFacade::GetRuntimeSnapshotShared();
+        const auto& device = snapshot->inputDevice;
+        if (device.connected && device.type == PadXInput && device.index >= 0 && device.index < 4) slot = device.index;
+    }
+    return slot >= 0 && Gamepads::ReadRightStick(slot, x, y);
 }
 void LogInventory(const std::vector<Device>& devices) {
     Gamepads::LogInventory();

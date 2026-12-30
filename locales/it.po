@@ -2856,6 +2856,12 @@ msgstr "Barra super"
 msgid "training.dummy.revenge"
 msgstr "Barra revenge"
 
+msgid "training.dummy.right_stick"
+msgstr "Controllo con stick destro"
+
+msgid "training.dummy.right_stick.detail"
+msgstr "Muovi, abbassa, fai saltare e scattare il manichino con lo stick destro del Giocatore 1. Rilasciarlo ripristina le sue impostazioni."
+
 msgid "training.dummy.stand"
 msgstr "In piedi"
 

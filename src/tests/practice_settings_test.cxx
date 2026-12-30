@@ -225,6 +225,10 @@ int main() {
         MeterOptions oil; oil.oilFull = true;
         CHECK(!ReadMeterOptions(json::object()).oilFull && !ReadMeterOptions(json{{"oil_full", "yes"}}).oilFull &&
             ReadMeterOptions(json::parse(MeterOptionsJson(oil).dump())).oilFull);
+        // Right stick dummy control stays on unless saved as a literal false.
+        MeterOptions noStick; noStick.rightStickDummy = false;
+        CHECK(ReadMeterOptions(json::object()).rightStickDummy && ReadMeterOptions(json{{"right_stick_dummy", "no"}}).rightStickDummy &&
+            !ReadMeterOptions(json::parse(MeterOptionsJson(noStick).dump())).rightStickDummy);
         // The Ultra music swap stays the game's unless it is saved as a literal false.
         MeterOptions quiet; quiet.ultraMusic = false;
         CHECK(ReadMeterOptions(json::object()).ultraMusic && ReadMeterOptions(json{{"ultra_music", "no"}}).ultraMusic &&
