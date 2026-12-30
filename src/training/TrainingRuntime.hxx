@@ -70,6 +70,8 @@ void ShowHitBoxes(bool shown);
 void ShowData(bool shown);
 // Keeps Hakan's oil at its most in Training while on.
 void KeepOilFull(bool on);
+// Lets Player 1's right analog stick move the dummy in offline Training.
+void ControlDummyWithRightStick(bool on);
 void CloseBattle();
 void StopCapture();
 // Combo check's Fast: while a check runs with it and the fight is on, the

@@ -2862,6 +2862,12 @@ msgstr "Super gauge"
 msgid "training.dummy.revenge"
 msgstr "Revenge gauge"
 
+msgid "training.dummy.right_stick"
+msgstr "Right stick control"
+
+msgid "training.dummy.right_stick.detail"
+msgstr "Move, crouch, jump and dash the dummy with Player 1's right stick. Letting go returns the dummy to its settings."
+
 msgid "training.dummy.stand"
 msgstr "Stand"
 

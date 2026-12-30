@@ -299,7 +299,8 @@ std::vector<MenuEntry> ToolRows(const training::View& view,const std::string& sc
         Value("dummy-counter",loc::T("training.dummy.counter"),DummyLabel(2,dummy.counterHit),loc::T("training.dummy.detail")),
         Value("dummy-quick",loc::T("training.dummy.quick"),DummyLabel(3,dummy.quickStand),loc::T("training.dummy.detail")),
         Value("dummy-super",loc::T("training.dummy.super"),DummyLabel(4,dummy.super),loc::T("training.dummy.detail")),
-        Value("dummy-revenge",loc::T("training.dummy.revenge"),DummyLabel(4,dummy.revenge),loc::T("training.dummy.detail"))};
+        Value("dummy-revenge",loc::T("training.dummy.revenge"),DummyLabel(4,dummy.revenge),loc::T("training.dummy.detail")),
+        Value("right-stick-dummy",loc::T("training.dummy.right_stick"),loc::T(lab.meter.rightStickDummy?"common.on":"common.off"),loc::T("training.dummy.right_stick.detail"))};
     if(screen=="reply") {
         std::vector<MenuEntry> rows{
             Value("reply",loc::T("training.reply"),loc::T(ReplyNames[lab.plan.when]),loc::T("training.reply.detail")),
@@ -387,6 +388,7 @@ void HandleTools(const MenuAction& a,const training::View& view,const TrainingSu
             lab.keys[which]=choices[at]; SavePractice();
         }
         else if(a.id=="pad-back") { lab.padBack=a.delta>0; SavePractice(); }
+        else if(a.id=="right-stick-dummy") { lab.meter.rightStickDummy=a.delta>0; SavePractice(); }
         else if(a.id.compare(0,6,"dummy-")==0) {
             const std::string which=a.id.substr(6);
             const auto& now=view.dummy;

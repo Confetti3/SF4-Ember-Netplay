@@ -2856,6 +2856,12 @@ msgstr "超级能量"
 msgid "training.dummy.revenge"
 msgstr "复仇能量"
 
+msgid "training.dummy.right_stick"
+msgstr "右摇杆控制"
+
+msgid "training.dummy.right_stick.detail"
+msgstr "用玩家1的右摇杆控制假人移动、下蹲、跳跃和冲刺。松开后恢复假人设置。"
+
 msgid "training.dummy.stand"
 msgstr "站立"
 

@@ -532,6 +532,27 @@ std::optional<Identity> IdentityForSlot(int slot) {
     return {};
 }
 
+bool ReadRightStick(int slot, std::int16_t& x, std::int16_t& y) {
+    x = 0; y = 0;
+    if (slot < 0 || slot >= static_cast<int>(snapshots.size())) return false;
+    std::shared_lock lock(mutex);
+    if (active) {
+        const auto& state = snapshots[slot];
+        if (!state.id) return false;
+        x = state.fields.rightX;
+        y = state.fields.rightY;
+        return true;
+    }
+    lock.unlock();
+    XINPUT_STATE state{};
+    auto* getState = reinterpret_cast<decltype(&XInputGetState)>(originalState.load());
+    const DWORD result = getState ? getState(static_cast<DWORD>(slot), &state) : XInputGetState(static_cast<DWORD>(slot), &state);
+    if (result != ERROR_SUCCESS) return false;
+    x = state.Gamepad.sThumbRX;
+    y = state.Gamepad.sThumbRY;
+    return true;
+}
+
 PromptBrand BrandForDevice(int deviceType, int slot) {
     std::shared_lock lock(mutex);
     if (active && deviceType == input::PadXInput && slot >= 0 && slot < static_cast<int>(snapshots.size()))

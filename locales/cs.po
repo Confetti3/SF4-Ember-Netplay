@@ -2856,6 +2856,12 @@ msgstr "Super lišta"
 msgid "training.dummy.revenge"
 msgstr "Revenge lišta"
 
+msgid "training.dummy.right_stick"
+msgstr "Ovládání pravou páčkou"
+
+msgid "training.dummy.right_stick.detail"
+msgstr "Pohybuj figurínou, krč se, skákej a dělej úskoky pravou páčkou Hráče 1. Puštění vrátí figurínu k jejímu nastavení."
+
 msgid "training.dummy.stand"
 msgstr "Stoj"
 

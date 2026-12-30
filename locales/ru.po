@@ -2856,6 +2856,12 @@ msgstr "Шкала супер"
 msgid "training.dummy.revenge"
 msgstr "Шкала реванша"
 
+msgid "training.dummy.right_stick"
+msgstr "Управление правым стиком"
+
+msgid "training.dummy.right_stick.detail"
+msgstr "Двигайте манекен, приседайте, прыгайте и делайте рывки правым стиком Игрока 1. Отпускание возвращает манекен к его настройкам."
+
 msgid "training.dummy.stand"
 msgstr "Стоит"
 

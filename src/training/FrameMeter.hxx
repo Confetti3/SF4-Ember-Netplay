@@ -245,6 +245,8 @@ struct MeterOptions { MeterStyle style = MeterStyle::Angled; bool recovery = fal
     bool dataMove = true, dataPosition = true, dataState = true, dataGauges = true, dataJuggle = true, dataCharge = true;
     // Hakan's oil kept at its most (TrainingRuntime), set on the Data page.
     bool oilFull = false;
+    // Player 1's right analog stick moves the dummy in offline Training (the Dummy page).
+    bool rightStickDummy = true;
     // The music's swap to its other track while both Ultras are ready, in
     // Training (sf4e__UltraMusic); off keeps the stage's track. The Data page.
     bool ultraMusic = true;

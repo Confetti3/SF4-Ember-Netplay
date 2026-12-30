@@ -722,6 +722,7 @@ void Overlay::DrawOverlay(const std::function<void()>& picture) {
     // And the Data panel's readings while it shows.
     sf4e::training::ShowData(meterOptions.data && trainingHud);
     sf4e::training::KeepOilFull(meterOptions.oilFull);
+    sf4e::training::ControlDummyWithRightStick(meterOptions.rightStickDummy);
     sf4e::ultra_music::Use(meterOptions.ultraMusic);
     trainingAvailable = training.available;
     // Every Training command goes through here. The player's own return to the

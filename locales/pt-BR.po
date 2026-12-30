@@ -2856,6 +2856,12 @@ msgstr "Barra de super"
 msgid "training.dummy.revenge"
 msgstr "Barra de revanche"
 
+msgid "training.dummy.right_stick"
+msgstr "Controle no analógico direito"
+
+msgid "training.dummy.right_stick.detail"
+msgstr "Mova, agache, pule e dê dash com o boneco usando o analógico direito do Jogador 1. Soltar devolve o boneco às configurações."
+
 msgid "training.dummy.stand"
 msgstr "Em pé"
 

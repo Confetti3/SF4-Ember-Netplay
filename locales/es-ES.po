@@ -2856,6 +2856,12 @@ msgstr "Barra de súper"
 msgid "training.dummy.revenge"
 msgstr "Barra de revancha"
 
+msgid "training.dummy.right_stick"
+msgstr "Control con stick derecho"
+
+msgid "training.dummy.right_stick.detail"
+msgstr "Mueve, agacha, salta y haz dash con el muñeco usando el stick derecho del Jugador 1. Soltarlo devuelve el muñeco a sus ajustes."
+
 msgid "training.dummy.stand"
 msgstr "De pie"
 
