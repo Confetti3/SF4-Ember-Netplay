@@ -222,7 +222,7 @@ inline void PairPlayRows(std::vector<MenuEntry>& rows,room::Teams teams,room::Pa
     if(teams!=room::Teams::Pairs) return;
     rows.push_back(Value("pair-play",loc::T("rules.pair_play"),PairPlayName(play),enabled?PairPlayDetail(play):reason,enabled));
 }
-// A Practice room's games always take the longest round time
+// A Practice room uses its own clock
 // (room::MatchRoundTime), so its rules have no round time row. A game
 // without editions has no Edition select row, and one with no prompt over
 // its result screen no Instant rematch row.
@@ -254,6 +254,10 @@ inline MenuEntry TeamsRow(const char* id,room::Teams teams,std::string_view need
 inline MenuEntry WinnerKeepsFighterRow(bool on,bool enabled,const char* reason) {
     return Switch("winner-keeps-fighter",loc::T("rules.winner_keeps_fighter"),on,
         enabled?loc::T("rules.winner_keeps_fighter.detail"):reason,enabled);
+}
+// Practice can use a native clock even if 9999 is not an ordinary round time.
+inline bool PracticeRoomsOffered() {
+    return ember::Catalog().unlimitedPractice || ember::PlayableRoundTime(room::PracticeRoundTime);
 }
 // Create's choice of a Practice room, fixed for the room's life (room::Snapshot::practice).
 inline MenuEntry PracticeRoomRow(bool on,bool enabled) {

@@ -628,10 +628,9 @@ struct Snapshot {
 	// No player's game runs this room's authority: the room host process does. It
 	// is serialized only when true, so a private room's wire form is unchanged.
 	bool serverOwned = false;
-	// Every game in the room is a Practice match: both fighters' health and
-	// gauges fill again, nobody is knocked out, and a game lasts the longest
-	// round time. Chosen by the player who created a private room and fixed
-	// for its life; never a public or tournament room. Serialized only when true.
+	// Every game in the room is unscored practice. The game controls recovery,
+	// knockouts and the practice clock. Fixed when a private room is created.
+	// Never a public or tournament room. Serialized only when true.
 	bool practice = false;
 	// Whose input delay a game is played at (DelayPolicy). Chosen when the room
 	// is created and fixed for its life, public or private. Serialized only

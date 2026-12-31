@@ -297,8 +297,7 @@ inline bool ArcadeKindValid(const Snapshot& room) {
 		std::all_of(room.tables.begin(), room.tables.end(), [](const Table& table) { return table.queue.empty(); }));
 }
 
-// The round time a table's games are played at: its rules', or in a Practice
-// room the longest, since its games end only when the time runs out.
+// Practice carries the same time on the wire even when a game maps it to an unlimited clock.
 inline std::uint16_t MatchRoundTime(const Snapshot& room, const Table& table) {
 	return room.practice ? PracticeRoundTime : table.rules.roundTime;
 }

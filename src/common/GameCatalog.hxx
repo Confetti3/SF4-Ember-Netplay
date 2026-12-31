@@ -163,6 +163,8 @@ struct GameCatalog {
 	// different fighters). Null for a game that plays one player a side (SF4,
 	// SFV): no room offers it pairs, and nothing new is on the wire.
 	bool (*validPair)(const sf4e::selection::Pick& lead, const sf4e::selection::Pick& partner);
+	// Maps the shared Practice time to an unlimited clock outside the ordinary time choices.
+	bool unlimitedPractice = false;
 };
 
 // A catalog the shared code can use: a roster that fits MaxFighters,

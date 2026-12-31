@@ -193,7 +193,9 @@ std::vector<MenuChoice> SeatChoices(const ShellView& v, const room::Table& t) {
     return offers;
 }
 std::string TableRulesText(const ShellView& v, const room::Table& t) {
-    const std::string text = t.rules.format == room::SetFormat::Unlimited ? loc::Tf("room.table_rules_line", t.rules.roundCount, room::MatchRoundTime(v.room, t)) :
+    const std::string text = v.room.practice && ember::Catalog().unlimitedPractice
+        ? loc::Tf("room.rules_summary_practice_no_edition", t.rules.roundCount, room::PracticeRoundTime)
+        : t.rules.format == room::SetFormat::Unlimited ? loc::Tf("room.table_rules_line", t.rules.roundCount, room::MatchRoundTime(v.room, t)) :
         SetSummaryText(t.rules);
     if (t.teams == room::Teams::Pairs && room::PrivatePairPlay(t.rules.pairPlay))
         return std::string(PairPlayName(t.rules.pairPlay)) + (text.empty() ? "" : " \xC2\xB7 ") + text;

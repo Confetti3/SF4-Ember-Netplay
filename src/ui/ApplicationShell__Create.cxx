@@ -46,8 +46,8 @@ std::vector<MenuEntry> ApplicationShell::RoomSetupRows(const ShellView& v,const 
  rows.push_back(TextRow("room-name",loc::T("room.name"),preferences_.roomName,64,can));
  rows.push_back(Value("capacity",loc::T("room.capacity"),std::to_string(preferences_.roomCapacity),loc::T("room.capacity_detail"),can));
  // Any new room has a type; only a private one can be a Practice room, which
- // has no round time to choose, and only in a game that plays its round time.
- const bool privateCreate=screen=="create"&&!publicRoom&&ember::PlayableRoundTime(room::PracticeRoundTime),practice=privateCreate&&createPractice_;
+ // has no round time to choose.
+ const bool privateCreate=screen=="create"&&!publicRoom&&PracticeRoomsOffered(),practice=privateCreate&&createPractice_;
  const room::TypeRules& typeRules=room::RulesOf(screen=="create"?createType_:room::RoomType::Classic);
  if(screen=="create")rows.push_back(RoomTypeRow(createType_,can));
  // In a game that plays pairs: 1v1 or 2v2, beside the type it needs. The words say what 2v2 takes, that choosing it
@@ -100,8 +100,8 @@ void ApplicationShell::CreateActivate(const MenuAction& a,const ShellView& v,con
   host.charter.type=createType_;host.charter.delayPolicy=preferences_.roomDelayPolicy;
   host.charter.tableCount=static_cast<std::uint8_t>(CreateTableCount(createType_));host.charter.wiredOnly=preferences_.roomWiredOnly;host.charter.friendsHidden=preferences_.roomFriendsHidden;
   host.charter.maxPingMs=static_cast<std::uint16_t>(preferences_.roomMaxPingMs);host.charter.teams=CreateTeams();
-  // A Practice room only in a game that plays its round time (the Create row is shown on the same terms).
-  host.charter.practice=createPractice_&&ember::PlayableRoundTime(room::PracticeRoundTime);
+  // A template can leave Practice selected after changing visibility.
+  host.charter.practice=!preferences_.roomPublic&&createPractice_&&PracticeRoomsOffered();
   // A private room only, in a game that draws tiny fighters (the Create row is shown on the same terms).
   host.charter.tinyFighters=createTinyFighters_&&v.offersTinyFighters;
   // A game with no prompt over its result screen plays no rematch in place:
