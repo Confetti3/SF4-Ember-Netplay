@@ -17,18 +17,16 @@ inline void SetCaptionClasses(Caption& caption, const SkillBadge (&classes)[2], 
 	for (int side = 0; side < 2; ++side)
 		caption.band[side] = emblems && classes[side].HasClass() && classes[side].Valid() ? classes[side].band : 0;
 }
-// What Watch draws over a replay: each side's noted name on its plate with
-// its class, as an export's caption draws them, but only when a side has
-// both a name and a class to show (class emblems on). Nothing otherwise,
-// which leaves the game's own names as they are.
+// Keep the replay's names for games that supply their own plates. By default
+// Watch only draws a caption when a named player has a class to show.
 inline Caption WatchCaption(const std::string (&names)[2], const SkillBadge (&classes)[2], bool emblems) {
 	Caption caption;
 	SetCaptionClasses(caption, classes, emblems);
-	bool shown = false;
-	for (int side = 0; side < 2; ++side) shown = shown || (caption.band[side] && !names[side].empty());
-	if (!shown) return Caption();
-	caption.names = true;
-	caption.name[0] = names[0]; caption.name[1] = names[1];
+	for (int side = 0; side < 2; ++side) {
+		caption.name[side] = names[side];
+		if (names[side].empty()) caption.band[side] = 0;
+		if (caption.band[side]) caption.names = true;
+	}
 	return caption;
 }
 

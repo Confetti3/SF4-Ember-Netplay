@@ -273,10 +273,14 @@ static void TestReplayClassesNote() {
  auto caption = sf4e::replay::WatchCaption(named, names.classes, true);
  CHECK(caption.names && caption.name[0] == "Player 1" && caption.name[1] == "Player 2" && caption.band[0] == 7 && caption.band[1] == 8 &&
   !caption.line && !caption.set && !caption.mark);
- CHECK(!sf4e::replay::WatchCaption(named, names.classes, false).Any());
+ // A game can supply its own plates even when Watch has no class to draw.
+ caption = sf4e::replay::WatchCaption(named, names.classes, false);
+ CHECK(!caption.Any() && caption.name[0] == named[0] && caption.name[1] == named[1]);
+ CHECK(!caption.band[0] && !caption.band[1]);
  CHECK(!sf4e::replay::WatchCaption(named, none, true).Any() && !sf4e::replay::WatchCaption(named, marks, true).Any());
  const SkillBadge firstOnly[2] = {SkillBadge::OfClass(7, true), SkillBadge()};
- CHECK(!sf4e::replay::WatchCaption(oneName, firstOnly, true).Any());
+ caption = sf4e::replay::WatchCaption(oneName, firstOnly, true);
+ CHECK(!caption.Any() && !caption.band[0] && caption.name[1] == oneName[1]);
  caption = sf4e::replay::WatchCaption(named, firstOnly, true);
  CHECK(caption.names && caption.band[0] == 7 && caption.band[1] == 0);
  // An export starts from them too, and drops them with class emblems hidden.
