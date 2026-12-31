@@ -16,6 +16,11 @@ namespace sf4e { namespace room { namespace detail {
 
 constexpr std::uint64_t ResultDisputeTimeoutMs = 30000;
 
+// Practice can end in a knockout. Settle the match without awarding games or rotating seats.
+inline bool ScoresGames(const Snapshot& room, const Table& table) {
+	return !room.practice && !TrainingTable(table);
+}
+
 template <typename T>
 bool InRange(T value, T low, T high) { return value >= low && value <= high; }
 

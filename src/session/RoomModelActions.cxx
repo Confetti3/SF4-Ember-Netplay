@@ -546,7 +546,7 @@ Result RoomAuthority::ApplyRecordResult(MemberId member, const Action& action, T
 	if (!action.continued || !pendingContinued_[id]) return EndMatch(id, table->matchGeneration, action.result, action.game);
 	// Both fighters went on to a rematch in the same battle: the game counts,
 	// and the match, its spectators and its stream go on.
-	if (!TrainingTable(*table)) {
+	if (ScoresGames(snapshot_, *table)) {
 		RecordWonGame(id, *table, action.result, action.game);
 		if (action.result == MatchResult::P1Win) ++table->score[0];
 		else if (action.result == MatchResult::P2Win) ++table->score[1];

@@ -400,7 +400,7 @@ void RoomAuthority::SeatQueued(Table& table) {
 }
 
 void RoomAuthority::CompleteSet(Table& table, int winnerSeat) {
-	if (TrainingTable(table)) return;
+	if (!ScoresGames(snapshot_, table)) return;
 	table.lastSet.generation = table.matchGeneration;
 	table.lastSet.p1 = table.p1;
 	table.lastSet.p2 = table.p2;
@@ -715,8 +715,8 @@ Result RoomAuthority::EndMatch(std::uint8_t tableId, std::uint64_t generation, M
 	// ledger is backpressure, so a failed EndMatch must leave the live table
 	// untouched and retryable.
 	if (!StoreTerminalReceipt(tableId, *table, result)) return Reject(RejectReason::TerminalLedgerFull);
-	const bool training = TrainingTable(*table);
-	if (!training) {
+	const bool scored = ScoresGames(snapshot_, *table);
+	if (scored) {
 		RecordWonGame(tableId, *table, result, game);
 		if (result == MatchResult::P1Win) ++table->score[0];
 		else if (result == MatchResult::P2Win) ++table->score[1];
@@ -734,7 +734,7 @@ Result RoomAuthority::EndMatch(std::uint8_t tableId, std::uint64_t generation, M
 	// Clear readiness while the fighters who readied are still seated: it also
 	// unlocks their delays.
 	ClearReadiness(*table);
-	if (!training && goal != 0 && winnerSeat >= 0 && table->score[winnerSeat] >= goal) CompleteSet(*table, winnerSeat);
+	if (scored && goal != 0 && winnerSeat >= 0 && table->score[winnerSeat] >= goal) CompleteSet(*table, winnerSeat);
 	table->phase = SeatsFilled(*table) ? TablePhase::Waiting : TablePhase::Idle;
 	table->resultPending = false;
 	resultReporter_[tableId] = 0;

@@ -60,6 +60,27 @@ static void Beat(RoomAuthority& authority, MemberId winner) {
 	Play(authority, winner, t.p1 == winner ? MatchResult::P1Win : MatchResult::P2Win);
 }
 
+// A practice KO closes the generation. Even a one-game set leaves seats and records alone.
+static void TestPracticeKnockout() {
+	for (auto type : {RoomType::Classic, RoomType::King, RoomType::Arcade}) {
+		for (auto format : {SetFormat::Unlimited, SetFormat::Ft2}) {
+			Rules rules;
+			rules.format = format;
+			RoomAuthority authority("Practice", 8, 1, rules, Charter{type, true, DelayPolicy::Shared, 1});
+			auto a = Join(authority, 0, true), b = Join(authority, 1);
+			Sit(authority, a, 0);
+			Sit(authority, b, TableCount);
+			Play(authority, a, MatchResult::P1Win);
+			const auto& room = authority.SnapshotView();
+			const auto& table = room.tables[0];
+			CHECK(table.phase == TablePhase::Waiting && table.p1 == a && table.p2 == b);
+			CHECK(!table.score[0] && !table.score[1] && !table.lastSet.generation);
+			for (const auto& member : room.members) CHECK(!member.setsWon && !member.setsLost);
+			CHECK(!room.streaks[0] && !room.streaks[TableCount]);
+		}
+	}
+}
+
 // Any free cabinet; the next to sit anywhere plays the one who waits, and a
 // taken cabinet is refused. Sixteen members fill all eight tables.
 static void TestFirstComeFirstPaired() {
@@ -929,6 +950,7 @@ int main() {
 		TestTypeRules();
 		TestCabinetNaming();
 		TestKeepsSeatAfterGame();
+		TestPracticeKnockout();
 		TestFirstComeFirstPaired();
 		TestCabinetActionsKeepTableRules();
 		TestRematchBoth();
